@@ -1,0 +1,16 @@
+.git
+.venv
+backend/.venv
+backend/__pycache__
+backend/.pytest_cache
+backend/.mypy_cache
+backend/.ruff_cache
+backend/storage
+storage
+test-results
+frontend/node_modules
+frontend/dist
+*.db
+*.db-shm
+*.db-wal
+.env

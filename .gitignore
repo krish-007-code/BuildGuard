@@ -17,6 +17,7 @@ frontend/.vite/
 frontend/*.tsbuildinfo
 
 # Local Secrets, Storage & SQLite Databases
+.vercel
 .env
 .env.local
 .env.*.local
