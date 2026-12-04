@@ -11,18 +11,27 @@ FROM python:3.12-slim-bookworm AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    OPEN3D_CPU_RENDERING=true \
     PORT=10000 \
     FRONTEND_DIST_DIR=/app/frontend_dist \
     STORAGE_DIR=/app/storage \
     DATABASE_URL=sqlite:////app/storage/buildguard.db
 
-# Native runtime libraries required by Open3D & headless OpenCV
+# Runtime shared libraries required by Open3D (libusb-1.0-0, libgl1, libgomp1), IfcOpenShell/OCCT & headless OpenCV
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     libegl1 \
-    libx11-6 \
-    libglib2.0-0 \
+    libgles2 \
+    libusb-1.0-0 \
     libgomp1 \
+    libglib2.0-0 \
+    libx11-6 \
+    libxext6 \
+    libxrender1 \
+    libsm6 \
+    libice6 \
+    libxcb1 \
+    libfontconfig1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/backend
@@ -34,8 +43,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY backend/ ./
 COPY --from=frontend-builder /build/frontend/dist /app/frontend_dist
 
-RUN mkdir -p /app/storage/ifc /app/storage/scans /app/storage/photos /app/storage/reports /app/storage/thumbnails /app/storage/octrees
+RUN mkdir -p /app/storage/ifc /app/storage/scans /app/storage/photos /app/storage/reports /app/storage/thumbnails /app/storage/octrees && \
+    python -c "from app.main import app; print('RUNTIME_IMPORTS_OK')"
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["sh", "-c", "mkdir -p /app/storage && alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000} --log-level info"]
