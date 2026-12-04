@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+
+# Local Secrets, Storage & SQLite Databases
+.env
+.env.local
+.env.*.local
+storage/
+backend/storage/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Test Outputs & OS Artifacts
+test-results/
+playwright-report/
+e2e-screenshots/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

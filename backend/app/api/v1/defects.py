@@ -1,0 +1,286 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from io import BytesIO
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
+from PIL import Image, UnidentifiedImageError
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
+from app.core.database import get_db
+from app.models.entities import Defect, Photo, Project, User
+from app.services.audit import record_audit
+
+router = APIRouter(tags=["DefectVision Photos & Defects"])
+
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+class PhotoOut(BaseModel):
+    id: str
+    project_id: str
+    element_id: str | None
+    title: str
+    location_label: str
+    width_px: int
+    height_px: int
+    image_url: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DefectCreate(BaseModel):
+    project_id: str
+    photo_id: str
+    title: str = Field(min_length=1, max_length=200)
+    defect_type: str = Field(default="Structural Crack", max_length=64)
+    severity: str = Field(default="minor", pattern="^(critical|minor|missing|uncertain)$")
+    bbox_x_pct: float = Field(ge=0.0, le=100.0)
+    bbox_y_pct: float = Field(ge=0.0, le=100.0)
+    bbox_w_pct: float = Field(gt=0.0, le=100.0)
+    bbox_h_pct: float = Field(gt=0.0, le=100.0)
+    metric_label: str = Field(default="", max_length=80)
+    source: str = Field(default="manual", pattern="^(manual|opencv_experimental)$")
+    notes: str = Field(default="", max_length=2000)
+
+
+class DefectOut(BaseModel):
+    id: str
+    project_id: str
+    photo_id: str
+    title: str
+    defect_type: str
+    severity: str
+    bbox_x_pct: float
+    bbox_y_pct: float
+    bbox_w_pct: float
+    bbox_h_pct: float
+    metric_label: str
+    source: str
+    notes: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+def _photo_to_out(p: Photo) -> PhotoOut:
+    return PhotoOut(
+        id=p.id,
+        project_id=p.project_id,
+        element_id=p.element_id,
+        title=p.title,
+        location_label=p.location_label,
+        width_px=p.width_px,
+        height_px=p.height_px,
+        image_url=f"/api/v1/photos/{p.id}/image",
+        created_at=p.created_at,
+    )
+
+
+@router.get("/photos/project/{project_id}", response_model=list[PhotoOut])
+def list_project_photos(
+    project_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[PhotoOut]:
+    rows = list(
+        db.scalars(select(Photo).where(Photo.project_id == project_id).order_by(Photo.created_at.desc()))
+    )
+    return [_photo_to_out(r) for r in rows]
+
+
+@router.post("/photos/upload/{project_id}", response_model=PhotoOut, status_code=status.HTTP_201_CREATED)
+async def upload_inspection_photo(
+    project_id: str,
+    title: str = Form("Site Inspection Photo"),
+    location_label: str = Form("Site Structural Zone"),
+    element_id: str | None = Form(None),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> PhotoOut:
+    proj = db.get(Project, project_id)
+    if proj is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Allowed image formats: PNG, JPG, WEBP")
+
+    raw = await file.read()
+    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    if len(raw) == 0 or len(raw) > max_bytes:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid image file size")
+
+    try:
+        with Image.open(BytesIO(raw)) as img:
+            width_px, height_px = img.size
+            img.verify()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Corrupt image file") from exc
+
+    photo_id = str(uuid.uuid4())
+    dest = settings.storage_path / "photos" / f"insp_{photo_id}{ext}"
+    dest.write_bytes(raw)
+
+    photo = Photo(
+        id=photo_id,
+        project_id=project_id,
+        element_id=element_id,
+        title=title.strip(),
+        location_label=location_label.strip(),
+        file_path=str(dest),
+        width_px=width_px,
+        height_px=height_px,
+        uploaded_by=current_user.id,
+    )
+    db.add(photo)
+    record_audit(
+        db,
+        action="photo.upload",
+        entity_type="photo",
+        entity_id=photo.id,
+        project_id=project_id,
+        user_id=current_user.id,
+        details={"title": photo.title},
+    )
+    db.commit()
+    db.refresh(photo)
+    return _photo_to_out(photo)
+
+
+@router.get("/photos/{photo_id}/image")
+def get_photo_image(photo_id: str, db: Session = Depends(get_db)) -> FileResponse:
+    photo = db.get(Photo, photo_id)
+    if photo is None or not Path(photo.file_path).is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    return FileResponse(photo.file_path)
+
+
+@router.get("/defects/photo/{photo_id}", response_model=list[DefectOut])
+def list_photo_defects(
+    photo_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[DefectOut]:
+    rows = list(
+        db.scalars(select(Defect).where(Defect.photo_id == photo_id).order_by(Defect.created_at.desc()))
+    )
+    return [DefectOut.model_validate(r) for r in rows]
+
+
+@router.post("/defects", response_model=DefectOut, status_code=status.HTTP_201_CREATED)
+def create_defect_box(
+    payload: DefectCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> DefectOut:
+    photo = db.get(Photo, payload.photo_id)
+    if photo is None or photo.project_id != payload.project_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found for project")
+
+    df = Defect(
+        project_id=payload.project_id,
+        photo_id=payload.photo_id,
+        title=payload.title.strip(),
+        defect_type=payload.defect_type.strip(),
+        severity=payload.severity,
+        bbox_x_pct=payload.bbox_x_pct,
+        bbox_y_pct=payload.bbox_y_pct,
+        bbox_w_pct=payload.bbox_w_pct,
+        bbox_h_pct=payload.bbox_h_pct,
+        metric_label=payload.metric_label.strip(),
+        source=payload.source,
+        notes=payload.notes.strip(),
+        created_by=current_user.id,
+    )
+    db.add(df)
+    record_audit(
+        db,
+        action="defect.create",
+        entity_type="defect",
+        entity_id=df.id,
+        project_id=payload.project_id,
+        user_id=current_user.id,
+        details={"photo_id": payload.photo_id, "type": df.defect_type, "source": df.source},
+    )
+    db.commit()
+    db.refresh(df)
+    return DefectOut.model_validate(df)
+
+
+@router.delete("/defects/{defect_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_defect_box(
+    defect_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> None:
+    df = db.get(Defect, defect_id)
+    if df is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
+    record_audit(
+        db,
+        action="defect.delete",
+        entity_type="defect",
+        entity_id=df.id,
+        project_id=df.project_id,
+        user_id=current_user.id,
+    )
+    db.delete(df)
+    db.commit()
+
+
+@router.post("/defects/suggest-cracks/{photo_id}", response_model=dict[str, Any])
+def suggest_cracks_opencv(
+    photo_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles("admin", "engineer")),
+) -> dict[str, Any]:
+    """Optional OpenCV edge/contour crack suggestion explicitly marked experimental."""
+    photo = db.get(Photo, photo_id)
+    if photo is None or not Path(photo.file_path).is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+
+    raw_bytes = np.fromfile(photo.file_path, dtype=np.uint8)
+    img = cv2.imdecode(raw_bytes, cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to decode image")
+
+    h, w = img.shape[:2]
+    blur = cv2.GaussianBlur(img, (5, 5), 0)
+    edges = cv2.Canny(blur, 60, 170)
+    kernel = np.ones((5, 5), np.uint8)
+    dilated = cv2.dilate(edges, kernel, iterations=1)
+    contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    suggestions: list[dict[str, Any]] = []
+    for cnt in sorted(contours, key=cv2.contourArea, reverse=True)[:5]:
+        x, y, cw, ch = cv2.boundingRect(cnt)
+        if cw * ch < (w * h) * 0.002:
+            continue
+        suggestions.append(
+            {
+                "bbox_x_pct": round((x / w) * 100.0, 2),
+                "bbox_y_pct": round((y / h) * 100.0, 2),
+                "bbox_w_pct": round((cw / w) * 100.0, 2),
+                "bbox_h_pct": round((ch / h) * 100.0, 2),
+                "label": "Experimental OpenCV Edge Candidate — needs human check",
+            }
+        )
+
+    return {
+        "photo_id": photo_id,
+        "experimental_warning": "Experimental OpenCV edge detector — needs human check. Not a structural diagnosis.",
+        "suggestions": suggestions,
+    }

@@ -1,0 +1,345 @@
+import type {
+  AiDiagnoseOut,
+  AlignmentRunOut,
+  AuditEntryOut,
+  BimModelOut,
+  BuildDesignOut,
+  BuildFloorSpec,
+  DashboardSummary,
+  DefectOut,
+  DeviationOut,
+  ElementItem,
+  PhotoOut,
+  Project,
+  ProjectCreateInput,
+  ProjectTree,
+  ReportOut,
+  ReviewOut,
+  ScanOut,
+  ToleranceSettings,
+  TokenResponse,
+  User,
+} from './types';
+
+const TOKEN_KEY = 'bg_access_token';
+
+export function getStoredToken(): string | null {
+  return sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getStoredToken();
+  const headers = new Headers(init.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (!(init.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const resp = await fetch(`/api/v1${path}`, { ...init, headers });
+  if (!resp.ok) {
+    let msg = `Request failed (${resp.status})`;
+    try {
+      const data = await resp.json();
+      if (typeof data?.detail === 'string') msg = data.detail;
+    } catch {
+      // ignore non-JSON error
+    }
+    throw new ApiError(resp.status, msg);
+  }
+  if (resp.status === 204) return undefined as T;
+  return resp.json() as Promise<T>;
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    request<TokenResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  me: () => request<User>('/auth/me'),
+
+  listProjects: () => request<Project[]>('/projects'),
+
+  createProject: (payload: ProjectCreateInput) =>
+    request<Project>('/projects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateProject: (id: string, payload: Partial<ProjectCreateInput>) =>
+    request<Project>(`/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteProject: (id: string) =>
+    request<void>(`/projects/${id}`, { method: 'DELETE' }),
+
+  uploadProjectPhoto: (id: string, file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<Project>(`/projects/${id}/photo`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  getProjectTree: (id: string) => request<ProjectTree>(`/projects/${id}/tree`),
+
+  listProjectElements: (id: string) => request<ElementItem[]>(`/projects/${id}/elements`),
+
+  uploadIfcModel: (projectId: string, file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<BimModelOut>(`/models/upload/${projectId}`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  listProjectScans: (projectId: string) => request<ScanOut[]>(`/scans/project/${projectId}`),
+
+  uploadScan: (projectId: string, file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<ScanOut>(`/scans/upload/${projectId}`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  getScanPoints: (scanId: string, maxPoints = 120000, transform?: number[][]) => {
+    const q = new URLSearchParams({ max_points: String(maxPoints) });
+    if (transform && transform.length === 4) {
+      q.set('transform', JSON.stringify(transform));
+    }
+    return request<{
+      scan_id: string;
+      total_points: number;
+      returned_points: number;
+      positions: number[];
+      colors: number[];
+    }>(`/scans/${scanId}/points?${q.toString()}`);
+  },
+
+  getScanOctreeManifest: (scanId: string) =>
+    request<{
+      scan_id: string;
+      total_points: number;
+      lod0_points: number;
+      chunks: Array<{ octant: number; point_count: number }>;
+    }>(`/scans/${scanId}/octree-manifest`),
+
+  fetchScanOctreeChunkBinary: async (
+    scanId: string,
+    octant: number,
+    transform?: number[][]
+  ): Promise<{ buffer: ArrayBuffer; pointCount: number }> => {
+    const q = new URLSearchParams();
+    if (transform && transform.length === 4) {
+      q.set('transform', JSON.stringify(transform));
+    }
+    const qs = q.toString();
+    const token = getStoredToken();
+    const headers = new Headers();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const resp = await fetch(
+      `/api/v1/scans/${scanId}/octree-chunk/${octant}${qs ? `?${qs}` : ''}`,
+      { headers }
+    );
+    if (!resp.ok) throw new ApiError(resp.status, `Octree chunk failed (${resp.status})`);
+    const pointCount = Number(resp.headers.get('X-Point-Count') || 0);
+    const buffer = await resp.arrayBuffer();
+    return { buffer, pointCount };
+  },
+
+  listAlignmentRuns: (projectId: string) =>
+    request<AlignmentRunOut[]>(`/alignment/project/${projectId}`),
+
+  getAlignmentRun: (runId: string) => request<AlignmentRunOut>(`/alignment/${runId}`),
+
+  runAutoAlignment: (project_id: string, scan_id: string, bim_model_id?: string) =>
+    request<AlignmentRunOut>('/alignment/run', {
+      method: 'POST',
+      body: JSON.stringify({ project_id, scan_id, bim_model_id }),
+    }),
+
+  runManualAlignment: (payload: {
+    project_id: string;
+    scan_id: string;
+    bim_points: number[][];
+    scan_points: number[][];
+    refine_icp?: boolean;
+  }) =>
+    request<AlignmentRunOut>('/alignment/manual', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  loadDemoBenchmark: (projectId: string) =>
+    request<{ bim_model_id: string; scan_id: string; truth_summary: Record<string, string> }>(
+      `/alignment/demo-benchmark/${projectId}`,
+      { method: 'POST' }
+    ),
+
+  computeDeviations: (runId: string) =>
+    request<DeviationOut[]>(`/deviations/compute/${runId}`, { method: 'POST' }),
+
+  listDeviations: (projectId: string) =>
+    request<DeviationOut[]>(`/deviations/project/${projectId}`),
+
+  getDashboard: (projectId: string) =>
+    request<DashboardSummary>(`/projects/${projectId}/dashboard`),
+
+  listReviews: (projectId: string, elementId?: string) =>
+    request<ReviewOut[]>(
+      elementId
+        ? `/reviews/project/${projectId}?element_id=${encodeURIComponent(elementId)}`
+        : `/reviews/project/${projectId}`
+    ),
+
+  submitReview: (payload: {
+    project_id: string;
+    element_id: string;
+    deviation_id?: string | null;
+    status: 'Pending' | 'Flagged' | 'Verified';
+    comment: string;
+  }) =>
+    request<ReviewOut>('/reviews', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  listAudit: (projectId: string, entityId?: string) =>
+    request<AuditEntryOut[]>(
+      entityId
+        ? `/reviews/audit/${projectId}?entity_id=${encodeURIComponent(entityId)}`
+        : `/reviews/audit/${projectId}`
+    ),
+
+  listReports: (projectId: string) =>
+    request<ReportOut[]>(`/reports/project/${projectId}`),
+
+  generateReport: (projectId: string, title: string, snapshots_b64: string[]) =>
+    request<ReportOut>(`/reports/generate/${projectId}`, {
+      method: 'POST',
+      body: JSON.stringify({ title, snapshots_b64 }),
+    }),
+
+  downloadReportBlob: async (reportId: string): Promise<Blob> => {
+    const token = getStoredToken();
+    const headers = new Headers();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const resp = await fetch(`/api/v1/reports/${reportId}/download`, { headers });
+    if (!resp.ok) throw new ApiError(resp.status, 'Failed to download PDF');
+    return resp.blob();
+  },
+
+  listPhotos: (projectId: string) =>
+    request<PhotoOut[]>(`/photos/project/${projectId}`),
+
+  uploadInspectionPhoto: (projectId: string, title: string, locationLabel: string, file: File) => {
+    const fd = new FormData();
+    fd.append('title', title);
+    fd.append('location_label', locationLabel);
+    fd.append('file', file);
+    return request<PhotoOut>(`/photos/upload/${projectId}`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  listPhotoDefects: (photoId: string) =>
+    request<DefectOut[]>(`/defects/photo/${photoId}`),
+
+  createDefect: (payload: {
+    project_id: string;
+    photo_id: string;
+    title: string;
+    defect_type: string;
+    severity: 'critical' | 'minor' | 'missing' | 'uncertain';
+    bbox_x_pct: number;
+    bbox_y_pct: number;
+    bbox_w_pct: number;
+    bbox_h_pct: number;
+    metric_label?: string;
+    source?: 'manual' | 'opencv_experimental';
+    notes?: string;
+  }) =>
+    request<DefectOut>('/defects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteDefect: (defectId: string) =>
+    request<void>(`/defects/${defectId}`, { method: 'DELETE' }),
+
+  suggestCracksOpencv: (photoId: string) =>
+    request<{
+      photo_id: string;
+      experimental_warning: string;
+      suggestions: Array<{
+        bbox_x_pct: number;
+        bbox_y_pct: number;
+        bbox_w_pct: number;
+        bbox_h_pct: number;
+        label: string;
+      }>;
+    }>(`/defects/suggest-cracks/${photoId}`, { method: 'POST' }),
+
+  diagnoseAi: (project_id: string, element_id?: string | null, question?: string) =>
+    request<AiDiagnoseOut>('/ai/diagnose', {
+      method: 'POST',
+      body: JSON.stringify({ project_id, element_id, question }),
+    }),
+
+  listBuildDesigns: (projectId: string) =>
+    request<BuildDesignOut[]>(`/build-designs/project/${projectId}`),
+
+  saveBuildDesign: (payload: {
+    project_id: string;
+    name: string;
+    footprint_shape: string;
+    foundation_type: string;
+    structural_system: string;
+    plot_width: number;
+    plot_depth: number;
+    floors_json: BuildFloorSpec[];
+  }) =>
+    request<BuildDesignOut>('/build-designs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  promoteBuildDesign: (designId: string) =>
+    request<{ bim_model_id: string; level_count: number; element_count: number }>(
+      `/build-designs/${designId}/promote`,
+      { method: 'POST' }
+    ),
+
+  getSettings: (projectId?: string) =>
+    request<ToleranceSettings>(projectId ? `/settings?project_id=${encodeURIComponent(projectId)}` : '/settings'),
+
+  updateSettings: (payload: Partial<ToleranceSettings>, projectId?: string) =>
+    request<ToleranceSettings>(
+      projectId ? `/settings?project_id=${encodeURIComponent(projectId)}` : '/settings',
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    ),
+};

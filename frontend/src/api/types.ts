@@ -1,0 +1,318 @@
+export type UserRole = 'admin' | 'engineer' | 'viewer';
+
+export interface User {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  category: string;
+  type_tag: string;
+  location: string;
+  client: string;
+  footprint_shape: string;
+  foundation_type: string;
+  structural_system: string;
+  plot_width: number;
+  plot_depth: number;
+  show_crane: boolean;
+  is_demo: boolean;
+  photo_path: string | null;
+  health_score: number;
+  progress_4d: number;
+  rms_error_mm: number | null;
+  telemetry_json: Record<string, unknown>;
+  trend_4d_json: number[];
+  created_at: string;
+  updated_at: string;
+  level_count: number;
+  element_count: number;
+  scan_count: number;
+  bim_model_count: number;
+}
+
+export interface ProjectCreateInput {
+  name: string;
+  category?: string;
+  type_tag?: string;
+  location?: string;
+  client?: string;
+  footprint_shape?: string;
+  foundation_type?: string;
+  structural_system?: string;
+  plot_width?: number;
+  plot_depth?: number;
+  show_crane?: boolean;
+  initial_floors?: number;
+}
+
+export interface LevelItem {
+  id: string;
+  project_id: string;
+  floor_number: number;
+  name: string;
+  elevation_m: number;
+  height_m: number;
+  scale: number;
+  stage: string;
+}
+
+export interface ElementItem {
+  id: string;
+  project_id: string;
+  level_id: string | null;
+  ifc_global_id: string | null;
+  ifc_type: string;
+  category: string;
+  name: string;
+  planned_x: number;
+  planned_y: number;
+  planned_z: number;
+  dim_x: number;
+  dim_y: number;
+  dim_z: number;
+  properties_json: Record<string, unknown>;
+}
+
+export interface ProjectTree {
+  project: Project;
+  levels: LevelItem[];
+  bim_models: Array<{
+    id: string;
+    name: string;
+    file_format: string;
+    parse_status: string;
+    element_count: number;
+    level_count: number;
+  }>;
+  scans: Array<{
+    id: string;
+    name: string;
+    file_format: string;
+    point_count: number;
+    upload_status: string;
+  }>;
+  reports: Array<{
+    id: string;
+    title: string;
+    reviewer_name: string;
+    created_at: string;
+  }>;
+}
+
+export interface BimModelOut {
+  id: string;
+  project_id: string;
+  name: string;
+  file_format: string;
+  file_size_bytes: number;
+  schema_version: string | null;
+  element_count: number;
+  level_count: number;
+  parse_status: string;
+  parse_error: string | null;
+}
+
+export interface ScanOut {
+  id: string;
+  project_id: string;
+  name: string;
+  file_format: string;
+  file_size_bytes: number;
+  point_count: number;
+  bounds_json: Record<string, number>;
+  noise_sigma_mm: number | null;
+  upload_status: string;
+}
+
+export interface AlignmentRunOut {
+  id: string;
+  project_id: string;
+  bim_model_id: string | null;
+  scan_id: string;
+  method: string;
+  status: string;
+  progress_pct: number;
+  fitness: number | null;
+  inlier_rmse_m: number | null;
+  transform_matrix_json: number[][];
+  duration_ms: number | null;
+  error_message: string | null;
+}
+
+export interface DeviationOut {
+  id: string;
+  project_id: string;
+  element_id: string;
+  scan_id: string;
+  alignment_run_id: string;
+  signed_offset_mm: number | null;
+  abs_offset_mm: number | null;
+  scanned_x: number | null;
+  scanned_y: number | null;
+  scanned_z: number | null;
+  scan_noise_mm: number | null;
+  coverage_ratio: number;
+  point_count_near: number;
+  status: 'match' | 'minor' | 'critical' | 'missing' | 'uncertain';
+  computed_at: string;
+  element_name: string;
+  element_category: string;
+}
+
+export interface ToleranceSettings {
+  id: string;
+  project_id: string | null;
+  match_threshold_mm: number;
+  minor_threshold_mm: number;
+  min_coverage_ratio: number;
+  max_noise_mm: number;
+  units: 'mm' | 'cm' | 'm';
+  updated_at: string;
+}
+
+export interface DashboardSummary {
+  project_id: string;
+  is_demo: boolean;
+  status_counts: Record<string, number>;
+  level_progress: Array<{
+    level_id: string;
+    name: string;
+    elevation_m: number;
+    stage: string;
+    element_count: number;
+    match_count: number;
+    flagged_count: number;
+  }>;
+  latest_alignment: {
+    id: string;
+    method: string;
+    fitness: number | null;
+    rmse_mm: number | null;
+  } | null;
+  recent_reviews: Array<{
+    id: string;
+    element_id: string;
+    element_name: string;
+    reviewer_name: string;
+    status: string;
+    comment: string;
+    updated_at: string;
+  }>;
+}
+
+export interface ReviewOut {
+  id: string;
+  project_id: string;
+  element_id: string;
+  deviation_id: string | null;
+  reviewer_id: string | null;
+  reviewer_name: string;
+  element_name: string;
+  status: 'Pending' | 'Flagged' | 'Verified';
+  comment: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuditEntryOut {
+  id: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  user_name: string;
+  details_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ReportOut {
+  id: string;
+  project_id: string;
+  title: string;
+  reviewer_name: string;
+  is_demo: boolean;
+  summary_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface PhotoOut {
+  id: string;
+  project_id: string;
+  element_id: string | null;
+  title: string;
+  location_label: string;
+  width_px: number;
+  height_px: number;
+  image_url: string;
+  created_at: string;
+}
+
+export interface DefectOut {
+  id: string;
+  project_id: string;
+  photo_id: string;
+  title: string;
+  defect_type: string;
+  severity: 'critical' | 'minor' | 'missing' | 'uncertain';
+  bbox_x_pct: number;
+  bbox_y_pct: number;
+  bbox_w_pct: number;
+  bbox_h_pct: number;
+  metric_label: string;
+  source: 'manual' | 'opencv_experimental';
+  notes: string;
+  created_at: string;
+}
+
+export interface AiDiagnoseOut {
+  mode: 'gemini' | 'rule_based';
+  badge: string;
+  explanation: string;
+  facts: Record<string, unknown>;
+}
+
+export interface BuildFloorSpec {
+  id: string;
+  floorNumber: number;
+  label: string;
+  height: number;
+  scale: number;
+  stage: string;
+  elements: Array<{
+    id: string;
+    name: string;
+    type: string;
+    x: number;
+    z: number;
+  }>;
+}
+
+export interface BuildDesignOut {
+  id: string;
+  project_id: string;
+  name: string;
+  footprint_shape: string;
+  foundation_type: string;
+  structural_system: string;
+  plot_width: number;
+  plot_depth: number;
+  floors_json: BuildFloorSpec[];
+  rough_concrete_m3: number;
+  rough_steel_tons: number;
+  gross_floor_area_m2: number;
+  estimate_label: string;
+  promoted_bim_model_id: string | null;
+  created_at: string;
+}

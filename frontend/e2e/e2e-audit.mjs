@@ -1,0 +1,172 @@
+import { chromium } from '@playwright/test';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const outDir = resolve(__dirname, '../../test-results/e2e-screenshots');
+mkdirSync(outDir, { recursive: true });
+
+const targetUrl = process.env.BG_URL || 'http://localhost:5173/';
+
+const browserCandidates = [
+  process.env.PLAYWRIGHT_BROWSER_PATH,
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+].filter((p) => Boolean(p) && existsSync(p));
+
+const browser = await chromium.launch({
+  ...(browserCandidates[0] ? { executablePath: browserCandidates[0] } : {}),
+  headless: true,
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl'],
+});
+
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await context.newPage();
+
+const consoleErrors = [];
+const pageErrors = [];
+page.on('console', (msg) => {
+  if (msg.type() === 'error') consoleErrors.push(msg.text());
+});
+page.on('pageerror', (err) => pageErrors.push(err.message));
+
+// 0. Mobile Splash Screen: verify zooming canvas, centered video, and auto-fade to Login Page
+const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const mobilePage = await mobileCtx.newPage();
+await mobilePage.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+await mobilePage.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'visible', timeout: 10000 });
+await mobilePage.waitForTimeout(750);
+await mobilePage.screenshot({ path: resolve(outDir, 'a0_mobile_splash.png') });
+await mobilePage.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 12000 });
+await mobilePage.getByRole('button', { name: 'Engineer' }).waitFor({ state: 'visible', timeout: 5000 });
+console.log('MOBILE_SPLASH_AUTO_TRANSITION: true');
+await mobileCtx.close();
+
+// 1. Desktop launch: verify Splash Skip button reveals Login Page, then Enter key enters app
+await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.getByRole('button', { name: 'Skip intro video' }).waitFor({ state: 'visible', timeout: 10000 });
+await page.getByRole('button', { name: 'Skip intro video' }).click();
+await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 5000 });
+await page.getByRole('button', { name: 'Engineer' }).waitFor({ state: 'visible', timeout: 5000 });
+await page.getByRole('button', { name: 'Engineer' }).click();
+await page.keyboard.press('Enter');
+await page.waitForSelector('text=Live 3D Structural Twin', { timeout: 15000 });
+
+// 2. Verify 6 seeded projects exist in Dashboard & Projects tab
+const optionCount = await page.locator('select[aria-label="Active Project"] option').count();
+console.log('PROJECT_COUNT_DROPDOWN:', optionCount);
+if (optionCount < 6) {
+  throw new Error(`Expected >= 6 seeded projects, saw ${optionCount}`);
+}
+
+await page.getByRole('navigation').getByRole('button', { name: 'Projects', exact: true }).click();
+await page.getByRole('heading', { name: 'Veyra Hexagonal Atrium' }).waitFor({ state: 'visible', timeout: 10000 });
+await page.getByRole('heading', { name: 'Nyx Twin-Wing Terminal' }).waitFor({ state: 'visible', timeout: 10000 });
+await page.waitForTimeout(400);
+await page.screenshot({ path: resolve(outDir, 'a1_projects_6_seeded.png') });
+
+// 3. Build AI -> Configure Hexagon + Terracotta Warm + Add Floor -> View Fullscreen -> Back
+await page.locator('select[aria-label="Active Project"]').selectOption('demo-veyra-atrium');
+await page.getByRole('navigation').getByRole('button', { name: 'Build AI', exact: true }).click();
+await page.waitForSelector('text=Build AI — Easy Floor Builder', { timeout: 10000 });
+
+await page.locator('select[aria-label="Building Shape"]').selectOption('hexagon');
+await page.getByRole('button', { name: /Terracotta Warm/i }).click();
+await page.getByRole('button', { name: /Add Floor/i }).click();
+await page.waitForTimeout(700);
+
+await page.getByRole('button', { name: /View Fullscreen/i }).click();
+await page.getByRole('button', { name: 'Back', exact: true }).waitFor({ state: 'visible', timeout: 5000 });
+const navVisibleInFullscreen = await page.getByRole('navigation').isVisible();
+console.log('NAV_HIDDEN_IN_FULLSCREEN:', !navVisibleInFullscreen);
+await page.waitForTimeout(700);
+await page.screenshot({ path: resolve(outDir, 'a2_fullscreen_building_view.png') });
+
+await page.getByRole('button', { name: 'Back', exact: true }).click();
+await page.waitForSelector('text=Build AI — Easy Floor Builder', { timeout: 5000 });
+
+// 3b. Open Analyze Materials & Cost in Build AI, verify tier & currency switching
+await page.getByRole('button', { name: /Analyze Materials & Cost/i }).click();
+await page.waitForSelector('text=Material Analysis & Construction Cost Prediction', { timeout: 5000 });
+await page.getByRole('button', { name: /Premium/i }).click();
+await page.getByRole('button', { name: /USD/i }).click();
+await page.waitForTimeout(250);
+await page.getByRole('button', { name: /INR/i }).click();
+await page.waitForTimeout(250);
+await page.screenshot({ path: resolve(outDir, 'a7_material_cost_analysis.png') });
+await page.getByRole('button', { name: /Close Material Cost Analysis/i }).click();
+
+// 4. Build & Open 3D View -> Verify Overlay, Heatmap, Wireframe, 3D Scan, Split modes
+await page.getByRole('button', { name: /Build & Open 3D View/i }).click();
+await page.waitForSelector('text=Interactive 3D View', { timeout: 30000 });
+await page.waitForTimeout(800);
+
+await page.getByRole('button', { name: 'Overlay', exact: true }).click();
+await page.waitForTimeout(600);
+await page.screenshot({ path: resolve(outDir, 'a3_scan_overlay.png') });
+
+await page.getByRole('button', { name: 'Heatmap', exact: true }).click();
+await page.waitForTimeout(600);
+await page.screenshot({ path: resolve(outDir, 'a4_scan_heatmap.png') });
+
+await page.getByRole('button', { name: 'Wireframe', exact: true }).click();
+await page.waitForTimeout(600);
+await page.screenshot({ path: resolve(outDir, 'a5_scan_wireframe.png') });
+
+await page.getByRole('button', { name: '3D Scan', exact: true }).click();
+await page.waitForTimeout(500);
+await page.getByRole('button', { name: 'Split', exact: true }).click();
+await page.waitForSelector('text=As-Built Scan & Deviation Heatmap', { timeout: 5000 });
+await page.getByRole('button', { name: 'BIM', exact: true }).click();
+
+// 5. Switch to CAD Pro -> verify constructed building is synced, then return to Simple UI
+await page.getByRole('button', { name: /CAD Pro/i }).click();
+await page.waitForSelector('text={3D} Structural Twin', { timeout: 10000 });
+await page.waitForTimeout(700);
+await page.screenshot({ path: resolve(outDir, 'a6_cad_pro_synced.png') });
+await page.getByRole('button', { name: /Simple UI/i }).click();
+await page.waitForSelector('text=Interactive 3D View', { timeout: 10000 });
+
+// 6. DefectVision: Load sample crack photo, run OpenCV, save manual box & download PNG
+await page.getByRole('navigation').getByRole('button', { name: 'DefectVision', exact: true }).click();
+await page.waitForSelector('text=Load Sample Concrete Crack Photo', { timeout: 10000 });
+await page.getByRole('button', { name: /Load Sample Concrete Crack Photo/i }).click();
+await page.waitForSelector('text=OpenCV Crack Suggest (Experimental)', { timeout: 15000 });
+await page.getByRole('button', { name: /OpenCV Crack Suggest/i }).click();
+await page.waitForTimeout(500);
+
+const photoImg = page.locator('img[alt*="Sample Wall Scan"]').first();
+const box = await photoImg.boundingBox();
+if (box) {
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.65);
+  await page.mouse.up();
+  await page.waitForSelector('button:has-text("Save Box")', { timeout: 5000 });
+  await page.getByRole('button', { name: /Save Box/i }).click();
+  await page.waitForSelector('text=Saved Boxes on This Photo (1)', { timeout: 8000 });
+}
+
+const [dl] = await Promise.all([
+  page.waitForEvent('download', { timeout: 10000 }).catch(() => null),
+  page.getByRole('button', { name: /Download Annotated PNG/i }).click(),
+]);
+console.log('ANNOTATED_PNG_DOWNLOADED:', Boolean(dl));
+
+// 7. Reports: verify Material & Cost BOQ panel and generate Multi-Page PDF
+await page.getByRole('navigation').getByRole('button', { name: 'Reports', exact: true }).click();
+await page.waitForSelector('text=Selected Building Analysis', { timeout: 10000 });
+await page.waitForSelector('text=Material Analysis & Construction Cost Prediction', { timeout: 5000 });
+await page.getByRole('button', { name: /Generate Multi-Page PDF/i }).click();
+await page.waitForSelector('text=Download PDF', { timeout: 15000 });
+await page.screenshot({ path: resolve(outDir, 'a8_reports_cost_prediction.png') });
+
+console.log('CONSOLE_ERRORS:', consoleErrors.length, consoleErrors);
+console.log('PAGE_ERRORS:', pageErrors.length, pageErrors);
+
+await browser.close();
+if (consoleErrors.length > 0 || pageErrors.length > 0) {
+  process.exit(1);
+}

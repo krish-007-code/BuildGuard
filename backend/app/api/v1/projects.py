@@ -1,0 +1,434 @@
+from io import BytesIO
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
+from PIL import Image, UnidentifiedImageError
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
+from app.core.database import get_db
+from app.models.entities import (
+    AlignmentRun,
+    BimModel,
+    Deviation,
+    Element,
+    Level,
+    Project,
+    Report,
+    Review,
+    Scan,
+    User,
+)
+from app.schemas.project import (
+    ElementOut,
+    LevelOut,
+    ProjectCreate,
+    ProjectOut,
+    ProjectTreeOut,
+    ProjectUpdate,
+)
+from app.services.audit import record_audit
+
+router = APIRouter(prefix="/projects", tags=["Projects"])
+
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _serialize_project(db: Session, project: Project) -> ProjectOut:
+    level_count = db.scalar(select(func.count(Level.id)).where(Level.project_id == project.id)) or 0
+    element_count = db.scalar(select(func.count(Element.id)).where(Element.project_id == project.id)) or 0
+    scan_count = db.scalar(select(func.count(Scan.id)).where(Scan.project_id == project.id)) or 0
+    bim_count = db.scalar(select(func.count(BimModel.id)).where(BimModel.project_id == project.id)) or 0
+    return ProjectOut(
+        id=project.id,
+        name=project.name,
+        category=project.category,
+        type_tag=project.type_tag,
+        location=project.location,
+        client=project.client,
+        footprint_shape=project.footprint_shape,
+        foundation_type=project.foundation_type,
+        structural_system=project.structural_system,
+        plot_width=project.plot_width,
+        plot_depth=project.plot_depth,
+        show_crane=project.show_crane,
+        is_demo=project.is_demo,
+        photo_path=project.photo_path,
+        health_score=project.health_score,
+        progress_4d=project.progress_4d,
+        rms_error_mm=project.rms_error_mm,
+        telemetry_json=project.telemetry_json,
+        trend_4d_json=project.trend_4d_json,
+        created_at=project.created_at,
+        updated_at=project.updated_at,
+        level_count=int(level_count),
+        element_count=int(element_count),
+        scan_count=int(scan_count),
+        bim_model_count=int(bim_count),
+    )
+
+
+@router.get("", response_model=list[ProjectOut])
+def list_projects(
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[ProjectOut]:
+    rows = list(db.scalars(select(Project).order_by(Project.created_at.desc())))
+    return [_serialize_project(db, row) for row in rows]
+
+
+@router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
+def create_project(
+    payload: ProjectCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> ProjectOut:
+    project = Project(
+        name=payload.name.strip(),
+        category=payload.category.strip(),
+        type_tag=payload.type_tag.strip(),
+        location=payload.location.strip(),
+        client=payload.client.strip(),
+        footprint_shape=payload.footprint_shape,
+        foundation_type=payload.foundation_type,
+        structural_system=payload.structural_system,
+        plot_width=payload.plot_width,
+        plot_depth=payload.plot_depth,
+        show_crane=payload.show_crane,
+        is_demo=False,
+        health_score=100.0,
+        progress_4d=0.0,
+        rms_error_mm=None,
+        telemetry_json={"note": "No live sensor telemetry connected"},
+        trend_4d_json=[],
+        created_by=current_user.id,
+    )
+    db.add(project)
+    db.flush()
+
+    for idx in range(payload.initial_floors):
+        floor_num = idx + 1
+        lvl = Level(
+            project_id=project.id,
+            floor_number=floor_num,
+            name=f"Level {floor_num}",
+            elevation_m=round(idx * 3.4, 2),
+            height_m=3.4,
+            scale=1.0,
+            stage="planned",
+        )
+        db.add(lvl)
+
+    record_audit(
+        db,
+        action="project.create",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=project.id,
+        user_id=current_user.id,
+        details={"name": project.name, "initial_floors": payload.initial_floors},
+    )
+    db.commit()
+    db.refresh(project)
+    return _serialize_project(db, project)
+
+
+@router.get("/{project_id}", response_model=ProjectOut)
+def get_project(
+    project_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> ProjectOut:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return _serialize_project(db, project)
+
+
+@router.patch("/{project_id}", response_model=ProjectOut)
+def update_project(
+    project_id: str,
+    payload: ProjectUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> ProjectOut:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    updates = payload.model_dump(exclude_unset=True)
+    for key, val in updates.items():
+        setattr(project, key, val)
+
+    record_audit(
+        db,
+        action="project.update",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=project.id,
+        user_id=current_user.id,
+        details={"fields": sorted(updates.keys())},
+    )
+    db.commit()
+    db.refresh(project)
+    return _serialize_project(db, project)
+
+
+@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_project(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> None:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    record_audit(
+        db,
+        action="project.delete",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=None,
+        user_id=current_user.id,
+        details={"deleted_project_id": project.id, "name": project.name},
+    )
+    db.delete(project)
+    db.commit()
+
+
+@router.post("/{project_id}/photo", response_model=ProjectOut)
+async def upload_project_photo(
+    project_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> ProjectOut:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp",
+        )
+
+    raw = await file.read()
+    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    if len(raw) == 0 or len(raw) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Image size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB",
+        )
+
+    try:
+        with Image.open(BytesIO(raw)) as img:
+            img.verify()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Corrupt image file") from exc
+
+    rel_path = Path("photos") / f"project_{project.id}{ext}"
+    dest = settings.storage_path / rel_path
+    dest.write_bytes(raw)
+    project.photo_path = f"/api/v1/projects/{project.id}/photo"
+
+    record_audit(
+        db,
+        action="project.photo_upload",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=project.id,
+        user_id=current_user.id,
+        details={"filename": file.filename, "bytes": len(raw)},
+    )
+    db.commit()
+    db.refresh(project)
+    return _serialize_project(db, project)
+
+
+@router.get("/{project_id}/photo")
+def get_project_photo(project_id: str) -> FileResponse:
+    photos_dir = settings.storage_path / "photos"
+    for ext in ALLOWED_IMAGE_EXTS:
+        candidate = photos_dir / f"project_{project_id}{ext}"
+        if candidate.is_file():
+            return FileResponse(candidate)
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project photo not found")
+
+
+@router.get("/{project_id}/tree", response_model=ProjectTreeOut)
+def get_project_browser_tree(
+    project_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> ProjectTreeOut:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    levels = list(
+        db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc()))
+    )
+    bim_models = list(
+        db.scalars(select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc()))
+    )
+    scans = list(
+        db.scalars(select(Scan).where(Scan.project_id == project_id).order_by(Scan.created_at.desc()))
+    )
+    reports = list(
+        db.scalars(select(Report).where(Report.project_id == project_id).order_by(Report.created_at.desc()))
+    )
+
+    def _model_summary(m: BimModel) -> dict[str, Any]:
+        return {
+            "id": m.id,
+            "name": m.name,
+            "file_format": m.file_format,
+            "parse_status": m.parse_status,
+            "element_count": m.element_count,
+            "level_count": m.level_count,
+        }
+
+    def _scan_summary(s: Scan) -> dict[str, Any]:
+        return {
+            "id": s.id,
+            "name": s.name,
+            "file_format": s.file_format,
+            "point_count": s.point_count,
+            "upload_status": s.upload_status,
+        }
+
+    def _report_summary(r: Report) -> dict[str, Any]:
+        return {
+            "id": r.id,
+            "title": r.title,
+            "reviewer_name": r.reviewer_name,
+            "created_at": r.created_at.isoformat(),
+        }
+
+    return ProjectTreeOut(
+        project=_serialize_project(db, project),
+        levels=[LevelOut.model_validate(lvl) for lvl in levels],
+        bim_models=[_model_summary(m) for m in bim_models],
+        scans=[_scan_summary(s) for s in scans],
+        reports=[_report_summary(r) for r in reports],
+    )
+
+
+@router.get("/{project_id}/elements", response_model=list[ElementOut])
+def list_project_elements(
+    project_id: str,
+    level_id: str | None = None,
+    category: str | None = None,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[ElementOut]:
+    stmt = select(Element).where(Element.project_id == project_id)
+    if level_id:
+        stmt = stmt.where(Element.level_id == level_id)
+    if category:
+        stmt = stmt.where(Element.category == category)
+    rows = list(db.scalars(stmt.order_by(Element.name.asc())))
+    return [ElementOut.model_validate(row) for row in rows]
+
+
+@router.get("/{project_id}/dashboard", response_model=dict[str, Any])
+def get_project_dashboard(
+    project_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    levels = list(
+        db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc()))
+    )
+    elements = list(db.scalars(select(Element).where(Element.project_id == project_id)))
+    latest_run = db.scalar(
+        select(AlignmentRun)
+        .where(AlignmentRun.project_id == project_id, AlignmentRun.status == "completed")
+        .order_by(AlignmentRun.created_at.desc())
+    )
+    deviations = (
+        list(db.scalars(select(Deviation).where(Deviation.alignment_run_id == latest_run.id)))
+        if latest_run
+        else []
+    )
+    dev_by_el = {d.element_id: d for d in deviations}
+
+    status_counts: dict[str, int] = {
+        "match": 0,
+        "minor": 0,
+        "critical": 0,
+        "missing": 0,
+        "uncertain": 0,
+        "uncompared": 0,
+    }
+    for el in elements:
+        d = dev_by_el.get(el.id)
+        if d is None:
+            status_counts["uncompared"] += 1
+        else:
+            status_counts[d.status] = status_counts.get(d.status, 0) + 1
+
+    level_progress: list[dict[str, Any]] = []
+    for lvl in levels:
+        lvl_els = [e for e in elements if e.level_id == lvl.id]
+        lvl_matches = sum(1 for e in lvl_els if (dev_by_el.get(e.id) and dev_by_el[e.id].status == "match"))
+        lvl_flagged = sum(
+            1
+            for e in lvl_els
+            if (dev_by_el.get(e.id) and dev_by_el[e.id].status in {"minor", "critical", "missing"})
+        )
+        level_progress.append(
+            {
+                "level_id": lvl.id,
+                "name": lvl.name,
+                "elevation_m": lvl.elevation_m,
+                "stage": lvl.stage,
+                "element_count": len(lvl_els),
+                "match_count": lvl_matches,
+                "flagged_count": lvl_flagged,
+            }
+        )
+
+    recent_reviews = list(
+        db.scalars(select(Review).where(Review.project_id == project_id).order_by(Review.updated_at.desc()).limit(10))
+    )
+    el_name_map = {e.id: e.name for e in elements}
+    user_map = {u.id: u.full_name for u in db.scalars(select(User))}
+
+    return {
+        "project_id": project.id,
+        "is_demo": project.is_demo,
+        "status_counts": status_counts,
+        "level_progress": level_progress,
+        "latest_alignment": {
+            "id": latest_run.id,
+            "method": latest_run.method,
+            "fitness": latest_run.fitness,
+            "rmse_mm": round(latest_run.inlier_rmse_m * 1000.0, 2) if latest_run.inlier_rmse_m is not None else None,
+        }
+        if latest_run
+        else None,
+        "recent_reviews": [
+            {
+                "id": rv.id,
+                "element_id": rv.element_id,
+                "element_name": el_name_map.get(rv.element_id, ""),
+                "reviewer_name": user_map.get(rv.reviewer_id or "", "System"),
+                "status": rv.status,
+                "comment": rv.comment,
+                "updated_at": rv.updated_at.isoformat(),
+            }
+            for rv in recent_reviews
+        ],
+    }

@@ -1,0 +1,34 @@
+# Core API & Server (pinned)
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+pydantic==2.14.3
+pydantic-settings==2.13.1
+python-multipart==0.0.22
+
+# Database & Migrations (pinned)
+sqlalchemy==2.1.9
+alembic==1.20.1
+
+# Auth & Security (pinned)
+pyjwt==2.15.1
+pwdlib[argon2]==0.4.2
+
+# 3D BIM, Point Cloud & Geometry Engine (pinned)
+ifcopenshell==0.9.0.post1
+open3d==0.20.0
+laspy==2.7.0
+lazrs==0.9.0
+numpy==2.5.5
+scipy==1.18.1
+
+# DefectVision, PDF Reports & Optional AI (pinned)
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+reportlab==5.1.3
+google-genai==3.6.1
+
+# Dev & Quality (pinned)
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.15.6
+mypy==1.19.1

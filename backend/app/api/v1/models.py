@@ -1,0 +1,218 @@
+from __future__ import annotations
+
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.ws import ws_hub
+from app.models.entities import BimModel, Element, Level, Project, User
+from app.services.audit import record_audit
+from app.services.ifc_parser import parse_ifc_file
+
+router = APIRouter(tags=["BIM Models & Elements"])
+
+
+class BimModelOut(BaseModel):
+    id: str
+    project_id: str
+    name: str
+    file_format: str
+    file_size_bytes: int
+    schema_version: str | None
+    element_count: int
+    level_count: int
+    parse_status: str
+    parse_error: str | None
+
+    model_config = {"from_attributes": True}
+
+
+class ElementUpdate(BaseModel):
+    name: str | None = None
+    category: str | None = None
+    properties_json: dict[str, Any] | None = None
+
+
+@router.get("/models/project/{project_id}", response_model=list[BimModelOut])
+def list_project_models(
+    project_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> list[BimModelOut]:
+    rows = list(
+        db.scalars(
+            select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc())
+        )
+    )
+    return [BimModelOut.model_validate(r) for r in rows]
+
+
+@router.post("/models/upload/{project_id}", response_model=BimModelOut, status_code=status.HTTP_201_CREATED)
+async def upload_ifc_model(
+    project_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> BimModelOut:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    orig_name = Path(file.filename or "model.ifc").name
+    if Path(orig_name).suffix.lower() != ".ifc":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only .ifc files are supported")
+
+    raw = await file.read()
+    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    if len(raw) == 0 or len(raw) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"IFC size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB",
+        )
+
+    header_preview = raw[:128].decode("ascii", errors="ignore")
+    if "ISO-10303-21" not in header_preview:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid IFC STEP header")
+
+    model_id = str(uuid.uuid4())
+    dest = settings.storage_path / "ifc" / f"{model_id}_{orig_name}"
+    dest.write_bytes(raw)
+
+    bim_model = BimModel(
+        id=model_id,
+        project_id=project_id,
+        name=orig_name,
+        file_path=str(dest),
+        file_format="ifc",
+        file_size_bytes=len(raw),
+        parse_status="parsing",
+        created_by=current_user.id,
+    )
+    db.add(bim_model)
+    db.commit()
+
+    await ws_hub.publish(model_id, {"job_id": model_id, "stage": "parsing_ifc", "progress": 25})
+
+    try:
+        parsed = parse_ifc_file(dest)
+    except Exception as exc:
+        bim_model.parse_status = "failed"
+        bim_model.parse_error = str(exc)
+        db.commit()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"IFC parse failed: {exc}") from exc
+
+    # Clear prior seeded/placeholder levels & elements when a real IFC is imported
+    existing_levels = list(db.scalars(select(Level).where(Level.project_id == project_id)))
+    existing_elements = list(db.scalars(select(Element).where(Element.project_id == project_id)))
+    for el in existing_elements:
+        db.delete(el)
+    for lv in existing_levels:
+        db.delete(lv)
+    db.flush()
+
+    gid_to_level_id: dict[str, str] = {}
+    for pl in parsed.levels:
+        lvl = Level(
+            project_id=project_id,
+            bim_model_id=bim_model.id,
+            ifc_global_id=pl.ifc_global_id,
+            floor_number=pl.floor_number,
+            name=pl.name,
+            elevation_m=pl.elevation_m,
+            height_m=pl.height_m,
+            scale=1.0,
+            stage="planned",
+        )
+        db.add(lvl)
+        db.flush()
+        if pl.ifc_global_id:
+            gid_to_level_id[pl.ifc_global_id] = lvl.id
+
+    fallback_level_id = next(iter(gid_to_level_id.values()), None)
+    for pe in parsed.elements:
+        lvl_id = gid_to_level_id.get(pe.level_global_id or "", fallback_level_id)
+        db.add(
+            Element(
+                project_id=project_id,
+                bim_model_id=bim_model.id,
+                level_id=lvl_id,
+                ifc_global_id=pe.ifc_global_id,
+                ifc_type=pe.ifc_type,
+                category=pe.category,
+                name=pe.name,
+                planned_x=pe.planned_x,
+                planned_y=pe.planned_y,
+                planned_z=pe.planned_z,
+                dim_x=pe.dim_x,
+                dim_y=pe.dim_y,
+                dim_z=pe.dim_z,
+                bbox_json=pe.bbox,
+                properties_json=pe.properties,
+            )
+        )
+
+    bim_model.schema_version = parsed.schema_version
+    bim_model.level_count = len(parsed.levels)
+    bim_model.element_count = len(parsed.elements)
+    bim_model.parse_status = "ready"
+
+    record_audit(
+        db,
+        action="bim_model.import",
+        entity_type="bim_model",
+        entity_id=bim_model.id,
+        project_id=project_id,
+        user_id=current_user.id,
+        details={"elements": len(parsed.elements), "levels": len(parsed.levels), "schema": parsed.schema_version},
+    )
+    db.commit()
+    db.refresh(bim_model)
+    await ws_hub.publish(model_id, {"job_id": model_id, "stage": "ready", "progress": 100})
+    return BimModelOut.model_validate(bim_model)
+
+
+@router.get("/models/{model_id}/file")
+def download_ifc_file(
+    model_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> FileResponse:
+    bim_model = db.get(BimModel, model_id)
+    if bim_model is None or not Path(bim_model.file_path).is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found")
+    return FileResponse(bim_model.file_path, media_type="application/octet-stream", filename=bim_model.name)
+
+
+@router.patch("/elements/{element_id}", response_model=dict[str, Any])
+def update_element(
+    element_id: str,
+    payload: ElementUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> dict[str, Any]:
+    el = db.get(Element, element_id)
+    if el is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found")
+    updates = payload.model_dump(exclude_unset=True)
+    for k, v in updates.items():
+        setattr(el, k, v)
+    record_audit(
+        db,
+        action="element.update",
+        entity_type="element",
+        entity_id=el.id,
+        project_id=el.project_id,
+        user_id=current_user.id,
+        details=updates,
+    )
+    db.commit()
+    return {"id": el.id, "name": el.name, "category": el.category}
