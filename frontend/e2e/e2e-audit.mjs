@@ -32,7 +32,7 @@ page.on('console', (msg) => {
 });
 page.on('pageerror', (err) => pageErrors.push(err.message));
 
-// 0. Mobile Splash Screen: verify zooming canvas, centered video, and auto-fade to Login Page
+// 0. Mobile Splash Screen: verify zooming canvas, centered video, and auto-fade to Start Page
 const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const mobilePage = await mobileCtx.newPage();
 await mobilePage.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -40,18 +40,19 @@ await mobilePage.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).wai
 await mobilePage.waitForTimeout(750);
 await mobilePage.screenshot({ path: resolve(outDir, 'a0_mobile_splash.png') });
 await mobilePage.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 12000 });
-await mobilePage.getByRole('button', { name: 'Engineer' }).waitFor({ state: 'visible', timeout: 5000 });
+await mobilePage.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 5000 });
 console.log('MOBILE_SPLASH_AUTO_TRANSITION: true');
 await mobileCtx.close();
 
-// 1. Desktop launch: verify Splash Skip button reveals Login Page, then Enter key enters app
+// 1. Desktop launch: verify Splash Skip button reveals Start Page, then Start your construction enters app
 await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.getByRole('button', { name: 'Skip intro video' }).waitFor({ state: 'visible', timeout: 10000 });
 await page.getByRole('button', { name: 'Skip intro video' }).click();
 await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 5000 });
-await page.getByRole('button', { name: 'Engineer' }).waitFor({ state: 'visible', timeout: 5000 });
-await page.getByRole('button', { name: 'Engineer' }).click();
-await page.keyboard.press('Enter');
+await page.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 5000 });
+await page.waitForTimeout(300);
+await page.screenshot({ path: resolve(outDir, 'a0_start_page.png') });
+await page.getByRole('button', { name: /Start your construction/i }).click();
 await page.waitForSelector('text=Live 3D Structural Twin', { timeout: 15000 });
 
 // 2. Verify 6 seeded projects exist in Dashboard & Projects tab

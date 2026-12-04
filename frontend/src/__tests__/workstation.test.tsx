@@ -4,12 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../App';
 
 describe('BuildGuard AI Workstation Shell', () => {
-  it('renders login gate with seeded role quick-fill buttons', () => {
+  it('renders launch welcome page with Start your construction button', () => {
     render(<App />);
-    expect(screen.getByText(/BuildGuard AI Workstation/i)).toBeInTheDocument();
-    expect(screen.getByText(/DEMO DATA/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Admin' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Engineer' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Viewer' })).toBeInTheDocument();
+    expect(screen.getAllByText(/BuildGuard AI/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Start your construction/i })).toBeInTheDocument();
   });
 });

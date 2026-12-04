@@ -1,39 +1,29 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ShieldCheck, Lock, UserCheck, AlertCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, ArrowRight, Calculator, Hammer, ScanLine, ShieldCheck } from 'lucide-react';
 import { api, setStoredToken } from '../api/client';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 
-const DEMO_ACCOUNTS = [
-  { label: 'Admin', email: 'admin@buildguard.local', pw: 'AdminPass123!' },
-  { label: 'Engineer', email: 'engineer@buildguard.local', pw: 'EngineerPass123!' },
-  { label: 'Viewer', email: 'viewer@buildguard.local', pw: 'ViewerPass123!' },
-];
+const WORKSPACE_ENTRY_EMAIL = 'engineer@buildguard.local';
+const WORKSPACE_ENTRY_SECRET = 'EngineerPass123!';
 
 export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: boolean }) {
   const setUser = useWorkstationStore((s) => s.setUser);
-  const [email, setEmail] = useState('engineer@buildguard.local');
-  const [password, setPassword] = useState('EngineerPass123!');
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [starting, setStarting] = useState(false);
 
-  async function doLogin() {
-    if (submitting) return;
+  async function handleStartConstruction() {
+    if (starting) return;
     setError(null);
-    setSubmitting(true);
+    setStarting(true);
     try {
-      const res = await api.login(email, password);
+      const res = await api.login(WORKSPACE_ENTRY_EMAIL, WORKSPACE_ENTRY_SECRET);
       setStoredToken(res.access_token);
       setUser(res.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed');
+      setError(err instanceof Error ? err.message : 'Unable to launch workstation right now');
     } finally {
-      setSubmitting(false);
+      setStarting(false);
     }
-  }
-
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    void doLogin();
   }
 
   useEffect(() => {
@@ -42,107 +32,103 @@ export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: bool
       if (e.key !== 'Enter') return;
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (tag === 'BUTTON' && (el as HTMLButtonElement).type === 'submit') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
       e.preventDefault();
-      void doLogin();
+      void handleStartConstruction();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
   return (
-    <div className="h-full w-full flex items-center justify-center bg-[var(--bg-app)] text-[var(--text-main)] p-4">
-      <div className="w-full max-w-md bg-[var(--bg-panel)] border border-[var(--border-strong)] rounded-[6px] shadow-xl overflow-hidden cad-panel-enter">
-        <div className="px-4 py-3 bg-[var(--bg-chrome)] border-b border-[var(--border-thin)] flex items-center justify-between">
+    <div
+      className="relative h-full w-full flex items-center justify-center bg-[#0D1014] text-[var(--text-main)] p-5 overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 50% 38%, rgba(224, 159, 62, 0.16) 0%, rgba(18, 21, 27, 0.92) 52%, #0D1014 100%)',
+      }}
+    >
+      {/* Subtle CAD drafting grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.14]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(224,159,62,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(224,159,62,0.18) 1px, transparent 1px)',
+          backgroundSize: '36px 36px',
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-lg bg-[var(--bg-panel)]/95 border border-[var(--border-strong)] rounded-[8px] shadow-[0_24px_70px_rgba(0,0,0,0.65)] overflow-hidden cad-panel-enter">
+        {/* Top Engineering Chrome Bar */}
+        <div className="px-5 py-3.5 bg-[var(--bg-chrome)] border-b border-[var(--border-thin)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="h-7 w-7 rounded-[4px] bg-[var(--bg-surface)] border border-[var(--accent-border)] text-[var(--accent)] flex items-center justify-center font-mono font-semibold">
+            <div className="h-8 w-8 rounded-[5px] bg-[var(--bg-surface)] border border-[var(--amber-border)] text-[var(--amber-accent)] flex items-center justify-center">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <div className="font-semibold text-[13px] tracking-tight">BuildGuard AI Workstation</div>
-              <div className="text-[11px] font-mono text-[var(--text-muted)]">BIM · LiDAR Inspection Suite</div>
+              <div className="font-semibold text-[14px] tracking-tight">BuildGuard AI</div>
+              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                3D BIM · Cost BOQ · LiDAR Suite
+              </div>
             </div>
           </div>
-          <span className="px-2 py-0.5 text-[10px] font-mono font-medium border border-[var(--border-thin)] bg-[var(--bg-app)] rounded-[3px] text-[var(--text-muted)]">
-            v0.1 · CAD
+          <span className="px-2 py-0.5 text-[10px] font-mono font-medium border border-[var(--amber-border)] bg-[var(--amber-soft)] rounded-[3px] text-[var(--amber-accent)]">
+            READY
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3">
+        {/* Hero Launch Body */}
+        <div className="p-6 space-y-5 text-center">
+          <div className="space-y-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-main)]">
+              &ldquo;Built once in a lifetime.&rdquo;
+            </h1>
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-muted)] max-w-md mx-auto">
+              Design multi-floor 3D buildings, calculate cement &amp; steel construction costs, and inspect real-site LiDAR scans against your plan.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-left">
+            <div className="p-2.5 rounded-[5px] bg-[var(--bg-app)] border border-[var(--border-thin)] space-y-1">
+              <Hammer className="w-3.5 h-3.5 text-[var(--amber-accent)]" />
+              <div className="text-[11px] font-semibold">Build AI 3D</div>
+              <div className="text-[10px] text-[var(--text-muted)]">8 shapes &amp; grades</div>
+            </div>
+            <div className="p-2.5 rounded-[5px] bg-[var(--bg-app)] border border-[var(--border-thin)] space-y-1">
+              <Calculator className="w-3.5 h-3.5 text-[var(--amber-accent)]" />
+              <div className="text-[11px] font-semibold">Cost Predictor</div>
+              <div className="text-[10px] text-[var(--text-muted)]">Cement &amp; steel BOQ</div>
+            </div>
+            <div className="p-2.5 rounded-[5px] bg-[var(--bg-app)] border border-[var(--border-thin)] space-y-1">
+              <ScanLine className="w-3.5 h-3.5 text-[var(--amber-accent)]" />
+              <div className="text-[11px] font-semibold">Scan &amp; Audit</div>
+              <div className="text-[10px] text-[var(--text-muted)]">3D check &amp; PDFs</div>
+            </div>
+          </div>
+
           {error && (
-            <div className="flex items-center gap-2 px-2.5 py-2 border border-rose-500/45 bg-rose-950/30 text-rose-300 rounded-[4px] text-xs">
+            <div className="flex items-center justify-center gap-2 px-3 py-2 border border-rose-500/45 bg-rose-950/30 text-rose-300 rounded-[4px] text-xs">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="space-y-1">
-            <label className="block cad-label" htmlFor="login-email">
-              Workstation Email
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs focus:outline-none focus:border-[var(--accent-border)] cad-transition"
-            />
+          <div className="space-y-2 pt-1">
+            <button
+              type="button"
+              disabled={starting}
+              onClick={() => void handleStartConstruction()}
+              className="w-full h-11 px-5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold text-sm rounded-[5px] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_10px_28px_rgba(224,159,62,0.18)] flex items-center justify-center gap-2 cad-transition cursor-pointer disabled:opacity-60"
+            >
+              <span>{starting ? 'Starting Workstation...' : 'Start your construction'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <p className="text-[10px] font-mono text-[var(--text-muted)]">
+              Press Enter or click above to enter the 3D workstation.
+            </p>
           </div>
-
-          <div className="space-y-1">
-            <label className="block cad-label" htmlFor="login-password">
-              Password
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs focus:outline-none focus:border-[var(--accent-border)] cad-transition"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] flex items-center justify-center gap-1.5 cad-transition cursor-pointer disabled:opacity-60"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>{submitting ? 'Authenticating...' : 'Enter & Sign In to Workstation'}</span>
-          </button>
-          <p className="text-[10px] font-mono text-center text-[var(--text-muted)]">
-            Press Enter or click above to open the workstation.
-          </p>
-
-          <div className="pt-2.5 border-t border-[var(--border-thin)] space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-              <span className="flex items-center gap-1">
-                <UserCheck className="w-3 h-3" /> Seeded Role Accounts
-              </span>
-              <span className="px-1.5 py-0.5 text-[9px] font-mono tracking-[0.06em] bg-[var(--amber-soft)] text-[var(--amber-accent)] border border-[var(--amber-accent)]/35 rounded-[3px]">
-                DEMO DATA
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.label}
-                  type="button"
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword(acc.pw);
-                  }}
-                  className="px-2 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] hover:border-[var(--border-strong)] rounded-[4px] text-[11px] font-medium cad-transition cursor-pointer"
-                >
-                  {acc.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </form>
+        </div>
       </div>
     </div>
   );

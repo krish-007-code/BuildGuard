@@ -2,6 +2,9 @@
 
 Desktop- and mobile-ready BIM-to-scan quality inspection workstation pairing a **React 19 + TypeScript + Three.js** WebGL2 CAD/BIM client (`frontend/`) with a **Python FastAPI + Open3D + IfcOpenShell** geometry & deviation engine (`backend/`).
 
+- **Live Web App (Vercel):** https://buildguard7.vercel.app
+- **Full-Stack Container & API (Render):** https://buildguard-ai-9ppr.onrender.com
+
 ---
 
 ## Repository Structure
@@ -31,9 +34,14 @@ buildguard-workstation/
 │       └── viewer/              # SharedCanvasHost, ThreeViewportPane, buildDraftUtils, buildingMeasurements, materialCostEstimator, BVH/snap tools
 ├── scripts/
 │   └── dev.mjs                  # Single-command launcher for backend (uvicorn) + frontend (vite)
+├── .dockerignore
 ├── .env.example                 # Template environment configuration
 ├── .gitignore
+├── .vercelignore
+├── Dockerfile                   # Multi-stage Node + Python 3.12 container build
 ├── package.json                 # Root workspace helper scripts
+├── render.yaml                  # 1-click Render Docker Blueprint
+├── vercel.json                  # Vercel Edge build + /api proxy rewrites
 └── README.md
 ```
 
@@ -41,7 +49,7 @@ buildguard-workstation/
 
 ## Key Capabilities
 
-- **Animated Intro Splash & Login Gate:** Charcoal & drafting-gold intro canvas playing foundation-to-house animation (*"Built once in a lifetime."*) with corner **Skip** support, auto-transitioning to role-based Login (`Enter` key sign-in supported).
+- **Animated Intro Splash & Start Screen:** Charcoal & drafting-gold intro canvas playing foundation-to-house animation (*"Built once in a lifetime."*) with corner **Skip** support, auto-transitioning to a one-click **`Start your construction`** launch page (`Enter` key supported).
 - **Build AI Parametric 3D Studio:** Configure 8 building shapes (`Rectangle`, `L-Shape`, `U-Shape`, `T-Shape`, `H-Shape`, `Hexagonal`, `Y-Wing`, `Cylinder`), foundations, cement mix (`M25`/`M40`/`M60`), steel/iron grade (`Fe-500D`/`Fe-550`/`ISMB`), all-sides glass, interior steps, furniture presets, and custom paint finishes with real-time 3D preview, fullscreen presentation mode (**View Fullscreen**), pillar span measurements, and `.ifc` promotion + matched scan generation.
 - **Material Analysis & Construction Cost Prediction:** Parametric Bill of Quantities (cement bags, aggregates, steel tonnage, glazing area, interior steps, coating, furniture, labor/MEP) with **INR (`₹`) / USD (`$`)** and **Standard / Commercial / Premium** finish switchers plus 1-click CSV BOQ export.
 - **Scan & Compare / CAD Pro Sync:** Seamless `Overlay`, `Split`, `Heatmap`, `BIM`, `3D Scan`, and `Wireframe` inspection modes synced between **Simple UI** and **CAD Pro** (`{3D} Structural Twin`, Section Box, Plan/Elevation/Section views, Vertex/Edge/Face snapping).
@@ -129,5 +137,5 @@ This repository includes a multi-stage `Dockerfile` and `render.yaml` Blueprint 
 2. Sign in with GitHub and click **Apply** — Render automatically builds the `Dockerfile`, runs Alembic migrations + seeding, and gives you a live public `https://...onrender.com` URL.
 
 ### Option B: Split Deploy (Vercel Frontend + Render Backend)
-- Deploy `backend/` on **Render** using `Dockerfile` (or Python runtime), then deploy `frontend/` on **Vercel** (`frontend/vercel.json` included) with environment variable `VITE_API_BASE_URL=https://your-backend-url.onrender.com`.
+- `vercel.json` (root) and `frontend/vercel.json` configure Vite (`frontend/dist`) on **Vercel** and automatically proxy `/api/*` and `/health` requests to your Render Python backend (`https://buildguard-ai-9ppr.onrender.com`), with zero CORS configuration required.
 
