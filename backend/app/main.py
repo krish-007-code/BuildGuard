@@ -1,11 +1,14 @@
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from app.api.v1.router import api_v1_router
-from app.core.config import settings
+from app.core.config import ROOT_DIR, settings
 from app.core.database import Base, SessionLocal, engine
 from app.services.seed import seed_initial_data
 
@@ -29,7 +32,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
+    allow_credentials=settings.cors_origin_list != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -40,3 +43,36 @@ app.include_router(api_v1_router)
 @app.get("/health", tags=["Health"])
 def health_check() -> dict[str, str]:
     return {"status": "ok", "app": settings.APP_NAME}
+
+
+def _resolve_frontend_dist() -> Path | None:
+    env_dir = os.environ.get("FRONTEND_DIST_DIR")
+    candidates = [
+        Path(env_dir) if env_dir else None,
+        Path("/app/frontend_dist"),
+        ROOT_DIR / "frontend" / "dist",
+    ]
+    for c in candidates:
+        if c and (c / "index.html").is_file():
+            return c.resolve()
+    return None
+
+
+FRONTEND_DIST_DIR = _resolve_frontend_dist()
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa_frontend(full_path: str) -> FileResponse:
+    if full_path.startswith("api/") or full_path == "api":
+        raise HTTPException(status_code=404, detail="API endpoint not found")
+    if FRONTEND_DIST_DIR is None:
+        raise HTTPException(status_code=404, detail="Frontend build directory not present")
+
+    candidate = (FRONTEND_DIST_DIR / full_path).resolve()
+    if (
+        full_path
+        and FRONTEND_DIST_DIR in candidate.parents
+        and candidate.is_file()
+    ):
+        return FileResponse(candidate)
+    return FileResponse(FRONTEND_DIST_DIR / "index.html")

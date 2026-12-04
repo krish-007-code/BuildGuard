@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: buildguard-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: STORAGE_DIR
+        value: /app/storage
+      - key: DATABASE_URL
+        value: sqlite:////app/storage/buildguard.db
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: JWT_SECRET_KEY
+        generateValue: true

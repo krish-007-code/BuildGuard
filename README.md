@@ -116,3 +116,18 @@ npm run lint
 npm run test
 npm run build
 ```
+
+---
+
+## One-Click Cloud Deployment
+
+### Option A: Deploy Full Stack (Frontend + Python Backend) Free on Render
+This repository includes a multi-stage `Dockerfile` and `render.yaml` Blueprint that packages React/Three.js (`frontend/dist`) and FastAPI + Open3D + IfcOpenShell (`backend/`) into one single-origin web service:
+
+1. Open the 1-Click Render Blueprint link:
+   - **https://dashboard.render.com/blueprint/new?repo=https://github.com/krish-007-code/BuildGuard**
+2. Click **Apply** — Render automatically builds the `Dockerfile`, runs Alembic migrations + seeding, and gives you a live public `https://buildguard-ai.onrender.com` URL.
+
+### Option B: Split Deploy (Vercel Frontend + Render Backend)
+- Deploy `backend/` on **Render** using `Dockerfile` (or Python runtime), then deploy `frontend/` on **Vercel** (`frontend/vercel.json` included) with environment variable `VITE_API_BASE_URL=https://your-backend-url.onrender.com`.
+

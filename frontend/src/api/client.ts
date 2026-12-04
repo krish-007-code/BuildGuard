@@ -22,6 +22,7 @@ import type {
 } from './types';
 
 const TOKEN_KEY = 'bg_access_token';
+const API_BASE = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 
 export function getStoredToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
@@ -48,7 +49,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const resp = await fetch(`/api/v1${path}`, { ...init, headers });
+  const resp = await fetch(`${API_BASE}/api/v1${path}`, { ...init, headers });
   if (!resp.ok) {
     let msg = `Request failed (${resp.status})`;
     try {
@@ -158,7 +159,7 @@ export const api = {
     const headers = new Headers();
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const resp = await fetch(
-      `/api/v1/scans/${scanId}/octree-chunk/${octant}${qs ? `?${qs}` : ''}`,
+      `${API_BASE}/api/v1/scans/${scanId}/octree-chunk/${octant}${qs ? `?${qs}` : ''}`,
       { headers }
     );
     if (!resp.ok) throw new ApiError(resp.status, `Octree chunk failed (${resp.status})`);
@@ -244,7 +245,7 @@ export const api = {
     const token = getStoredToken();
     const headers = new Headers();
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    const resp = await fetch(`/api/v1/reports/${reportId}/download`, { headers });
+    const resp = await fetch(`${API_BASE}/api/v1/reports/${reportId}/download`, { headers });
     if (!resp.ok) throw new ApiError(resp.status, 'Failed to download PDF');
     return resp.blob();
   },
