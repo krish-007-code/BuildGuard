@@ -142,42 +142,42 @@ export function Modals({
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
             onSubmit={submitIfc}
-            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded w-full max-w-md p-4 space-y-3"
+            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-md p-4 space-y-3"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <h3 className="font-bold text-sm">Import IFC BIM Model (.ifc)</h3>
+              <h3 className="type-section-heading">Import IFC BIM model (.ifc)</h3>
               <button
                 type="button"
                 onClick={() => setIfcUploadModalOpen(false)}
-                className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Parses building storeys, structural elements, and properties via IfcOpenShell and displays them in the shared 3D engine.
+            <p className="type-secondary text-[var(--text-muted)]">
+              Parses building storeys, structural elements, and properties via IfcOpenShell and displays them in the 3D engine.
             </p>
             <input
               type="file"
               accept=".ifc"
               required
               onChange={(e) => setIfcFile(e.target.files?.[0] ?? null)}
-              className="w-full text-xs border border-[var(--border-thin)] rounded p-1.5 bg-[var(--bg-app)]"
+              className="w-full min-h-[40px] type-secondary border border-[var(--border-thin)] rounded-[8px] p-2 bg-[var(--bg-app)]"
             />
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
                 type="button"
                 onClick={() => setIfcUploadModalOpen(false)}
-                className="px-3 py-1.5 border border-[var(--border-thin)] rounded cursor-pointer"
+                className="min-h-[40px] px-4 py-2 border border-[var(--border-thin)] rounded-[8px] type-body font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving || !ifcFile}
-                className="px-3 py-1.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
-                {saving ? 'Parsing IFC...' : 'Upload & Parse IFC'}
+                {saving ? 'Parsing IFC...' : 'Upload and parse IFC'}
               </button>
             </div>
           </form>
@@ -188,42 +188,42 @@ export function Modals({
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
             onSubmit={submitScan}
-            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded w-full max-w-md p-4 space-y-3"
+            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-md p-4 space-y-3"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <h3 className="font-bold text-sm">Upload 3D Scan (.PLY / .PCD / .LAS / .LAZ)</h3>
+              <h3 className="type-section-heading">Upload 3D scan</h3>
               <button
                 type="button"
                 onClick={() => setScanUploadModalOpen(false)}
-                className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Builds a spatial multi-LOD octree and estimates scan surface noise (σ mm).
+            <p className="type-secondary text-[var(--text-muted)]">
+              Builds a spatial multi-LOD octree and estimates scan surface noise.
             </p>
             <input
               type="file"
               accept=".ply,.pcd,.las,.laz"
               required
               onChange={(e) => setScanFile(e.target.files?.[0] ?? null)}
-              className="w-full text-xs border border-[var(--border-thin)] rounded p-1.5 bg-[var(--bg-app)]"
+              className="w-full min-h-[40px] type-secondary border border-[var(--border-thin)] rounded-[8px] p-2 bg-[var(--bg-app)]"
             />
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
                 type="button"
                 onClick={() => setScanUploadModalOpen(false)}
-                className="px-3 py-1.5 border border-[var(--border-thin)] rounded cursor-pointer"
+                className="min-h-[40px] px-4 py-2 border border-[var(--border-thin)] rounded-[8px] type-body font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving || !scanFile}
-                className="px-3 py-1.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
-                {saving ? 'Building Octree...' : 'Upload & Index Scan'}
+                {saving ? 'Building octree...' : 'Upload and index scan'}
               </button>
             </div>
           </form>
@@ -234,60 +234,60 @@ export function Modals({
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
             onSubmit={submitManualAlign}
-            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded w-full max-w-lg p-4 space-y-3"
+            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-lg p-4 space-y-3"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <h3 className="font-bold text-sm">Manual 3-Point Alignment (Kabsch SVD)</h3>
+              <h3 className="type-section-heading">Manual 3-point alignment</h3>
               <button
                 type="button"
                 onClick={() => setManualAlignModalOpen(false)}
-                className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="type-secondary text-[var(--text-muted)]">
               Provide 3 corresponding [X, Y, Z] meter pairs on BIM and Scan when automatic FPFH+RANSAC needs manual seeding.
             </p>
             <div>
-              <label className="block text-[11px] text-[var(--text-muted)] mb-1">3 BIM Points ([x,y,z], ...)</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">3 BIM points ([x,y,z], ...)</label>
               <input
                 value={manualBimPts}
                 onChange={(e) => setManualBimPts(e.target.value)}
-                className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[var(--text-muted)] mb-1">3 Scan Points ([x,y,z], ...)</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">3 scan points ([x,y,z], ...)</label>
               <input
                 value={manualScanPts}
                 onChange={(e) => setManualScanPts(e.target.value)}
-                className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs cursor-pointer">
+            <label className="flex items-center gap-2 type-secondary cursor-pointer">
               <input
                 type="checkbox"
                 checked={manualRefine}
                 onChange={(e) => setManualRefine(e.target.checked)}
                 className="accent-[var(--accent-bg)]"
               />
-              <span>Refine with Point-to-Plane ICP after 3-point SVD</span>
+              <span>Refine with point-to-plane ICP after 3-point SVD</span>
             </label>
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
                 type="button"
                 onClick={() => setManualAlignModalOpen(false)}
-                className="px-3 py-1.5 border border-[var(--border-thin)] hover:bg-[var(--bg-hover)] rounded-[4px] cad-transition cursor-pointer"
+                className="min-h-[40px] px-4 py-2 border border-[var(--border-thin)] hover:bg-[var(--bg-hover)] rounded-[8px] type-body font-bold cad-transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-3 py-1.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer"
               >
-                {saving ? 'Aligning...' : 'Apply 3-Point Alignment'}
+                {saving ? 'Aligning...' : 'Apply 3-point alignment'}
               </button>
             </div>
           </form>
@@ -298,52 +298,52 @@ export function Modals({
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
             onSubmit={submitProject}
-            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded w-full max-w-lg p-4 space-y-3"
+            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-lg p-4 space-y-3"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <h3 className="font-bold text-sm">
+              <h3 className="type-section-heading">
                 {createModalMode === 'scratch'
-                  ? 'Build a Building From Scratch'
-                  : 'Create New BIM Project'}
+                  ? 'Build a building from scratch'
+                  : 'Create new BIM project'}
               </h3>
               <button
                 type="button"
                 onClick={() => setCreateModalMode(null)}
-                className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Project Name *</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Project name *</label>
                 <input
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Horizon Civic Annex"
-                  className="w-full px-2.5 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                  placeholder="Horizon Civic Annex"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Location</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Location</label>
                 <input
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g. Pune, Maharashtra"
-                  className="w-full px-2.5 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                  placeholder="Pune, Maharashtra"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Footprint</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Footprint</label>
                 <select
                   value={shape}
                   onChange={(e) => setShape(e.target.value)}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 >
                   <option value="rectangle">Rectangular</option>
                   <option value="l-shape">L-Shape</option>
@@ -352,72 +352,72 @@ export function Modals({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Foundation</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Foundation</label>
                 <select
                   value={foundation}
                   onChange={(e) => setFoundation(e.target.value)}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 >
-                  <option value="raft">Raft / Mat Slab</option>
-                  <option value="piles">Deep Piles</option>
-                  <option value="footings">Isolated Footings</option>
+                  <option value="raft">Raft / Mat slab</option>
+                  <option value="piles">Deep piles</option>
+                  <option value="footings">Isolated footings</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Frame</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Frame</label>
                 <select
                   value={system}
                   onChange={(e) => setSystem(e.target.value)}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 >
-                  <option value="rcc">Reinforced Concrete</option>
-                  <option value="steel">Steel Moment Frame</option>
-                  <option value="composite">Composite Core</option>
+                  <option value="rcc">Reinforced concrete</option>
+                  <option value="steel">Steel moment frame</option>
+                  <option value="composite">Composite core</option>
                 </select>
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Client</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Client</label>
                 <input
                   value={client}
                   onChange={(e) => setClient(e.target.value)}
                   placeholder="Client org"
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Width (m)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Width (m)</label>
                 <input
                   type="number"
                   min={4}
                   max={100}
                   value={width}
                   onChange={(e) => setWidth(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Depth (m)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Depth (m)</label>
                 <input
                   type="number"
                   min={4}
                   max={100}
                   value={depth}
                   onChange={(e) => setDepth(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Initial Floors</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Initial floors</label>
                 <input
                   type="number"
                   min={0}
                   max={50}
                   value={floors}
                   onChange={(e) => setFloors(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
             </div>
@@ -426,16 +426,16 @@ export function Modals({
               <button
                 type="button"
                 onClick={() => setCreateModalMode(null)}
-                className="px-3 py-1.5 border border-[var(--border-thin)] rounded cursor-pointer"
+                className="min-h-[40px] px-4 py-2 border border-[var(--border-thin)] rounded-[8px] type-body font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-3 py-1.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer"
               >
-                {saving ? 'Saving...' : 'Create Project'}
+                {saving ? 'Saving...' : 'Create project'}
               </button>
             </div>
           </form>
@@ -446,44 +446,44 @@ export function Modals({
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
             onSubmit={submitSettings}
-            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded w-full max-w-md p-4 space-y-3"
+            className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-md p-4 space-y-3"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <h3 className="font-bold text-sm">Deviation Threshold Settings</h3>
+              <h3 className="type-section-heading">Deviation threshold settings</h3>
               <button
                 type="button"
                 onClick={() => setSettingsModalOpen(false)}
-                className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="type-secondary text-[var(--text-muted)]">
               Default screening tolerances (editable, not building code limits).
             </p>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Match ≤ (mm)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Match ≤ (mm)</label>
                 <input
                   type="number"
                   step="0.5"
                   value={matchMm}
                   onChange={(e) => setMatchMm(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Minor ≤ (mm)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Minor ≤ (mm)</label>
                 <input
                   type="number"
                   step="0.5"
                   value={minorMm}
                   onChange={(e) => setMinorMm(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Min Coverage Ratio</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Min coverage ratio</label>
                 <input
                   type="number"
                   step="0.05"
@@ -491,17 +491,17 @@ export function Modals({
                   max={1}
                   value={minCov}
                   onChange={(e) => setMinCov(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Max Noise σ (mm)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">Max noise σ (mm)</label>
                 <input
                   type="number"
                   step="1"
                   value={maxNoise}
                   onChange={(e) => setMaxNoise(Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                 />
               </div>
             </div>
@@ -509,16 +509,16 @@ export function Modals({
               <button
                 type="button"
                 onClick={() => setSettingsModalOpen(false)}
-                className="px-3 py-1.5 border border-[var(--border-thin)] rounded cursor-pointer"
+                className="min-h-[40px] px-4 py-2 border border-[var(--border-thin)] rounded-[8px] type-body font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-3 py-1.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer"
               >
-                Save Thresholds
+                Save thresholds
               </button>
             </div>
           </form>

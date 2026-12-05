@@ -96,6 +96,22 @@ def build_audit_pdf(
     for d in deviations:
         counts[d.status] = counts.get(d.status, 0) + 1
 
+    def _inspect_verdict(dev_row: Deviation | None, rv: Review | None) -> str:
+        if rv is not None and rv.status in ("Verified", "Flagged", "Pending"):
+            return rv.status
+        if dev_row is None or dev_row.status == "uncertain":
+            return "Pending"
+        if dev_row.status in ("minor", "critical", "missing"):
+            return "Flagged"
+        return "Verified"
+
+    verdict_counts = {"Verified": 0, "Flagged": 0, "Pending": 0}
+    element_verdicts: dict[str, str] = {}
+    for el in elements:
+        v = _inspect_verdict(dev_by_el.get(el.id), rev_by_el.get(el.id))
+        element_verdicts[el.id] = v
+        verdict_counts[v] = verdict_counts.get(v, 0) + 1
+
     # Compute building footprint, height & pillar-to-pillar spacing for selected building analysis
     total_h = round(sum(float(lv.height_m) for lv in levels), 2) if levels else 0.0
     cols = [el for el in elements if el.category == "Columns"]
@@ -138,12 +154,18 @@ def build_audit_pdf(
             "Fitness / RMSE",
             rmse_txt,
         ],
+        [
+            "Inspected Verdicts",
+            f"{verdict_counts['Verified']} Verified · {verdict_counts['Flagged']} Flagged",
+            "Pending Review",
+            f"{verdict_counts['Pending']} Pending",
+        ],
     ]
     sum_tbl = Table(summary_rows, colWidths=[42 * mm, 46 * mm, 42 * mm, 46 * mm])
     sum_tbl.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#245639")),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 8.5),
@@ -205,44 +227,63 @@ def build_audit_pdf(
     if not added_snap:
         story.append(Paragraph("No 3D viewport snapshot was attached during report generation.", styles["Normal"]))
 
-    # Page 3: Detailed Deviation & Review Schedule
+    # Page 3: Detailed Deviation & Inspected Review Schedule (all elements)
     story.append(PageBreak())
-    story.append(Paragraph("Element Deviation, Scan Noise & Review Schedule", styles["Heading1"]))
+    story.append(Paragraph("Element Deviation, Scan Noise & Inspected Review Schedule", styles["Heading1"]))
+    story.append(
+        Paragraph(
+            f"<b>Summary across {len(elements)} elements:</b> "
+            f"{verdict_counts['Verified']} Verified · "
+            f"{verdict_counts['Flagged']} Flagged · "
+            f"{verdict_counts['Pending']} Pending",
+            styles["Normal"],
+        )
+    )
     story.append(Spacer(1, 3 * mm))
 
-    lvl_map = {lv.id: lv.name for lv in levels}
-    dev_table_rows = [["Element", "Level", "Category", "Offset (mm)", "Noise", "Status", "Review"]]
-    for el in elements[:80]:
+    dev_table_rows = [["Element", "Category", "Offset (mm)", "Noise", "Cov %", "Status", "Review"]]
+    verdict_cell_styles: list[tuple[Any, ...]] = []
+    for row_idx, el in enumerate(elements, start=1):
         dev_row = dev_by_el.get(el.id)
-        rv = rev_by_el.get(el.id)
+        verdict = element_verdicts.get(el.id, "Pending")
         offset_str = f"{dev_row.abs_offset_mm:.1f}" if dev_row and dev_row.abs_offset_mm is not None else "-"
-        noise_str = f"{dev_row.scan_noise_mm:.1f}" if dev_row and dev_row.scan_noise_mm is not None else "-"
+        noise_str = f"{dev_row.scan_noise_mm:.2f}" if dev_row and dev_row.scan_noise_mm is not None else "-"
+        cov_str = f"{round(dev_row.coverage_ratio * 100)}%" if dev_row else "-"
         dev_table_rows.append(
             [
                 el.name[:28],
-                lvl_map.get(el.level_id or "", "-")[:12],
-                el.category[:12],
+                el.category[:13],
                 offset_str,
                 noise_str,
+                cov_str,
                 (dev_row.status.upper() if dev_row else "UNCOMPARED"),
-                (rv.status if rv else "Pending"),
+                verdict,
             ]
         )
+        if verdict == "Verified":
+            verdict_cell_styles.append(("TEXTCOLOR", (6, row_idx), (6, row_idx), colors.HexColor("#166534")))
+            verdict_cell_styles.append(("FONTNAME", (6, row_idx), (6, row_idx), "Helvetica-Bold"))
+        elif verdict == "Flagged":
+            verdict_cell_styles.append(("TEXTCOLOR", (6, row_idx), (6, row_idx), colors.HexColor("#B91C1C")))
+            verdict_cell_styles.append(("FONTNAME", (6, row_idx), (6, row_idx), "Helvetica-Bold"))
+        else:
+            verdict_cell_styles.append(("TEXTCOLOR", (6, row_idx), (6, row_idx), colors.HexColor("#92400E")))
 
     dtbl = Table(
         dev_table_rows,
-        colWidths=[46 * mm, 22 * mm, 24 * mm, 20 * mm, 18 * mm, 24 * mm, 22 * mm],
+        colWidths=[48 * mm, 24 * mm, 20 * mm, 18 * mm, 16 * mm, 26 * mm, 24 * mm],
         repeatRows=1,
     )
     dtbl.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#245639")),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 7.5),
                 ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
                 ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+                *verdict_cell_styles,
             ]
         )
     )
@@ -268,4 +309,9 @@ def build_audit_pdf(
         story.append(dft)
 
     doc.build(story)
-    return {"counts": counts, "element_count": len(elements), "defect_count": len(defects)}
+    return {
+        "counts": counts,
+        "verdict_counts": verdict_counts,
+        "element_count": len(elements),
+        "defect_count": len(defects),
+    }

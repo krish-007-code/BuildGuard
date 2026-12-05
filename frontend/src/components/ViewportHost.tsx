@@ -49,8 +49,6 @@ export function ViewportHost({
 }: ViewportHostProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const {
-    theme,
-    backgroundMode,
     openViewports,
     activeViewport,
     openViewport,
@@ -60,12 +58,7 @@ export function ViewportHost({
     setSecondaryViewport,
   } = useWorkstationStore();
 
-  const hostBgClass =
-    backgroundMode === 'gradient'
-      ? theme === 'dark'
-        ? 'bg-gradient-to-b from-[#0f172a] via-[#13203b] to-[#090e1a]'
-        : 'bg-gradient-to-b from-[#bae6fd] via-[#e2e8f0] to-[#f8fafc]'
-      : 'bg-[var(--bg-app)]';
+  const hostBgClass = 'bg-[var(--bg-viewport)]';
 
   const levels = tree?.levels ?? [];
 
@@ -84,7 +77,7 @@ export function ViewportHost({
     if (vpId === 'dashboard') {
       if (!activeProject) {
         return (
-          <div className="p-6 text-center text-xs text-[var(--text-muted)]">
+          <div className="p-6 text-center type-body text-[var(--text-muted)]">
             Create or select a project to view its inspection dashboard.
           </div>
         );
@@ -156,7 +149,7 @@ export function ViewportHost({
 
     if (!activeProject) {
       return (
-        <div className="p-6 text-center text-xs text-[var(--text-muted)]">
+        <div className="p-6 text-center type-body text-[var(--text-muted)]">
           Select a project first.
         </div>
       );
@@ -185,20 +178,20 @@ export function ViewportHost({
   return (
     <main className="flex-1 min-w-0 bg-[var(--bg-app)] flex flex-col overflow-hidden">
       {/* Viewport Tab Bar */}
-      <div className="h-7 px-1.5 bg-[var(--bg-chrome)] border-b border-[var(--border-thin)] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      <div className="min-h-[44px] px-2 bg-[var(--bg-chrome)] border-b border-[var(--border-thin)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1 overflow-x-auto py-1">
           {openViewports.map((vp) => {
             const active = vp === activeViewport;
             return (
               <div
                 key={vp}
-                className={`h-6 px-2 flex items-center gap-1.5 rounded-t border-t border-x text-xs cursor-pointer ${
+                className={`min-h-[40px] px-3 flex items-center gap-2 rounded-[8px] border type-secondary cursor-pointer ${
                   active
-                    ? 'bg-[var(--bg-app)] border-[var(--border-thin)] font-semibold -mb-px pb-px'
-                    : 'bg-[var(--bg-surface)]/60 border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)] font-bold'
+                    : 'bg-[var(--bg-surface)] border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
-                <button type="button" onClick={() => openViewport(vp)} className="cursor-pointer whitespace-nowrap">
+                <button type="button" onClick={() => openViewport(vp)} className="cursor-pointer whitespace-nowrap min-h-[38px]">
                   {TAB_LABELS[vp]}
                 </button>
                 {openViewports.length > 1 && (
@@ -206,9 +199,9 @@ export function ViewportHost({
                     type="button"
                     aria-label={`Close ${TAB_LABELS[vp]}`}
                     onClick={() => closeViewport(vp)}
-                    className="hover:text-rose-400 cursor-pointer"
+                    className="min-h-[36px] min-w-[24px] flex items-center justify-center hover:text-rose-800 cursor-pointer"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -217,13 +210,13 @@ export function ViewportHost({
         </div>
 
         {splitTiled && (
-          <div className="flex items-center gap-1 text-[11px] shrink-0">
-            <span className="text-[var(--text-muted)]">Right Tile:</span>
+          <div className="flex items-center gap-2 type-secondary shrink-0">
+            <span className="text-[var(--text-muted)]">Right tile:</span>
             <select
               aria-label="Secondary Tiled Viewport"
               value={secondaryViewport}
               onChange={(e) => setSecondaryViewport(e.target.value as ViewportTabId)}
-              className="h-5 px-1 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded"
+              className="min-h-[40px] px-2 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px]"
             >
               {(Object.keys(TAB_LABELS) as ViewportTabId[]).map((vp) => (
                 <option key={vp} value={vp}>

@@ -99,6 +99,9 @@ export const api = {
     });
   },
 
+  deleteProjectPhoto: (id: string) =>
+    request<Project>(`/projects/${id}/photo`, { method: 'DELETE' }),
+
   getProjectTree: (id: string) => request<ProjectTree>(`/projects/${id}/tree`),
 
   listProjectElements: (id: string) => request<ElementItem[]>(`/projects/${id}/elements`),

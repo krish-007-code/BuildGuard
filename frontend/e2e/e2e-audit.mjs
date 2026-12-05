@@ -54,6 +54,24 @@ await page.waitForTimeout(300);
 await page.screenshot({ path: resolve(outDir, 'a0_start_page.png') });
 await page.getByRole('button', { name: /Start your construction/i }).click();
 await page.waitForSelector('text=Live 3D Structural Twin', { timeout: 15000 });
+await page.waitForSelector('text=Construction Overview', { timeout: 10000 });
+await page.waitForSelector('text=Site Photo & Summary', { timeout: 10000 });
+await page.waitForSelector('text=Building Components', { timeout: 10000 });
+// Test Add Photo & Remove Photo on active project on Dashboard
+const addPhotoInput = page.locator('label:has-text("Add Photo") input[type="file"], label:has-text("Change Photo") input[type="file"]').first();
+const tinyPng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+  'base64'
+);
+await addPhotoInput.setInputFiles({ name: 'site_test.png', mimeType: 'image/png', buffer: tinyPng });
+await page.getByRole('button', { name: 'Remove Photo' }).waitFor({ state: 'visible', timeout: 8000 });
+await page.getByRole('button', { name: 'Remove Photo' }).click();
+await page.waitForTimeout(400);
+await page.getByRole('button', { name: 'Top', exact: true }).click();
+await page.waitForTimeout(200);
+await page.getByRole('button', { name: '3D', exact: true }).click();
+await page.waitForTimeout(600);
+await page.screenshot({ path: resolve(outDir, 'a0_stitch_dashboard.png') });
 
 // 2. Verify 6 seeded projects exist in Dashboard & Projects tab
 const optionCount = await page.locator('select[aria-label="Active Project"] option').count();
@@ -76,7 +94,15 @@ await page.waitForSelector('text=Build AI — Easy Floor Builder', { timeout: 10
 await page.locator('select[aria-label="Building Shape"]').selectOption('hexagon');
 await page.getByRole('button', { name: /Terracotta Warm/i }).click();
 await page.getByRole('button', { name: /Add Floor/i }).click();
+await page.getByRole('button', { name: 'Surroundings Options' }).click();
+await page.getByRole('button', { name: 'Trees', exact: true }).click();
+await page.getByRole('button', { name: 'Land', exact: true }).click();
+await page.getByRole('button', { name: 'Sky', exact: true }).click();
+const sectionBtnCount = await page.getByRole('button', { name: 'Section', exact: true }).count();
+console.log('VIEWPORT_SECTION_BTN_REMOVED:', sectionBtnCount === 0);
 await page.waitForTimeout(700);
+await page.screenshot({ path: resolve(outDir, 'a1_build_ai_surroundings.png') });
+await page.getByRole('button', { name: 'Surroundings Options' }).click();
 
 await page.getByRole('button', { name: /View Fullscreen/i }).click();
 await page.getByRole('button', { name: 'Back', exact: true }).waitFor({ state: 'visible', timeout: 5000 });
@@ -122,6 +148,19 @@ await page.getByRole('button', { name: 'Split', exact: true }).click();
 await page.waitForSelector('text=As-Built Scan & Deviation Heatmap', { timeout: 5000 });
 await page.getByRole('button', { name: 'BIM', exact: true }).click();
 
+// 4b. Open AI Inspector -> verify auto Decision (Verified/Pending/Flagged) & PDF download
+await page.getByRole('button', { name: 'AI Inspector', exact: true }).click();
+await page.waitForSelector('text=AI Construction Inspector', { timeout: 5000 });
+await page.waitForSelector('text=/Decision:\\s*(Verified|Flagged|Pending)/i', { timeout: 10000 });
+const [aiPdfDl] = await Promise.all([
+  page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+  page.getByRole('button', { name: /Generate & Download AI Report PDF/i }).click(),
+]);
+console.log('AI_INSPECTOR_PDF_DOWNLOADED:', Boolean(aiPdfDl));
+await page.waitForTimeout(300);
+await page.screenshot({ path: resolve(outDir, 'a4b_ai_inspector_verdict.png') });
+await page.getByRole('button', { name: 'Close AI Inspector' }).click();
+
 // 5. Switch to CAD Pro -> verify constructed building is synced, then return to Simple UI
 await page.getByRole('button', { name: /CAD Pro/i }).click();
 await page.waitForSelector('text={3D} Structural Twin', { timeout: 10000 });
@@ -162,7 +201,23 @@ await page.waitForSelector('text=Selected Building Analysis', { timeout: 10000 }
 await page.waitForSelector('text=Material Analysis & Construction Cost Prediction', { timeout: 5000 });
 await page.getByRole('button', { name: /Generate Multi-Page PDF/i }).click();
 await page.waitForSelector('text=Download PDF', { timeout: 15000 });
+const scheduleCount = await page.locator('text=Element Deviation & Review Schedule').count();
+console.log('REPORTS_SCHEDULE_TABLE_REMOVED:', scheduleCount === 0);
+const [repPdfDl] = await Promise.all([
+  page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+  page.getByRole('button', { name: 'Download PDF' }).first().click(),
+]);
+console.log('REPORTS_PDF_DOWNLOADED:', Boolean(repPdfDl));
 await page.screenshot({ path: resolve(outDir, 'a8_reports_cost_prediction.png') });
+
+// 7b. Mobile responsive check on Stitch Dashboard
+await page.setViewportSize({ width: 390, height: 844 });
+await page.getByRole('button', { name: 'Open Navigation Menu' }).click();
+await page.waitForTimeout(250);
+await page.getByRole('navigation').getByRole('button', { name: 'Dashboard', exact: true }).click();
+await page.waitForSelector('text=Construction Overview', { timeout: 5000 });
+await page.waitForTimeout(400);
+await page.screenshot({ path: resolve(outDir, 'a9_mobile_stitch_dashboard.png') });
 
 console.log('CONSOLE_ERRORS:', consoleErrors.length, consoleErrors);
 console.log('PAGE_ERRORS:', pageErrors.length, pageErrors);

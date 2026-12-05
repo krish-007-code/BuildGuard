@@ -102,27 +102,25 @@ export function TopBar({
   return (
     <header className="shrink-0 bg-[var(--bg-chrome)] border-b border-[var(--border-thin)]">
       {/* Quick Access Toolbar */}
-      <div className="h-8 px-2 flex items-center justify-between border-b border-[var(--border-thin)] gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="min-h-[48px] px-3 py-1 flex flex-wrap items-center justify-between border-b border-[var(--border-thin)] gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => openViewport('dashboard')}
-            className="flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+            className="min-h-[40px] flex items-center gap-2 px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] cursor-pointer"
             title="BuildGuard AI Home"
           >
-            <span className="h-5 w-5 rounded-[4px] bg-[var(--bg-surface)] border border-[var(--accent-border)] text-[var(--accent)] flex items-center justify-center">
-              <ShieldCheck className="w-3.5 h-3.5" />
+            <span className="h-8 w-8 rounded-[8px] bg-[#141513] border border-[#262723] text-[#F7CE1E] flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4" />
             </span>
-            <span className="font-semibold tracking-tight">BuildGuard AI</span>
+            <span className="font-bold type-body">BuildGuard AI</span>
           </button>
-
-          <span className="h-4 w-px bg-[var(--border-thin)] mx-0.5" />
 
           <select
             aria-label="Active Project Switcher"
             value={activeProject?.id ?? ''}
             onChange={(e) => setActiveProjectId(e.target.value)}
-            className="h-6 px-2 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[4px] text-xs font-medium max-w-[240px] truncate focus:outline-none focus:border-[var(--accent-border)]"
+            className="min-h-[40px] px-3 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary font-bold max-w-[240px] truncate focus:outline-none focus:border-[var(--accent-border)]"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -134,76 +132,74 @@ export function TopBar({
           {activeProject?.is_demo && (
             <span
               title="Seeded fictional project for demonstration"
-              className="px-1.5 py-0.5 text-[9px] font-mono tracking-[0.06em] font-semibold bg-[var(--amber-soft)] text-[var(--amber-accent)] border border-[var(--amber-accent)]/35 rounded-[3px]"
+              className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]"
             >
-              DEMO DATA
+              Demo data
             </span>
           )}
-
-          <span className="h-4 w-px bg-[var(--border-thin)] mx-0.5" />
 
           <button
             type="button"
             disabled={!canEdit}
             onClick={() => setCreateModalMode('scratch')}
-            className="h-6 px-2 flex items-center gap-1 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[4px] font-medium cad-transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="min-h-[40px] px-3 flex items-center gap-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] type-secondary font-bold cad-transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             title="Build a building from scratch"
           >
-            <FolderPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span className="hidden md:inline">Build From Scratch</span>
+            <FolderPlus className="w-4 h-4 text-[var(--accent)]" />
+            <span className="hidden md:inline">Build from scratch</span>
           </button>
 
           <button
             type="button"
             onClick={() => triggerCameraPreset('Iso')}
-            className="h-6 px-2 flex items-center gap-1 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[4px] cad-transition cursor-pointer"
-            title="Fit 3D View"
+            className="min-h-[40px] min-w-[40px] px-3 flex items-center justify-center bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] cad-transition cursor-pointer"
+            title="Fit 3D view"
           >
-            <Maximize2 className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <Maximize2 className="w-4 h-4 text-[var(--accent)]" />
           </button>
 
           <button
             type="button"
             onClick={resetPanelLayout}
-            className="h-6 px-2 flex items-center gap-1 hover:bg-[var(--bg-hover)] border border-transparent hover:border-[var(--border-thin)] rounded-[4px] cad-transition cursor-pointer"
+            className="min-h-[40px] min-w-[40px] px-3 flex items-center justify-center hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] cad-transition cursor-pointer"
             title="Reset docked panel layout"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            <RotateCcw className="w-4 h-4 text-[var(--text-muted)]" />
           </button>
 
           <button
             type="button"
             onClick={() => setSplitTiled(!splitTiled)}
-            className={`h-6 px-2 flex items-center gap-1 border rounded-[4px] cad-transition cursor-pointer ${
+            className={`min-h-[40px] px-3 flex items-center gap-2 border rounded-[8px] type-secondary font-bold cad-transition cursor-pointer ${
               splitTiled
-                ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-bg)] font-semibold'
+                ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)]'
                 : 'bg-[var(--bg-panel)] border-[var(--border-thin)] hover:bg-[var(--bg-hover)]'
             }`}
             title="Tile viewports side by side"
           >
-            <Columns2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Split View</span>
+            <Columns2 className="w-4 h-4" />
+            <span className="hidden sm:inline">Split view</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setUiMode('simple')}
-            className="h-6 px-2 flex items-center gap-1 bg-[var(--accent-soft)] hover:bg-[var(--accent-bg)] hover:text-[var(--accent-fg)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[4px] font-medium cad-transition cursor-pointer"
+            className="min-h-[40px] px-3 flex items-center gap-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] rounded-[8px] type-body font-bold cad-transition cursor-pointer"
             title="Switch to clean 6-tab Simple View"
           >
-            <LayoutDashboard className="w-3.5 h-3.5" />
+            <LayoutDashboard className="w-4 h-4" />
             <span className="hidden sm:inline">Simple UI</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSettingsModalOpen(true)}
-            className="h-6 px-2 flex items-center gap-1 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded cursor-pointer"
-            title="Deviation Threshold Settings"
+            className="min-h-[40px] px-3 flex items-center gap-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] type-secondary font-bold cursor-pointer"
+            title="Deviation threshold settings"
           >
-            <Settings className="w-3.5 h-3.5" />
+            <Settings className="w-4 h-4" />
             <span className="hidden sm:inline">Thresholds</span>
           </button>
 
@@ -211,20 +207,20 @@ export function TopBar({
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle Light/Dark Theme"
-            className="h-6 px-2 flex items-center gap-1 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded cursor-pointer"
+            className="min-h-[40px] px-3 flex items-center gap-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] type-secondary font-bold cursor-pointer"
           >
             {theme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5 text-amber-400" />
+              <Sun className="w-4 h-4 text-[var(--accent)]" />
             ) : (
-              <Moon className="w-3.5 h-3.5 text-slate-700" />
+              <Moon className="w-4 h-4 text-[var(--text-main)]" />
             )}
             <span className="hidden sm:inline capitalize">{theme}</span>
           </button>
 
-          <div className="h-6 px-2 flex items-center gap-1.5 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded">
-            <span className="font-semibold truncate max-w-[130px]">{user?.full_name}</span>
-            <span className="px-1 py-0.2 text-[10px] font-mono uppercase bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded">
-              {user?.role}
+          <div className="min-h-[40px] px-3 flex items-center gap-2 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary">
+            <span className="font-bold truncate max-w-[130px]">{user?.full_name}</span>
+            <span className="px-2 py-0.5 type-secondary bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px]">
+              {user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User'}
             </span>
           </div>
 
@@ -236,16 +232,16 @@ export function TopBar({
               qc.clear();
               setUser(null);
             }}
-            className="h-6 px-2 flex items-center gap-1 bg-[var(--bg-panel)] hover:bg-rose-950/60 hover:text-rose-300 border border-[var(--border-thin)] rounded cursor-pointer"
+            className="min-h-[40px] min-w-[40px] px-3 flex items-center justify-center bg-[var(--bg-panel)] hover:bg-rose-50 hover:text-rose-800 border border-[var(--border-thin)] rounded-[8px] cursor-pointer"
             title="Sign Out"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </div>
 
       {/* Ribbon Tab Strip */}
-      <div className="h-7 px-2 flex items-end gap-0.5 border-b border-[var(--border-thin)] bg-[var(--bg-chrome)]">
+      <div className="min-h-[44px] px-3 py-1 flex items-center gap-1 border-b border-[var(--border-thin)] bg-[var(--bg-chrome)] overflow-x-auto">
         {RIBBON_TABS.map((tab) => {
           const active = activeRibbonTab === tab;
           return (
@@ -253,9 +249,9 @@ export function TopBar({
               key={tab}
               type="button"
               onClick={() => setRibbonTab(tab)}
-              className={`px-3 h-6 text-xs rounded-t border-t border-x transition cursor-pointer ${
+              className={`min-h-[40px] px-3 type-secondary rounded-[8px] border transition cursor-pointer ${
                 active
-                  ? 'bg-[var(--bg-panel)] text-[var(--text-main)] border-[var(--border-thin)] font-semibold -mb-px pb-px'
+                  ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)] font-bold'
                   : 'bg-transparent text-[var(--text-muted)] border-transparent hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
               }`}
             >
@@ -403,13 +399,13 @@ export function TopBar({
                 setActiveTool(activeTool === 'measure-area' ? 'select' : 'measure-area');
               }}
             />
-            <div className="flex items-center gap-1 px-1.5 text-[11px]">
+            <div className="flex items-center gap-2 px-2 type-secondary">
               <span className="text-[var(--text-muted)]">Snap:</span>
               <select
                 aria-label="Snap Mode"
                 value={snapMode}
                 onChange={(e) => setSnapMode(e.target.value as SnapMode)}
-                className="h-6 px-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded"
+                className="min-h-[40px] px-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px]"
               >
                 <option value="auto">Auto</option>
                 <option value="vertex">Vertex</option>
@@ -525,7 +521,7 @@ function RibbonBtn({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`h-9 px-2.5 flex items-center gap-1.5 rounded-[4px] border text-xs font-medium shrink-0 cad-transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+      className={`min-h-[40px] px-3 py-1 flex items-center gap-2 rounded-[8px] border type-secondary font-bold shrink-0 cad-transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
         active
           ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
           : 'border-transparent hover:border-[var(--border-thin)] hover:bg-[var(--bg-hover)]'
@@ -534,7 +530,7 @@ function RibbonBtn({
       {icon}
       <span>{label}</span>
       {badge && (
-        <span className="px-1 py-0 text-[9px] font-mono bg-[var(--bg-surface)] border border-[var(--border-thin)] text-[var(--text-muted)] rounded">
+        <span className="px-2 py-0.5 type-secondary bg-[var(--bg-surface)] border border-[var(--border-thin)] text-[var(--text-muted)] rounded-[8px]">
           {badge}
         </span>
       )}

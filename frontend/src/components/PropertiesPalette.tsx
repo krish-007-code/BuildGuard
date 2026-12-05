@@ -105,40 +105,40 @@ export function PropertiesPalette({
         className="absolute top-0 left-0 w-1 h-full cursor-col-resize hover:bg-[var(--accent-border)] cad-transition"
       />
 
-      <div className="h-7 px-2 border-b border-[var(--border-thin)] bg-[var(--bg-surface)] flex items-center justify-between font-semibold">
-        <span>Properties</span>
+      <div className="min-h-[44px] px-3 border-b border-[var(--border-thin)] bg-[var(--bg-surface)] flex items-center justify-between font-bold">
+        <span className="type-body">Properties</span>
         <button
           type="button"
           onClick={togglePropertiesCollapsed}
           aria-label="Collapse Properties Palette"
-          className="p-0.5 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+          className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-[var(--bg-hover)] flex items-center justify-center cursor-pointer"
         >
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2 space-y-3">
+      <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {selectedElement ? (
           <>
-            <div className="p-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded">
-              <div className="flex items-center justify-between gap-1">
-                <div className="font-bold truncate">{selectedElement.name}</div>
+            <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="type-body font-bold truncate">{selectedElement.name}</div>
                 {selectionCount > 1 && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-mono bg-blue-500/20 text-blue-300 rounded">
+                  <span className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] rounded-[8px]">
                     +{selectionCount - 1}
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-[var(--text-muted)]">
+              <div className="type-secondary text-[var(--text-muted)]">
                 {selectedElement.category} · {selectedElement.ifc_type}
               </div>
             </div>
 
-            <PropGroup title="Identity & Geometry">
+            <PropGroup title="Identity & geometry">
               <PropRow label="Element ID" value={selectedElement.id.slice(0, 14)} mono />
               <PropRow label="IFC GlobalId" value={selectedElement.ifc_global_id ?? 'Generated'} mono />
               <PropRow
-                label="Planned Pos (m)"
+                label="Planned pos (m)"
                 value={`${selectedElement.planned_x.toFixed(2)}, ${selectedElement.planned_y.toFixed(2)}, ${selectedElement.planned_z.toFixed(2)}`}
                 mono
               />
@@ -149,9 +149,9 @@ export function PropertiesPalette({
               />
             </PropGroup>
 
-            <PropGroup title="Deviation & Scan Coverage">
+            <PropGroup title="Deviation & scan coverage">
               <PropRow
-                label="Scanned Pos"
+                label="Scanned pos"
                 value={
                   selectedDeviation &&
                   selectedDeviation.scanned_x !== null &&
@@ -172,7 +172,7 @@ export function PropertiesPalette({
                 mono
               />
               <PropRow
-                label="Scan Noise (σ)"
+                label="Scan noise (σ)"
                 value={
                   selectedDeviation?.scan_noise_mm !== null && selectedDeviation?.scan_noise_mm !== undefined
                     ? `${selectedDeviation.scan_noise_mm.toFixed(2)} mm`
@@ -191,31 +191,35 @@ export function PropertiesPalette({
               />
               <PropRow
                 label="Status"
-                value={selectedDeviation ? selectedDeviation.status.toUpperCase() : 'UNCOMPARED'}
+                value={
+                  selectedDeviation
+                    ? selectedDeviation.status.charAt(0).toUpperCase() + selectedDeviation.status.slice(1)
+                    : 'Uncompared'
+                }
               />
             </PropGroup>
 
-            <PropGroup title="Review & Audit History">
+            <PropGroup title="Review & audit history">
               <PropRow
-                label="Review State"
-                value={currentReview ? currentReview.status.toUpperCase() : 'PENDING'}
+                label="Review state"
+                value={currentReview ? currentReview.status : 'Pending'}
               />
               {project && (
-                <div className="p-2 space-y-2 text-[11px]">
+                <div className="p-3 space-y-2 type-secondary">
                   <textarea
                     rows={2}
                     placeholder="Add review note..."
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     disabled={!canEdit}
-                    className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-[11px]"
+                    className="w-full px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                   />
-                  <div className="grid grid-cols-3 gap-1">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       disabled={!canEdit || reviewMut.isPending}
                       onClick={() => reviewMut.mutate('Verified')}
-                      className="px-1.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold cursor-pointer disabled:opacity-45"
+                      className="min-h-[40px] px-2 py-1 rounded-[8px] bg-emerald-50 text-emerald-800 border border-emerald-700/30 font-bold type-secondary cursor-pointer disabled:opacity-45"
                     >
                       Verify
                     </button>
@@ -223,7 +227,7 @@ export function PropertiesPalette({
                       type="button"
                       disabled={!canEdit || reviewMut.isPending}
                       onClick={() => reviewMut.mutate('Flagged')}
-                      className="px-1.5 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold cursor-pointer disabled:opacity-45"
+                      className="min-h-[40px] px-2 py-1 rounded-[8px] bg-rose-50 text-rose-800 border border-rose-700/30 font-bold type-secondary cursor-pointer disabled:opacity-45"
                     >
                       Flag
                     </button>
@@ -231,7 +235,7 @@ export function PropertiesPalette({
                       type="button"
                       disabled={!canEdit || reviewMut.isPending}
                       onClick={() => reviewMut.mutate('Pending')}
-                      className="px-1.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-thin)] cursor-pointer disabled:opacity-45"
+                      className="min-h-[40px] px-2 py-1 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-thin)] font-bold type-secondary cursor-pointer disabled:opacity-45"
                     >
                       Pending
                     </button>
@@ -240,30 +244,30 @@ export function PropertiesPalette({
                     <button
                       type="button"
                       onClick={onOpenAiInspector}
-                      className="w-full px-2 py-1 rounded-[4px] bg-[var(--bg-surface)] text-[var(--amber-accent)] border border-[var(--amber-border)] font-medium flex items-center justify-center gap-1 cursor-pointer hover:bg-[var(--bg-hover)] cad-transition"
+                      className="w-full min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--bg-surface)] text-[var(--text-main)] border border-[var(--border-strong)] font-bold type-secondary flex items-center justify-center gap-2 cursor-pointer hover:bg-[var(--bg-hover)] cad-transition"
                     >
-                      <Cpu className="w-3 h-3" />
+                      <Cpu className="w-4 h-4" />
                       AI Inspector
                     </button>
                   )}
-                  <div className="space-y-1 max-h-32 overflow-y-auto pt-1 border-t border-[var(--border-thin)]">
+                  <div className="space-y-1 max-h-32 overflow-y-auto pt-2 border-t border-[var(--border-thin)]">
                     {(reviewsQuery.data ?? []).map((rv) => (
-                      <div key={rv.id} className="text-[10px] text-[var(--text-muted)]">
-                        <span className="font-mono font-semibold text-[var(--text-main)]">
-                          {rv.status.toUpperCase()}
+                      <div key={rv.id} className="type-secondary text-[var(--text-muted)]">
+                        <span className="font-bold text-[var(--text-main)]">
+                          {rv.status}
                         </span>{' '}
                         by {rv.reviewer_name}
                         {rv.comment ? ` — ${rv.comment}` : ''}
                       </div>
                     ))}
                     {(auditQuery.data ?? []).slice(0, 5).map((au) => (
-                      <div key={au.id} className="text-[10px] font-mono text-[var(--text-muted)]">
+                      <div key={au.id} className="type-secondary text-[var(--text-muted)]">
                         [{au.action}] {au.user_name}
                       </div>
                     ))}
                     {(reviewsQuery.data ?? []).length === 0 &&
                       (auditQuery.data ?? []).length === 0 && (
-                        <div className="text-[10px] text-[var(--text-muted)]">
+                        <div className="type-secondary text-[var(--text-muted)]">
                           No review records yet.
                         </div>
                       )}
@@ -274,37 +278,37 @@ export function PropertiesPalette({
           </>
         ) : project ? (
           <>
-            <div className="p-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded flex items-center justify-between gap-2">
+            <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="font-bold truncate">{project.name}</div>
-                <div className="text-[11px] text-[var(--text-muted)] truncate">{project.location || 'No location'}</div>
+                <div className="type-body font-bold truncate">{project.name}</div>
+                <div className="type-secondary text-[var(--text-muted)] truncate">{project.location || 'No location'}</div>
               </div>
               {project.is_demo && (
-                <span className="px-1.5 py-0.5 text-[9px] font-mono bg-amber-500/15 text-amber-400 border border-amber-500/40 rounded shrink-0">
-                  DEMO
+                <span className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px] shrink-0">
+                  Demo
                 </span>
               )}
             </div>
 
-            <PropGroup title="Project Profile">
+            <PropGroup title="Project profile">
               <PropRow label="Category" value={project.category} />
-              <PropRow label="Type Tag" value={project.type_tag} />
+              <PropRow label="Type tag" value={project.type_tag} />
               <PropRow label="Client" value={project.client || '—'} />
               <PropRow label="Footprint" value={project.footprint_shape} />
               <PropRow label="Foundation" value={project.foundation_type} />
-              <PropRow label="Frame System" value={project.structural_system.toUpperCase()} />
+              <PropRow label="Frame system" value={project.structural_system} />
               <PropRow label="Plot (W × D)" value={`${project.plot_width}m × ${project.plot_depth}m`} mono />
             </PropGroup>
 
-            <PropGroup title="Database Counts">
+            <PropGroup title="Database counts">
               <PropRow label="Levels" value={String(project.level_count)} mono />
               <PropRow label="Elements" value={String(project.element_count)} mono />
-              <PropRow label="BIM Models" value={String(project.bim_model_count)} mono />
-              <PropRow label="3D Scans" value={String(project.scan_count)} mono />
+              <PropRow label="BIM models" value={String(project.bim_model_count)} mono />
+              <PropRow label="3D scans" value={String(project.scan_count)} mono />
             </PropGroup>
           </>
         ) : (
-          <div className="p-3 text-[var(--text-muted)]">Select a project or 3D element to inspect properties.</div>
+          <div className="p-3 type-secondary text-[var(--text-muted)]">Select a project or 3D element to inspect properties.</div>
         )}
       </div>
     </aside>
@@ -313,8 +317,8 @@ export function PropertiesPalette({
 
 function PropGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border border-[var(--border-thin)] rounded-[4px] overflow-hidden">
-      <div className="px-2.5 py-1 bg-[var(--bg-surface)] border-b border-[var(--border-thin)] cad-section-title">
+    <div className="border border-[var(--border-thin)] rounded-[12px] overflow-hidden">
+      <div className="px-3 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-thin)] type-body font-bold">
         {title}
       </div>
       <div className="divide-y divide-[var(--border-thin)] bg-[var(--bg-panel)]">{children}</div>
@@ -324,9 +328,9 @@ function PropGroup({ title, children }: { title: string; children: React.ReactNo
 
 function PropRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="px-2.5 py-1 flex items-center justify-between gap-2 text-[11px]">
+    <div className="px-3 py-2 flex items-center justify-between gap-2 type-secondary">
       <span className="text-[var(--text-muted)] shrink-0">{label}</span>
-      <span className={`truncate text-right ${mono ? 'font-mono cad-tabular' : ''}`}>{value}</span>
+      <span className={`truncate text-right ${mono ? 'cad-tabular' : ''}`}>{value}</span>
     </div>
   );
 }

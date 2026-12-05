@@ -188,14 +188,14 @@ export function BuildAiView({ project }: BuildAiViewProps) {
 
   return (
     <div className="p-4 space-y-4 overflow-y-auto h-full bg-[var(--bg-app)]">
-      <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded p-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="stitch-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold flex items-center gap-1.5">
-            <Hammer className="w-4 h-4 text-[var(--accent)]" />
-            Build AI — Floor-by-Floor Ground-Up Designer
+          <h2 className="type-section-heading flex items-center gap-2">
+            <Hammer className="w-5 h-5 text-[var(--accent)]" />
+            Build AI — Floor-by-floor designer
           </h2>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            Design foundation, footprint, and floor bays, save to DB, and export as a real IFC planned BIM model.
+          <p className="type-secondary text-[var(--text-muted)] mt-1">
+            Design foundation, footprint, and floor bays, save to database, and export as real IFC BIM.
           </p>
         </div>
 
@@ -203,54 +203,54 @@ export function BuildAiView({ project }: BuildAiViewProps) {
           <input
             value={designName}
             onChange={(e) => setBuildDraft({ name: e.target.value })}
-            className="px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs w-48"
+            className="min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary w-52"
           />
           {canEdit && (
             <>
               <button
                 type="button"
                 onClick={pourFloor}
-                className="px-2.5 py-1 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded cursor-pointer"
+                className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-body font-bold cursor-pointer"
               >
-                + Pour Floor
+                + Pour floor
               </button>
               <button
                 type="button"
                 disabled={saveMut.isPending}
                 onClick={() => saveMut.mutate()}
-                className="px-2.5 py-1 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] flex items-center gap-1 cad-transition cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
               >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save Design</span>
+                <Save className="w-4 h-4" />
+                <span>Save design</span>
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Rough Estimates Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+      {/* Estimates Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 items-stretch">
         <EstCard label="Floors / Height" value={`${floors.length}F · ${totalHeight.toFixed(1)}m`} />
-        <EstCard label="Gross Floor Area" value={`${Math.round(gfa)} m²`} sub="Rough estimate" />
-        <EstCard label="Concrete Est." value={`${roughConcrete} m³`} sub="Rough estimate" />
+        <EstCard label="Gross floor area" value={`${Math.round(gfa)} m²`} sub="Rough estimate" />
+        <EstCard label="Concrete est." value={`${roughConcrete} m³`} sub="Rough estimate" />
         <EstCard label="Rebar / Steel" value={`${roughSteel} t`} sub="Rough estimate" />
-        <EstCard label="Sequence Visible" value={`${visibleFloors} / ${floors.length}F`} />
+        <EstCard label="Sequence visible" value={`${visibleFloors} / ${floors.length}F`} />
         <button
           type="button"
           onClick={() => setShowCostPanel((v) => !v)}
-          className={`text-left rounded p-2.5 border cad-transition cursor-pointer ${
+          className={`min-h-[40px] text-left rounded-[12px] p-3 border cad-transition cursor-pointer h-full flex flex-col justify-between ${
             showCostPanel
-              ? 'bg-[var(--amber-soft)] border-[var(--amber-accent)]/50'
-              : 'bg-[var(--bg-panel)] border-[var(--border-thin)] hover:border-[var(--amber-border)]'
+              ? 'bg-[var(--amber-soft)] border-[var(--amber-border)]'
+              : 'bg-[var(--bg-panel)] border-[var(--border-thin)] hover:border-[var(--border-strong)]'
           }`}
         >
-          <div className="text-[10px] uppercase text-[var(--amber-accent)] font-semibold flex items-center gap-1">
-            <Calculator className="w-3 h-3" /> Cost Prediction
+          <div className="type-secondary text-[var(--amber-accent)] font-bold flex items-center gap-1">
+            <Calculator className="w-4 h-4" /> Cost prediction
           </div>
-          <div className="text-sm font-bold font-mono text-[var(--amber-accent)] mt-0.5">
+          <div className="type-section-heading text-[var(--amber-accent)] mt-1">
             {costEst.totalCostCompact}
           </div>
-          <div className="text-[10px] text-[var(--text-muted)]">Click for full BOQ</div>
+          <div className="type-secondary text-[var(--text-muted)]">Click for breakdown</div>
         </button>
       </div>
 
@@ -271,16 +271,16 @@ export function BuildAiView({ project }: BuildAiViewProps) {
         />
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Site & Bay Grid */}
-        <div className="lg:col-span-5 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded p-3 space-y-3">
-          <div className="grid grid-cols-3 gap-2">
+        <div className="lg:col-span-5 stitch-card p-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
-              <label className="block text-[10px] text-[var(--text-muted)]">Shape</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">Shape</label>
               <select
                 value={shape}
                 onChange={(e) => setBuildDraft({ shape: e.target.value as BuildingShapeType })}
-                className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs"
+                className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               >
                 <option value="rectangle">Rectangular</option>
                 <option value="l-shape">L-Shape</option>
@@ -293,23 +293,23 @@ export function BuildAiView({ project }: BuildAiViewProps) {
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-[var(--text-muted)]">Foundation</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">Foundation</label>
               <select
                 value={foundation}
                 onChange={(e) => setBuildDraft({ foundation: e.target.value as 'raft' | 'piles' | 'footings' })}
-                className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs"
+                className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               >
                 <option value="raft">Raft / Mat</option>
-                <option value="piles">Deep Piles</option>
+                <option value="piles">Deep piles</option>
                 <option value="footings">Footings</option>
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-[var(--text-muted)]">Frame</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">Frame</label>
               <select
                 value={system}
                 onChange={(e) => setSystem(e.target.value)}
-                className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               >
                 <option value="rcc">RCC</option>
                 <option value="steel">Steel</option>
@@ -318,9 +318,9 @@ export function BuildAiView({ project }: BuildAiViewProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block cad-label mb-1">Width: <span className="font-mono cad-tabular text-[var(--text-main)]">{plotWidth}m</span></label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">Width: <span className="cad-tabular font-bold text-[var(--text-main)]">{plotWidth} m</span></label>
               <input
                 type="range"
                 min={6}
@@ -332,7 +332,7 @@ export function BuildAiView({ project }: BuildAiViewProps) {
               />
             </div>
             <div>
-              <label className="block cad-label mb-1">Depth: <span className="font-mono cad-tabular text-[var(--text-main)]">{plotDepth}m</span></label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">Depth: <span className="cad-tabular font-bold text-[var(--text-main)]">{plotDepth} m</span></label>
               <input
                 type="range"
                 min={6}
@@ -346,18 +346,18 @@ export function BuildAiView({ project }: BuildAiViewProps) {
           </div>
 
           <div>
-            <div className="cad-label mb-1">
-              Member Type to Place on Active Level
+            <div className="type-secondary text-[var(--text-muted)] mb-2">
+              Member type to place on active level
             </div>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {MEMBER_TYPES.map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setToolType(m)}
-                  className={`px-1.5 py-1 rounded-[4px] border text-[10px] truncate cad-transition cursor-pointer ${
+                  className={`min-h-[40px] px-2 py-1 rounded-[8px] border type-secondary truncate cad-transition cursor-pointer ${
                     toolType === m
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)] font-semibold'
+                      ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)] font-bold'
                       : 'bg-[var(--bg-app)] border-[var(--border-thin)] hover:border-[var(--border-strong)]'
                   }`}
                 >
@@ -368,10 +368,10 @@ export function BuildAiView({ project }: BuildAiViewProps) {
           </div>
 
           <div>
-            <div className="cad-label mb-1">
-              5×5 Structural Bay Grid ({activeFloor?.label})
+            <div className="type-secondary text-[var(--text-muted)] mb-2">
+              5×5 structural bay grid ({activeFloor?.label})
             </div>
-            <div className="grid grid-cols-5 gap-1 p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px]">
+            <div className="grid grid-cols-5 gap-2 p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px]">
               {GRID_AXES.map((gz) =>
                 GRID_AXES.map((gx) => {
                   const occ = activeFloor?.elements.find(
@@ -382,9 +382,9 @@ export function BuildAiView({ project }: BuildAiViewProps) {
                       key={`${gx}-${gz}`}
                       type="button"
                       onClick={() => placeMember(gx, gz)}
-                      className={`h-8 rounded-[4px] border text-[10px] font-mono cad-transition cursor-pointer ${
+                      className={`min-h-[40px] rounded-[8px] border type-secondary cad-transition cursor-pointer ${
                         occ
-                          ? 'bg-[var(--bg-surface)] border-[var(--accent-border)] font-semibold text-[var(--accent)]'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] font-bold text-[var(--accent)]'
                           : 'border-[var(--border-thin)] text-[var(--text-muted)] hover:border-[var(--border-strong)]'
                       }`}
                     >
@@ -398,20 +398,20 @@ export function BuildAiView({ project }: BuildAiViewProps) {
         </div>
 
         {/* Right: Floor Stack + Sequence + Saved Designs */}
-        <div className="lg:col-span-7 space-y-3">
-          <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[4px] p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[var(--accent)]" />
-                Floor Stack &amp; 4D Sequence
+        <div className="lg:col-span-7 space-y-4">
+          <div className="stitch-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="type-section-heading flex items-center gap-2">
+                <Layers className="w-5 h-5 text-[var(--accent)]" />
+                Floor stack and sequence
               </span>
               <button
                 type="button"
                 onClick={togglePlayback}
-                className="px-2.5 py-1 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] flex items-center gap-1 cad-transition cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
               >
-                {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                <span>{playing ? 'Pause' : 'Animate Build'}</span>
+                {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                <span>{playing ? 'Pause' : 'Animate build'}</span>
               </button>
             </div>
             <input
@@ -424,7 +424,7 @@ export function BuildAiView({ project }: BuildAiViewProps) {
               className="w-full cad-slider"
             />
 
-            <div className="max-h-48 overflow-y-auto space-y-1">
+            <div className="max-h-48 overflow-y-auto space-y-2">
               {[...floors].reverse().map((fl, rIdx) => {
                 const realIdx = floors.length - 1 - rIdx;
                 return (
@@ -432,14 +432,14 @@ export function BuildAiView({ project }: BuildAiViewProps) {
                     key={fl.id}
                     type="button"
                     onClick={() => setActiveFloorIdx(realIdx)}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-[4px] border flex items-center justify-between cad-transition cursor-pointer ${
+                    className={`w-full min-h-[44px] text-left px-3 py-2 rounded-[8px] border flex items-center justify-between cad-transition cursor-pointer type-body ${
                       realIdx === activeFloorIdx
-                        ? 'border-[var(--accent-border)] bg-[var(--bg-surface)] font-semibold'
+                        ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] font-bold'
                         : 'border-[var(--border-thin)] bg-[var(--bg-app)]'
                     }`}
                   >
                     <span>{fl.label}</span>
-                    <span className="font-mono cad-tabular text-[11px] text-[var(--text-muted)]">
+                    <span className="cad-tabular type-secondary text-[var(--text-muted)]">
                       H {fl.height}m · {fl.elements.length} members
                     </span>
                   </button>
@@ -448,24 +448,24 @@ export function BuildAiView({ project }: BuildAiViewProps) {
             </div>
           </div>
 
-          <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[4px] p-3 space-y-2">
-            <div className="font-semibold border-b border-[var(--border-thin)] pb-1">
-              Saved Build AI Designs ({designsQuery.data?.length ?? 0})
+          <div className="stitch-card p-4 space-y-3">
+            <div className="type-section-heading border-b border-[var(--border-thin)] pb-2">
+              Saved Build AI designs ({designsQuery.data?.length ?? 0})
             </div>
             {(designsQuery.data ?? []).length === 0 ? (
-              <div className="text-[11px] text-[var(--text-muted)]">
-                Click Save Design above to store in the database, then Promote to IFC to inspect in 3D.
+              <div className="type-secondary text-[var(--text-muted)]">
+                Click Save design above to store in the database, then promote to IFC to inspect in 3D.
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {designsQuery.data?.map((d) => (
                   <div
                     key={d.id}
-                    className="p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] flex items-center justify-between gap-2"
+                    className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-wrap items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="font-medium">{d.name}</div>
-                      <div className="text-[10px] font-mono cad-tabular text-[var(--text-muted)]">
+                      <div className="type-body font-bold">{d.name}</div>
+                      <div className="type-secondary cad-tabular text-[var(--text-muted)]">
                         {d.floors_json.length}F · {d.rough_concrete_m3} m³ / {d.rough_steel_tons} t ({d.estimate_label})
                       </div>
                     </div>
@@ -474,10 +474,10 @@ export function BuildAiView({ project }: BuildAiViewProps) {
                         type="button"
                         disabled={promoteMut.isPending}
                         onClick={() => promoteMut.mutate(d.id)}
-                        className="px-2.5 py-1 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--accent-border)] text-[var(--accent)] font-medium rounded-[4px] flex items-center gap-1 cad-transition cursor-pointer"
+                        className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-secondary rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
                       >
-                        <UploadCloud className="w-3.5 h-3.5" />
-                        <span>Use as Planned BIM (.IFC)</span>
+                        <UploadCloud className="w-4 h-4" />
+                        <span>Use as planned BIM (.IFC)</span>
                       </button>
                     )}
                   </div>
@@ -493,10 +493,10 @@ export function BuildAiView({ project }: BuildAiViewProps) {
 
 function EstCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[4px] p-2.5">
-      <div className="cad-section-title">{label}</div>
-      <div className="text-sm font-semibold font-mono cad-tabular mt-0.5 text-[var(--text-main)]">{value}</div>
-      {sub && <div className="text-[9px] text-[var(--amber-accent)] font-mono mt-0.5">{sub}</div>}
+    <div className="stitch-card p-3 flex flex-col justify-between h-full">
+      <div className="type-secondary text-[var(--text-muted)]">{label}</div>
+      <div className="type-section-heading cad-tabular mt-1 text-[var(--text-main)]">{value}</div>
+      {sub && <div className="type-secondary text-[var(--amber-accent)] mt-1">{sub}</div>}
     </div>
   );
 }

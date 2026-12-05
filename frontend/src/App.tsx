@@ -272,6 +272,14 @@ function WorkstationShell() {
     },
   });
 
+  const deletePhotoMut = useMutation({
+    mutationFn: (id: string) => api.deleteProjectPhoto(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      notify('Site cover photo removed.');
+    },
+  });
+
   const updateSettingsMut = useMutation({
     mutationFn: (payload: Partial<ToleranceSettings>) =>
       api.updateSettings(payload, activeProject?.id),
@@ -463,6 +471,9 @@ function WorkstationShell() {
           onUploadPhoto={async (id, file) => {
             await uploadPhotoMut.mutateAsync({ id, file });
           }}
+          onDeletePhoto={async (id) => {
+            await deletePhotoMut.mutateAsync(id);
+          }}
           onOpenAiInspector={() => setAiDrawerOpen(true)}
         />
       ) : (
@@ -479,11 +490,11 @@ function WorkstationShell() {
           />
 
           {alignmentProgress && (
-            <div className="h-6 px-3 bg-[var(--amber-soft)] border-b border-[var(--amber-border)] flex items-center gap-3 text-[11px] font-mono cad-tabular shrink-0">
-              <span className="font-semibold text-[var(--amber-accent)]">
+            <div className="min-h-[36px] px-4 py-1 bg-[var(--amber-soft)] border-b border-[var(--amber-border)] flex items-center gap-3 type-secondary cad-tabular shrink-0">
+              <span className="font-bold text-[var(--amber-accent)]">
                 Alignment ({alignmentProgress.stage}): {alignmentProgress.progress}%
               </span>
-              <div className="flex-1 h-1.5 bg-[var(--bg-app)] rounded-[2px] overflow-hidden">
+              <div className="flex-1 h-2 bg-[var(--bg-app)] rounded-[8px] overflow-hidden">
                 <div
                   style={{ width: `${alignmentProgress.progress}%` }}
                   className="h-full bg-[var(--amber-accent)] cad-transition"
@@ -518,9 +529,9 @@ function WorkstationShell() {
           </div>
 
           {/* Bottom Status Bar */}
-          <footer className="h-6 px-2.5 bg-[var(--bg-chrome)] border-t border-[var(--border-thin)] flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
+          <footer className="min-h-[36px] px-4 py-1 bg-[var(--bg-chrome)] border-t border-[var(--border-thin)] flex flex-wrap items-center justify-between gap-2 type-secondary text-[var(--text-muted)] shrink-0">
             <span className="truncate">{statusHint}</span>
-            <div className="flex items-center gap-3 font-mono shrink-0">
+            <div className="flex items-center gap-3 cad-tabular shrink-0">
               <span>El: {elements.length.toLocaleString('en-US')}</span>
               <span>Pts: {totalRenderedPoints.toLocaleString('en-US')}</span>
               <span>Sel: {selectedElementIds.length}</span>
@@ -575,7 +586,7 @@ function WorkstationShell() {
       )}
 
       {toastMessage && (
-        <div className="cad-panel-enter fixed bottom-8 right-4 z-50 px-3 py-2 bg-[var(--bg-panel)] border border-[var(--border-strong)] border-l-2 border-l-[var(--accent)] rounded-[4px] shadow-lg text-xs">
+        <div className="cad-panel-enter fixed bottom-6 right-4 z-50 px-4 py-3 bg-[var(--bg-panel)] border border-[var(--border-strong)] border-l-4 border-l-[var(--accent)] rounded-[12px] type-secondary font-bold">
           {toastMessage}
         </div>
       )}

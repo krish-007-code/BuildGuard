@@ -199,14 +199,14 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   };
 
   return (
-    <div className="p-4 space-y-4 overflow-y-auto h-full bg-[var(--bg-app)]">
-      <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded p-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="p-4 sm:p-6 space-y-4 overflow-y-auto h-full bg-transparent">
+      <div className="stitch-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold flex items-center gap-1.5">
-            <Camera className="w-4 h-4 text-rose-400" />
-            DefectVision — Photo Surface Annotation
+          <h2 className="type-section-heading flex items-center gap-2 text-[var(--text-main)]">
+            <Camera className="w-5 h-5 text-[var(--accent)]" />
+            DefectVision — Photo surface annotation
           </h2>
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="type-secondary text-[var(--text-muted)] mt-1">
             Upload site photos and draw bounding boxes manually. Boxes belong strictly to the photo they were drawn on.
           </p>
         </div>
@@ -214,67 +214,67 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
         <button
           type="button"
           onClick={onOpenAiInspector}
-          className="px-2.5 py-1 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded flex items-center gap-1 cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] flex items-center gap-2 type-body font-bold cad-transition cursor-pointer"
         >
-          <Cpu className="w-3.5 h-3.5 text-[var(--amber-accent)]" />
+          <Cpu className="w-4 h-4 text-[var(--accent)]" />
           <span>AI Inspector</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Photo Upload & Gallery */}
-        <div className="lg:col-span-4 space-y-3">
+        <div className="lg:col-span-4 space-y-4">
           {canEdit && (
             <form
               onSubmit={handleUploadSubmit}
-              className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded p-3 space-y-2"
+              className="stitch-card p-4 space-y-3"
             >
-              <div className="font-bold flex items-center gap-1.5">
-                <Upload className="w-3.5 h-3.5 text-[var(--accent)]" />
-                <span>Upload Site Photo</span>
+              <div className="type-section-heading flex items-center gap-2 text-[var(--text-main)]">
+                <Upload className="w-4 h-4 text-[var(--accent)]" />
+                <span>Upload site photo</span>
               </div>
               <input
                 value={photoTitle}
                 onChange={(e) => setPhotoTitle(e.target.value)}
                 placeholder="Photo title"
-                className="w-full px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               />
               <input
                 value={photoLoc}
                 onChange={(e) => setPhotoLoc(e.target.value)}
                 placeholder="Zone / Level"
-                className="w-full px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded text-xs"
+                className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               />
               <input
                 type="file"
                 accept=".png,.jpg,.jpeg,.webp"
                 required
                 onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
-                className="w-full text-xs border border-[var(--border-thin)] rounded p-1 bg-[var(--bg-app)]"
+                className="w-full min-h-[40px] type-secondary border border-[var(--border-thin)] rounded-[8px] p-2 bg-[var(--bg-app)]"
               />
               <button
                 type="submit"
                 disabled={uploadMut.isPending || !photoFile}
-                className="w-full py-1.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
-                {uploadMut.isPending ? 'Uploading...' : 'Upload Photo'}
+                {uploadMut.isPending ? 'Uploading...' : 'Upload photo'}
               </button>
               <button
                 type="button"
                 onClick={handleLoadSampleCrackPhoto}
-                className="w-full py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-medium rounded-[4px] cad-transition cursor-pointer"
+                className="w-full min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-secondary rounded-[8px] cad-transition cursor-pointer"
               >
                 Load Sample Concrete Crack Photo
               </button>
             </form>
           )}
 
-          <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[4px] p-3 space-y-1.5">
-            <div className="cad-label border-b border-[var(--border-thin)] pb-1">
-              Project Photos ({photos.length})
+          <div className="stitch-card p-4 space-y-3">
+            <div className="type-section-heading border-b border-[var(--border-thin)] pb-2 text-[var(--text-main)]">
+              Project photos ({photos.length})
             </div>
             {photos.length === 0 ? (
-              <div className="text-[11px] text-[var(--text-muted)] py-3">
+              <div className="type-secondary text-[var(--text-muted)] py-3">
                 No site photos uploaded yet. Upload a photo above to annotate defects.
               </div>
             ) : (
@@ -287,15 +287,15 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     setCvSuggestions([]);
                     setCvWarning(null);
                   }}
-                  className={`w-full text-left p-2 rounded-[4px] border cad-transition cursor-pointer ${
+                  className={`w-full min-h-[44px] text-left p-3 rounded-[8px] border cad-transition cursor-pointer ${
                     activePhoto?.id === p.id
-                      ? 'border-[var(--accent-border)] bg-[var(--bg-surface)]'
+                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]'
                       : 'border-[var(--border-thin)] bg-[var(--bg-app)] hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  <div className="font-medium truncate">{p.title}</div>
-                  <div className="text-[10px] font-mono cad-tabular text-[var(--text-muted)]">
-                    {p.location_label} · {p.width_px}×{p.height_px}px
+                  <div className="type-body font-bold truncate text-[var(--text-main)]">{p.title}</div>
+                  <div className="type-secondary cad-tabular text-[var(--text-muted)]">
+                    {p.location_label} · {p.width_px} × {p.height_px} px
                   </div>
                 </button>
               ))
@@ -304,17 +304,17 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
         </div>
 
         {/* Right: Interactive Bounding Box Canvas */}
-        <div className="lg:col-span-8 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[4px] p-3 space-y-3">
+        <div className="lg:col-span-8 stitch-card p-4 space-y-3">
           {!activePhoto ? (
-            <div className="h-72 flex items-center justify-center text-xs text-[var(--text-muted)]">
+            <div className="h-72 flex items-center justify-center type-body text-[var(--text-muted)]">
               Upload or select a photo to draw defect bounding boxes.
             </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-semibold">{activePhoto.title}</span>
-                  <span className="ml-2 text-[11px] text-[var(--text-muted)]">
+                  <span className="type-section-heading text-[var(--text-main)]">{activePhoto.title}</span>
+                  <span className="ml-2 type-secondary text-[var(--text-muted)]">
                     Drag on image to draw a manual defect box
                   </span>
                 </div>
@@ -322,16 +322,16 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                   <button
                     type="button"
                     onClick={handleDownloadAnnotated}
-                    className="px-2.5 py-1 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] text-[11px] flex items-center gap-1 cad-transition cursor-pointer"
+                    className="min-h-[40px] px-3 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold rounded-[8px] type-secondary flex items-center gap-2 cad-transition cursor-pointer"
                   >
-                    <Download className="w-3 h-3" />
+                    <Download className="w-4 h-4" />
                     Download Annotated PNG
                   </button>
                   {canEdit && (
                     <button
                       type="button"
                       onClick={runOpenCvSuggest}
-                      className="px-2.5 py-1 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--amber-accent)]/45 text-[var(--amber-accent)] rounded-[4px] text-[11px] font-medium cad-transition cursor-pointer"
+                      className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--amber-border)] text-[var(--amber-accent)] rounded-[8px] type-secondary font-bold cad-transition cursor-pointer"
                     >
                       OpenCV Crack Suggest (Experimental)
                     </button>
@@ -340,7 +340,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               </div>
 
               {cvWarning && (
-                <div className="px-2.5 py-1.5 bg-[var(--amber-soft)] border border-[var(--amber-accent)]/40 text-[var(--amber-accent)] rounded-[4px] text-[11px]">
+                <div className="px-3 py-2 bg-[var(--amber-soft)] border border-[var(--amber-border)] text-[var(--amber-accent)] rounded-[8px] type-secondary">
                   {cvWarning}
                 </div>
               )}
@@ -364,7 +364,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                   });
                 }}
                 onMouseUp={() => setDrawStart(null)}
-                className="relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded overflow-hidden select-none cursor-crosshair"
+                className="relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden select-none cursor-crosshair"
               >
                 <img
                   src={activePhoto.image_url}
@@ -383,9 +383,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                       height: `${df.bbox_h_pct}%`,
                       borderColor: sevColors[df.severity] ?? '#eab308',
                     }}
-                    className="absolute border-2 bg-black/15 pointer-events-none p-0.5"
+                    className="absolute border-2 bg-black/15 pointer-events-none p-1"
                   >
-                    <span className="px-1 py-0 text-[9px] font-mono bg-black/80 text-white rounded">
+                    <span className="px-2 py-0.5 type-secondary bg-black/85 text-white rounded-[8px]">
                       {df.defect_type} · {df.metric_label || df.severity}
                     </span>
                   </div>
@@ -400,9 +400,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                       width: `${sg.bbox_w_pct}%`,
                       height: `${sg.bbox_h_pct}%`,
                     }}
-                    className="absolute border-2 border-dashed border-amber-400 bg-amber-400/10 pointer-events-none p-0.5"
+                    className="absolute border-2 border-dashed border-amber-600 bg-amber-500/10 pointer-events-none p-1"
                   >
-                    <span className="px-1 py-0 text-[9px] font-mono bg-amber-950/90 text-amber-200 rounded">
+                    <span className="px-2 py-0.5 type-secondary bg-amber-950 text-amber-100 rounded-[8px]">
                       Experimental candidate #{idx + 1}
                     </span>
                   </div>
@@ -422,21 +422,21 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               </div>
 
               {draftBox && canEdit && (
-                <div className="cad-panel-enter p-2.5 bg-[var(--bg-surface)] border border-[var(--accent-border)] rounded-[4px] grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+                <div className="cad-panel-enter p-3 bg-[var(--bg-surface)] border border-[var(--accent-border)] rounded-[12px] grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
                   <div>
-                    <label className="block cad-label mb-0.5">Title</label>
+                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Title</label>
                     <input
                       value={defectTitle}
                       onChange={(e) => setDefectTitle(e.target.value)}
-                      className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs"
+                      className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                     />
                   </div>
                   <div>
-                    <label className="block cad-label mb-0.5">Type</label>
+                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Type</label>
                     <select
                       value={defectType}
                       onChange={(e) => setDefectType(e.target.value)}
-                      className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs"
+                      className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                     >
                       <option>Structural Crack</option>
                       <option>Honeycombing</option>
@@ -446,11 +446,11 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </select>
                   </div>
                   <div>
-                    <label className="block cad-label mb-0.5">Severity</label>
+                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Severity</label>
                     <select
                       value={severity}
                       onChange={(e) => setSeverity(e.target.value as 'critical' | 'minor' | 'missing' | 'uncertain')}
-                      className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs"
+                      className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                     >
                       <option value="minor">Minor</option>
                       <option value="critical">Critical</option>
@@ -459,19 +459,19 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </select>
                   </div>
                   <div>
-                    <label className="block cad-label mb-0.5">Metric / Notes</label>
+                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Metric / Notes</label>
                     <input
                       value={metricLabel}
                       onChange={(e) => setMetricLabel(e.target.value)}
                       placeholder="0.4 mm"
-                      className="w-full px-1.5 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs font-mono"
+                      className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                     />
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => createBoxMut.mutate({ ...draftBox, src: 'manual' })}
-                      className="flex-1 py-1 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer"
+                      className="flex-1 min-h-[40px] px-3 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-secondary rounded-[8px] cad-transition cursor-pointer"
                     >
                       Save Box
                     </button>
@@ -481,7 +481,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                         setDraftBox(null);
                         setNotes('');
                       }}
-                      className="px-2 py-1 border border-[var(--border-thin)] hover:bg-[var(--bg-hover)] rounded-[4px] cad-transition cursor-pointer"
+                      className="min-h-[40px] min-w-[40px] px-3 border border-[var(--border-thin)] hover:bg-[var(--bg-hover)] rounded-[8px] type-body font-bold cad-transition cursor-pointer"
                     >
                       ×
                     </button>
@@ -490,29 +490,29 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               )}
 
               {/* Saved Defects List for this Photo */}
-              <div className="space-y-1">
-                <div className="font-bold text-[11px] text-[var(--text-muted)]">
+              <div className="space-y-2">
+                <div className="type-body font-bold text-[var(--text-main)]">
                   Saved Boxes on This Photo ({defects.length})
                 </div>
                 {defects.map((df) => (
                   <div
                     key={df.id}
-                    className="px-2 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded flex items-center justify-between gap-2"
+                    className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex items-center justify-between gap-2"
                   >
                     <div>
-                      <span className="font-semibold">{df.title}</span>
-                      <span className="ml-2 font-mono text-[10px] text-[var(--text-muted)]">
-                        {df.defect_type} · {df.severity.toUpperCase()} · {df.source}
+                      <span className="type-body font-bold text-[var(--text-main)]">{df.title}</span>
+                      <span className="ml-2 type-secondary text-[var(--text-muted)]">
+                        {df.defect_type} · {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} · {df.source}
                       </span>
                     </div>
                     {canEdit && (
                       <button
                         type="button"
                         onClick={() => deleteBoxMut.mutate(df.id)}
-                        className="p-1 hover:text-rose-400 cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-rose-50 text-rose-800 flex items-center justify-center cursor-pointer"
                         title="Delete box"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>

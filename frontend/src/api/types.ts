@@ -279,6 +279,18 @@ export interface DefectOut {
 export interface AiDiagnoseOut {
   mode: 'gemini' | 'rule_based';
   badge: string;
+  decision?: 'Verified' | 'Flagged' | 'Pending';
+  decision_reason?: string;
+  summary_counts?: {
+    match?: number;
+    minor?: number;
+    critical?: number;
+    missing?: number;
+    uncertain?: number;
+    total_elements?: number;
+    total_deviations?: number;
+    photo_defects?: number;
+  };
   explanation: string;
   facts: Record<string, unknown>;
 }

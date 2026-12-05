@@ -1,5 +1,6 @@
 from io import BytesIO
 from pathlib import Path
+import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -233,10 +234,15 @@ async def upload_project_photo(
     except (UnidentifiedImageError, OSError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Corrupt image file") from exc
 
+    photos_dir = settings.storage_path / "photos"
+    photos_dir.mkdir(parents=True, exist_ok=True)
+    for old_ext in ALLOWED_IMAGE_EXTS:
+        (photos_dir / f"project_{project.id}{old_ext}").unlink(missing_ok=True)
+
     rel_path = Path("photos") / f"project_{project.id}{ext}"
     dest = settings.storage_path / rel_path
     dest.write_bytes(raw)
-    project.photo_path = f"/api/v1/projects/{project.id}/photo"
+    project.photo_path = f"/api/v1/projects/{project.id}/photo?v={int(time.time())}"
 
     record_audit(
         db,
@@ -246,6 +252,35 @@ async def upload_project_photo(
         project_id=project.id,
         user_id=current_user.id,
         details={"filename": file.filename, "bytes": len(raw)},
+    )
+    db.commit()
+    db.refresh(project)
+    return _serialize_project(db, project)
+
+
+@router.delete("/{project_id}/photo", response_model=ProjectOut)
+def delete_project_photo(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> ProjectOut:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    photos_dir = settings.storage_path / "photos"
+    for old_ext in ALLOWED_IMAGE_EXTS:
+        (photos_dir / f"project_{project_id}{old_ext}").unlink(missing_ok=True)
+
+    project.photo_path = None
+    record_audit(
+        db,
+        action="project.photo_delete",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=project.id,
+        user_id=current_user.id,
+        details={"project_id": project.id},
     )
     db.commit()
     db.refresh(project)

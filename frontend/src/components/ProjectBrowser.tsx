@@ -78,25 +78,25 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
       style={{ width: browserWidth }}
       className="shrink-0 bg-[var(--bg-panel)] border-r border-[var(--border-thin)] flex flex-col relative select-none"
     >
-      <div className="h-7 px-2 border-b border-[var(--border-thin)] bg-[var(--bg-surface)] flex items-center justify-between font-semibold">
-        <span>Project Browser</span>
+      <div className="min-h-[44px] px-3 border-b border-[var(--border-thin)] bg-[var(--bg-surface)] flex items-center justify-between font-bold">
+        <span className="type-body">Project browser</span>
         <button
           type="button"
           onClick={toggleBrowserCollapsed}
           aria-label="Collapse Project Browser"
-          className="p-0.5 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+          className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-[var(--bg-hover)] flex items-center justify-center cursor-pointer"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
+      <div className="flex-1 overflow-y-auto p-2 space-y-2">
         {/* Projects */}
         <TreeSection
           title={`Projects (${projects.length})`}
           open={expanded.projects}
           onToggle={() => toggle('projects')}
-          icon={<FolderOpen className="w-3.5 h-3.5 text-[var(--accent)]" />}
+          icon={<FolderOpen className="w-4 h-4 text-[var(--accent)]" />}
         >
           {projects.map((p) => {
             const active = p.id === activeProjectId;
@@ -108,16 +108,16 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
                   setActiveProjectId(p.id);
                   setStatusHint(`Switched active project to ${p.name}`);
                 }}
-                className={`w-full text-left px-2 py-1 rounded flex items-center justify-between gap-1 cursor-pointer ${
+                className={`w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] flex items-center justify-between gap-2 type-secondary cursor-pointer ${
                   active
-                    ? 'bg-[var(--selection)]/20 text-[var(--text-main)] font-semibold border border-[var(--selection)]/50'
+                    ? 'bg-[var(--accent-soft)] text-[var(--text-main)] font-bold border border-[var(--accent-border)]'
                     : 'hover:bg-[var(--bg-hover)] text-[var(--text-muted)]'
                 }`}
               >
                 <span className="truncate">{p.name}</span>
                 {p.is_demo && (
-                  <span className="text-[9px] font-mono px-1 bg-amber-500/15 text-amber-400 rounded shrink-0">
-                    DEMO
+                  <span className="type-secondary px-2 py-0.5 bg-[var(--accent-soft)] text-[var(--accent)] rounded-[8px] shrink-0">
+                    Demo
                   </span>
                 )}
               </button>
@@ -130,10 +130,10 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
           title={`Levels (${tree?.levels.length ?? 0})`}
           open={expanded.levels}
           onToggle={() => toggle('levels')}
-          icon={<Layers className="w-3.5 h-3.5 text-sky-400" />}
+          icon={<Layers className="w-4 h-4 text-[var(--accent)]" />}
         >
           {(tree?.levels ?? []).length === 0 ? (
-            <div className="px-2 py-1 text-[11px] text-[var(--text-muted)]">No levels yet</div>
+            <div className="px-2 py-1 type-secondary text-[var(--text-muted)]">No levels yet</div>
           ) : (
             tree?.levels.map((lvl) => (
               <button
@@ -144,11 +144,11 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
                   openViewport('floor-plan');
                   setStatusHint(`Focused ${lvl.name} (+${lvl.elevation_m.toFixed(2)} m)`);
                 }}
-                className="w-full text-left px-2 py-1 rounded hover:bg-[var(--bg-hover)] flex items-center justify-between cursor-pointer"
+                className="w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] flex items-center justify-between type-secondary cursor-pointer"
               >
                 <span className="truncate">{lvl.name}</span>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                  +{lvl.elevation_m.toFixed(1)}m
+                <span className="cad-tabular text-[var(--text-muted)]">
+                  +{lvl.elevation_m.toFixed(1)} m
                 </span>
               </button>
             ))
@@ -157,33 +157,33 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
 
         {/* 3D Views */}
         <TreeSection
-          title="3D Views"
+          title="3D views"
           open={expanded.views3d}
           onToggle={() => toggle('views3d')}
-          icon={<Box className="w-3.5 h-3.5 text-[var(--accent)]" />}
+          icon={<Box className="w-4 h-4 text-[var(--accent)]" />}
         >
           <button
             type="button"
             onClick={() => openViewport('3d-view')}
-            className="w-full text-left px-2 py-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+            className="w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] type-secondary cursor-pointer"
           >
-            {`{3D}`} Structural Twin
+            {`{3D}`} structural twin
           </button>
           <button
             type="button"
             onClick={() => openViewport('split-compare')}
-            className="w-full text-left px-2 py-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+            className="w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] type-secondary cursor-pointer"
           >
-            Split: BIM vs As-Built
+            Split: BIM vs as-built
           </button>
         </TreeSection>
 
         {/* Floor Plans */}
         <TreeSection
-          title="Floor Plans"
+          title="Floor plans"
           open={expanded.plans}
           onToggle={() => toggle('plans')}
-          icon={<View className="w-3.5 h-3.5 text-cyan-400" />}
+          icon={<View className="w-4 h-4 text-[var(--accent)]" />}
         >
           {(tree?.levels ?? []).slice(0, 8).map((lvl) => (
             <button
@@ -193,7 +193,7 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
                 setActivePlanFloor(lvl.floor_number);
                 openViewport('floor-plan');
               }}
-              className="w-full text-left px-2 py-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer truncate"
+              className="w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] type-secondary cursor-pointer truncate"
             >
               Plan — {lvl.name}
             </button>
@@ -205,12 +205,12 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
           title="Sections"
           open={expanded.sections}
           onToggle={() => toggle('sections')}
-          icon={<View className="w-3.5 h-3.5" />}
+          icon={<View className="w-4 h-4" />}
         >
           <button
             type="button"
             onClick={() => openViewport('section-view')}
-            className="w-full text-left px-2 py-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+            className="w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] type-secondary cursor-pointer"
           >
             Section A-A
           </button>
@@ -220,7 +220,7 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
           title="Elevations"
           open={expanded.elevations}
           onToggle={() => toggle('elevations')}
-          icon={<View className="w-3.5 h-3.5" />}
+          icon={<View className="w-4 h-4" />}
         >
           {(['North', 'South', 'East', 'West'] as const).map((dir) => (
             <button
@@ -230,9 +230,9 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
                 setActiveElevationDir(dir);
                 openViewport('elevation-view');
               }}
-              className="w-full text-left px-2 py-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+              className="w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] type-secondary cursor-pointer"
             >
-              {dir} Elevation
+              {dir} elevation
             </button>
           ))}
         </TreeSection>
@@ -242,13 +242,13 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
           title={`Scans (${tree?.scans.length ?? 0})`}
           open={expanded.scans}
           onToggle={() => toggle('scans')}
-          icon={<ScanLine className="w-3.5 h-3.5 text-cyan-400" />}
+          icon={<ScanLine className="w-4 h-4 text-[var(--accent)]" />}
         >
           {(tree?.scans ?? []).length === 0 ? (
-            <div className="px-2 py-1 text-[11px] text-[var(--text-muted)]">No scans uploaded</div>
+            <div className="px-2 py-1 type-secondary text-[var(--text-muted)]">No scans uploaded</div>
           ) : (
             tree?.scans.map((sc) => (
-              <div key={sc.id} className="px-2 py-1 text-[11px] truncate">
+              <div key={sc.id} className="px-2 py-1 type-secondary truncate">
                 {sc.name} ({sc.point_count.toLocaleString()} pts)
               </div>
             ))
@@ -260,17 +260,17 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
           title={`Reports (${tree?.reports.length ?? 0})`}
           open={expanded.reports}
           onToggle={() => toggle('reports')}
-          icon={<FileText className="w-3.5 h-3.5 text-amber-400" />}
+          icon={<FileText className="w-4 h-4 text-[var(--amber-accent)]" />}
         >
           {(tree?.reports ?? []).length === 0 ? (
-            <div className="px-2 py-1 text-[11px] text-[var(--text-muted)]">No PDF reports yet</div>
+            <div className="px-2 py-1 type-secondary text-[var(--text-muted)]">No PDF reports yet</div>
           ) : (
             tree?.reports.map((rp) => (
               <button
                 key={rp.id}
                 type="button"
                 onClick={() => openViewport('reports')}
-                className="w-full text-left px-2 py-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer truncate"
+                className="w-full min-h-[40px] text-left px-3 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] type-secondary cursor-pointer truncate"
               >
                 {rp.title}
               </button>
@@ -308,13 +308,13 @@ function TreeSection({
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center gap-1 px-1 py-1 rounded hover:bg-[var(--bg-hover)] font-semibold cursor-pointer"
+        className="w-full min-h-[40px] flex items-center gap-2 px-2 py-1 rounded-[8px] hover:bg-[var(--bg-hover)] type-secondary font-bold cursor-pointer"
       >
-        {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+        {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         {icon}
         <span className="truncate">{title}</span>
       </button>
-      {open && <div className="pl-4 mt-0.5 space-y-0.5">{children}</div>}
+      {open && <div className="pl-4 mt-1 space-y-1">{children}</div>}
     </div>
   );
 }

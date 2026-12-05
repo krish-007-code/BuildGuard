@@ -38,11 +38,6 @@ export function ReportsView({ project, levels = [], elements, deviations }: Repo
     queryFn: () => api.listReports(project.id),
   });
 
-  const reviewsQuery = useQuery({
-    queryKey: ['reviews', project.id],
-    queryFn: () => api.listReviews(project.id),
-  });
-
   const genMut = useMutation({
     mutationFn: async () => {
       const snap = captureSharedViewportSnapshot();
@@ -66,41 +61,43 @@ export function ReportsView({ project, levels = [], elements, deviations }: Repo
   }
 
   const canEdit = user?.role === 'admin' || user?.role === 'engineer';
-  const devByEl = new Map(deviations.map((d) => [d.element_id, d]));
-  const revByEl = new Map((reviewsQuery.data ?? []).map((r) => [r.element_id, r]));
+  const shapeLabel =
+    project.footprint_shape.charAt(0).toUpperCase() + project.footprint_shape.slice(1);
+  const systemLabel =
+    project.structural_system.charAt(0).toUpperCase() + project.structural_system.slice(1);
 
   return (
-    <div className="p-4 space-y-4 overflow-y-auto h-full bg-[var(--bg-app)]">
-      <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded p-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="p-4 sm:p-6 space-y-4 overflow-y-auto h-full bg-transparent">
+      <div className="stitch-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-[var(--accent)]" />
-              Multi-Page PDF Audit Reports
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="type-section-heading text-[var(--text-main)] flex items-center gap-2">
+              <FileText className="w-5 h-5 text-[var(--accent)]" />
+              Multi-page PDF audit reports
             </h2>
             {project.is_demo && (
-              <span className="px-1.5 py-0.5 text-[9px] font-mono tracking-[0.06em] font-semibold bg-[var(--amber-soft)] text-[var(--amber-accent)] border border-[var(--amber-accent)]/35 rounded-[3px]">
-                DEMO DATA
+              <span className="px-3 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]">
+                Demo data
               </span>
             )}
           </div>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            Generates ReportLab PDFs with live 3D snapshots, deviation &amp; noise schedule, defects, reviewer, and timestamp.
+          <p className="type-secondary text-[var(--text-muted)] mt-1">
+            Creates ReportLab PDFs with live 3D views, inspected parts, defects, reviewer, and timestamp.
           </p>
         </div>
 
         {canEdit && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               value={title}
               onChange={(e) => setTitleEdit({ pid: project.id, text: e.target.value })}
-              className="px-2.5 py-1.5 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px] text-xs w-56 focus:outline-none focus:border-[var(--accent-border)]"
+              className="min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary w-64 focus:outline-none focus:border-[var(--accent-border)]"
             />
             <button
               type="button"
               disabled={genMut.isPending}
               onClick={() => genMut.mutate()}
-              className="px-3 py-1.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-semibold rounded-[4px] cad-transition cursor-pointer disabled:opacity-50"
+              className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
             >
               {genMut.isPending ? 'Generating PDF...' : 'Generate Multi-Page PDF'}
             </button>
@@ -109,65 +106,65 @@ export function ReportsView({ project, levels = [], elements, deviations }: Repo
       </div>
 
       {/* Selected Building Analysis Card */}
-      <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[4px] p-3 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-thin)] pb-1.5">
-          <div className="font-semibold text-[13px]">
+      <div className="stitch-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-thin)] pb-2">
+          <div className="type-section-heading text-[var(--text-main)]">
             Selected Building Analysis — {project.name}
           </div>
-          <span className="text-[11px] font-mono text-[var(--accent)]">
-            {project.footprint_shape.toUpperCase()} · {project.structural_system.toUpperCase()} / {project.foundation_type}
+          <span className="type-secondary text-[var(--text-muted)] font-bold">
+            {shapeLabel} · {systemLabel} / {project.foundation_type}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
-          <div className="p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px]">
-            <div className="cad-label">Building Size (W × D × H)</div>
-            <div className="font-mono font-semibold cad-tabular mt-0.5">
-              {metrics.widthM}m × {metrics.depthM}m × {metrics.heightM}m
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-stretch">
+          <div className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-col justify-between">
+            <div className="type-secondary text-[var(--text-muted)]">Building size</div>
+            <div className="type-body font-bold cad-tabular mt-1 text-[var(--text-main)]">
+              {metrics.widthM} × {metrics.depthM} × {metrics.heightM} m
             </div>
           </div>
-          <div className="p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px]">
-            <div className="cad-label">Pillar Span Range</div>
-            <div className="font-mono font-semibold cad-tabular mt-0.5">
+          <div className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-col justify-between">
+            <div className="type-secondary text-[var(--text-muted)]">Pillar span range</div>
+            <div className="type-body font-bold cad-tabular mt-1 text-[var(--text-main)]">
               {metrics.minPillarSpacingM !== null
                 ? `${metrics.minPillarSpacingM}–${metrics.maxPillarSpacingM} m`
                 : 'N/A'}
             </div>
           </div>
-          <div className="p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px]">
-            <div className="cad-label">Compliance Rate</div>
-            <div className="font-mono font-semibold cad-tabular text-emerald-400 mt-0.5">
+          <div className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-col justify-between">
+            <div className="type-secondary text-[var(--text-muted)]">Compliance rate</div>
+            <div className="type-body font-bold cad-tabular text-emerald-800 dark:text-emerald-300 mt-1">
               {healthPct !== null ? `${healthPct}% Match` : 'Not scanned'}
             </div>
           </div>
-          <div className="p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px]">
-            <div className="cad-label">Peak Variance</div>
-            <div className="font-mono font-semibold cad-tabular text-[var(--amber-accent)] mt-0.5">
+          <div className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-col justify-between">
+            <div className="type-secondary text-[var(--text-muted)]">Peak variance</div>
+            <div className="type-body font-bold cad-tabular text-[var(--amber-accent)] mt-1">
               {worstDev?.abs_offset_mm !== null && worstDev?.abs_offset_mm !== undefined
                 ? `${worstDev.abs_offset_mm.toFixed(1)} mm`
                 : '—'}
             </div>
           </div>
-          <div className="p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px]">
-            <div className="cad-label">Critical / Missing</div>
-            <div className="font-mono font-semibold cad-tabular text-rose-400 mt-0.5">
+          <div className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-col justify-between">
+            <div className="type-secondary text-[var(--text-muted)]">Critical / Missing</div>
+            <div className="type-body font-bold cad-tabular text-rose-800 dark:text-rose-300 mt-1">
               {counts.critical} Crit / {counts.missing} Miss
             </div>
           </div>
-          <div className="p-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[4px]">
-            <div className="cad-label">Total Parts</div>
-            <div className="font-mono font-semibold cad-tabular mt-0.5">
+          <div className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-col justify-between">
+            <div className="type-secondary text-[var(--text-muted)]">Total parts</div>
+            <div className="type-body font-bold cad-tabular mt-1 text-[var(--text-main)]">
               {elements.length} ({metrics.totalPillarCount} pillars)
             </div>
           </div>
         </div>
 
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+        <p className="type-secondary text-[var(--text-muted)]">
           {deviations.length > 0
             ? `Audit summary for ${project.name}: ${counts.match} of ${deviations.length} checked components meet tolerance (${healthPct}% compliance).${
-                worstDev ? ` Peak offset recorded on "${worstDev.element_name}" at ${worstDev.abs_offset_mm?.toFixed(1)} mm (${worstDev.status.toUpperCase()}).` : ''
+                worstDev ? ` Peak offset recorded on "${worstDev.element_name}" at ${worstDev.abs_offset_mm?.toFixed(1)} mm (${worstDev.status}).` : ''
               }`
-            : `Planned BIM summary for ${project.name}: ${elements.length} structural parts across ${metrics.floorCount} floor(s), overall footprint ${metrics.widthM}m × ${metrics.depthM}m (total height ${metrics.heightM}m). Load or align a 3D scan in Scan & Compare to attach deviation measurements.`}
+            : `Planned BIM summary for ${project.name}: ${elements.length} structural parts across ${metrics.floorCount} floor(s), overall footprint ${metrics.widthM} m × ${metrics.depthM} m (total height ${metrics.heightM} m). Load or align a 3D scan in Scan & Compare to attach deviation measurements.`}
         </p>
       </div>
 
@@ -180,84 +177,48 @@ export function ReportsView({ project, levels = [], elements, deviations }: Repo
       />
 
       {/* Saved Reports List */}
-      <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded p-3 space-y-2">
-        <div className="font-bold border-b border-[var(--border-thin)] pb-1.5">
-          Generated Audit Reports ({reportsQuery.data?.length ?? 0})
+      <div className="stitch-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-thin)] pb-2">
+          <div className="type-section-heading text-[var(--text-main)]">
+            Generated audit reports ({reportsQuery.data?.length ?? 0})
+          </div>
+          <span className="type-secondary text-[var(--text-muted)]">
+            Full inspected element schedule (Verified, Flagged, Pending) for all {elements.length} parts is inside the PDF.
+          </span>
         </div>
         {(reportsQuery.data ?? []).length === 0 ? (
-          <div className="text-xs text-[var(--text-muted)] py-3">
+          <div className="type-secondary text-[var(--text-muted)] py-3">
             No PDF reports generated yet for this project.
           </div>
         ) : (
           <div className="divide-y divide-[var(--border-thin)]">
             {reportsQuery.data?.map((rep) => (
-              <div key={rep.id} className="py-2 flex items-center justify-between gap-2">
+              <div key={rep.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="font-semibold flex items-center gap-2">
+                  <div className="type-body font-bold flex flex-wrap items-center gap-2 text-[var(--text-main)]">
                     <span>{rep.title}</span>
                     {rep.is_demo && (
-                      <span className="px-1 py-0 text-[9px] font-mono bg-amber-500/15 text-amber-400 rounded">
-                        DEMO DATA
+                      <span className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]">
+                        Demo data
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)] font-mono">
+                  <div className="type-secondary text-[var(--text-muted)] mt-1">
                     Reviewer: {rep.reviewer_name} · {new Date(rep.created_at).toLocaleString()}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleDownload(rep.id, rep.title)}
-                  className="px-2.5 py-1 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded flex items-center gap-1 cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] hover:border-[var(--border-strong)] rounded-[8px] flex items-center gap-2 type-body font-bold cad-transition cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <Download className="w-4 h-4 text-[var(--accent)]" />
                   <span>Download PDF</span>
                 </button>
               </div>
             ))}
           </div>
         )}
-      </div>
-
-      {/* Full Deviation & Review Table */}
-      <div className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded p-3 overflow-x-auto">
-        <div className="font-bold mb-2">Element Deviation &amp; Review Schedule ({elements.length})</div>
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-[var(--border-thin)] text-[10px] uppercase text-[var(--text-muted)]">
-              <th className="py-1.5 px-2">Element</th>
-              <th className="py-1.5 px-2">Category</th>
-              <th className="py-1.5 px-2">Offset (mm)</th>
-              <th className="py-1.5 px-2">Scan Noise (σ)</th>
-              <th className="py-1.5 px-2">Coverage</th>
-              <th className="py-1.5 px-2">Status</th>
-              <th className="py-1.5 px-2">Review</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-thin)]">
-            {elements.slice(0, 100).map((el) => {
-              const d = devByEl.get(el.id);
-              const r = revByEl.get(el.id);
-              return (
-                <tr key={el.id} className="hover:bg-[var(--bg-hover)]/50">
-                  <td className="py-1.5 px-2 font-medium">{el.name}</td>
-                  <td className="py-1.5 px-2 text-[var(--text-muted)]">{el.category}</td>
-                  <td className="py-1.5 px-2 font-mono">
-                    {d && d.abs_offset_mm !== null ? `${d.abs_offset_mm.toFixed(1)} mm` : '—'}
-                  </td>
-                  <td className="py-1.5 px-2 font-mono">
-                    {d && d.scan_noise_mm !== null ? `${d.scan_noise_mm.toFixed(2)} mm` : '—'}
-                  </td>
-                  <td className="py-1.5 px-2 font-mono">
-                    {d ? `${Math.round(d.coverage_ratio * 100)}%` : '—'}
-                  </td>
-                  <td className="py-1.5 px-2 font-mono uppercase">{d?.status ?? 'uncompared'}</td>
-                  <td className="py-1.5 px-2">{r?.status ?? 'Pending'}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
       </div>
     </div>
   );

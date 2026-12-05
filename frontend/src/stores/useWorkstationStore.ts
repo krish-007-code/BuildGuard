@@ -108,6 +108,9 @@ interface WorkstationState {
   sunLongitude: number;
   showGridAndLevels: boolean;
   showBuildingDimensions: boolean;
+  surroundings: { trees: boolean; land: boolean; sky: boolean };
+  toggleSurroundings: (key: 'trees' | 'land' | 'sky') => void;
+  setSurroundings: (patch: Partial<{ trees: boolean; land: boolean; sky: boolean }>) => void;
 
   // Plan / Section / Elevation parameters
   activePlanFloor: number;
@@ -230,7 +233,7 @@ export const useWorkstationStore = create<WorkstationState>()(
     (set, get) => ({
       uiMode: 'simple',
       simpleTab: 'dashboard',
-      theme: 'dark',
+      theme: 'light',
       user: null,
       activeProjectId: null,
       activeRibbonTab: 'Home',
@@ -259,6 +262,15 @@ export const useWorkstationStore = create<WorkstationState>()(
       sunLongitude: 77.59,
       showGridAndLevels: true,
       showBuildingDimensions: false,
+      surroundings: { trees: false, land: false, sky: false },
+      toggleSurroundings: (key) =>
+        set((s) => ({
+          surroundings: { ...s.surroundings, [key]: !s.surroundings[key] },
+        })),
+      setSurroundings: (patch) =>
+        set((s) => ({
+          surroundings: { ...s.surroundings, ...patch },
+        })),
 
       activePlanFloor: 1,
       activeElevationDir: 'North',
@@ -441,7 +453,7 @@ export const useWorkstationStore = create<WorkstationState>()(
         }),
     }),
     {
-      name: 'buildguard-workstation-layout-v2',
+      name: 'buildguard-workstation-layout-v3',
       partialize: (s) => ({
         uiMode: s.uiMode,
         simpleTab: s.simpleTab,

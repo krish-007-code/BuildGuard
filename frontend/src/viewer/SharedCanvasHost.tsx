@@ -125,6 +125,13 @@ export function clearPaneMeasurement(paneId: string): void {
   rt.spec.onMeasureReadout?.(null);
 }
 
+export function zoomPane(paneId: string, factor: number): void {
+  const rt = paneRegistry.get(paneId);
+  if (!rt) return;
+  rt.distance = Math.max(4, Math.min(260, rt.distance * factor));
+  rt.orthoHalfH = Math.max(2, Math.min(180, rt.orthoHalfH * factor));
+}
+
 export function registerViewportPane(spec: ViewportPaneSpec): () => void {
   const perspCam = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
   const orthoCam = new THREE.OrthographicCamera(-15, 15, 15, -15, 0.1, 600);
@@ -159,7 +166,7 @@ function makeTextSprite(text: string, color = '#94a3b8'): THREE.Sprite {
   ctx.lineWidth = 2;
   ctx.strokeRect(8, 12, 240, 40);
   ctx.fillStyle = color;
-  ctx.font = 'bold 22px JetBrains Mono, monospace';
+  ctx.font = '700 22px Calibri, Carlito, "Segoe UI", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 128, 33);
@@ -177,7 +184,7 @@ function makeSkyDome(): THREE.Mesh {
     depthWrite: false,
     uniforms: {
       topColor: { value: new THREE.Color(0x0ea5e9) },
-      bottomColor: { value: new THREE.Color(0xe2e8f0) },
+      bottomColor: { value: new THREE.Color(0xede9dc) },
     },
     vertexShader: `
       varying vec3 vWorldPos;
@@ -221,6 +228,8 @@ export function SharedCanvasHost({
     modelGroup: THREE.Group;
     edgesGroup: THREE.Group;
     gridGroup: THREE.Group;
+    landGroup: THREE.Group;
+    treesGroup: THREE.Group;
     sectionGroup: THREE.Group;
     pointCloudGroup: THREE.Group;
     measureGroup: THREE.Group;
@@ -306,6 +315,8 @@ export function SharedCanvasHost({
     const modelGroup = new THREE.Group();
     const edgesGroup = new THREE.Group();
     const gridGroup = new THREE.Group();
+    const landGroup = new THREE.Group();
+    const treesGroup = new THREE.Group();
     const sectionGroup = new THREE.Group();
     const pointCloudGroup = new THREE.Group();
     const measureGroup = new THREE.Group();
@@ -314,6 +325,8 @@ export function SharedCanvasHost({
       modelGroup,
       edgesGroup,
       gridGroup,
+      landGroup,
+      treesGroup,
       sectionGroup,
       pointCloudGroup,
       measureGroup,
@@ -334,6 +347,8 @@ export function SharedCanvasHost({
       modelGroup,
       edgesGroup,
       gridGroup,
+      landGroup,
+      treesGroup,
       sectionGroup,
       pointCloudGroup,
       measureGroup,
@@ -410,10 +425,12 @@ export function SharedCanvasHost({
 
       ctx.gridGroup.visible = st.showGridAndLevels;
       ctx.dimensionsGroup.visible = st.showBuildingDimensions;
+      ctx.landGroup.visible = st.surroundings.land;
+      ctx.treesGroup.visible = st.surroundings.trees;
 
       // Clear whole canvas before scissor passes
       renderer.setScissorTest(false);
-      renderer.setClearColor(st.theme === 'dark' ? 0x090e1a : 0xf1f5f9, 1);
+      renderer.setClearColor(st.theme === 'dark' ? 0x141513 : 0xf7f5ee, 1);
       renderer.clear(true, true, true);
       renderer.setScissorTest(true);
 
@@ -422,24 +439,30 @@ export function SharedCanvasHost({
         const rect = rt.spec.element.getBoundingClientRect();
         if (rect.width < 10 || rect.height < 10) return;
 
-        const left = Math.max(0, Math.floor(rect.left - hostRect.left));
-        const bottom = Math.max(0, Math.floor(hostRect.bottom - rect.bottom));
+        const left = Math.floor(rect.left - hostRect.left);
+        const bottom = Math.floor(hostRect.bottom - rect.bottom);
         const pw = Math.floor(rect.width);
         const ph = Math.floor(rect.height);
 
+        const scLeft = Math.max(0, left);
+        const scBot = Math.max(0, bottom);
+        const scRight = Math.min(Math.floor(hostRect.width), left + pw);
+        const scTop = Math.min(Math.floor(hostRect.height), bottom + ph);
+        if (scRight <= scLeft || scTop <= scBot) return;
+
         renderer.setViewport(left, bottom, pw, ph);
-        renderer.setScissor(left, bottom, pw, ph);
+        renderer.setScissor(scLeft, scBot, scRight - scLeft, scTop - scBot);
 
         const effStyle: VisualStyle = rt.spec.styleOverride ?? st.visualStyle;
         const bgMode: BackgroundMode = st.backgroundMode;
-        ctx.skyDome.visible = bgMode === 'sky' && effStyle !== 'Hidden Line';
+        ctx.skyDome.visible = (bgMode === 'sky' || st.surroundings.sky) && effStyle !== 'Hidden Line';
 
         if (effStyle === 'Hidden Line') {
-          renderer.setClearColor(0xf8fafc, 1);
+          renderer.setClearColor(0xfaf8f2, 1);
         } else if (bgMode === 'plain') {
-          renderer.setClearColor(st.theme === 'dark' ? 0x0b1220 : 0xe2e8f0, 1);
+          renderer.setClearColor(st.theme === 'dark' ? 0x141513 : 0xe8e4d6, 1);
         } else {
-          renderer.setClearColor(0x000000, 0); // let CSS gradient show beneath
+          renderer.setClearColor(st.theme === 'dark' ? 0x191a17 : 0xeae6d8, 1);
         }
         renderer.clear(true, true, true);
 
@@ -750,6 +773,8 @@ export function SharedCanvasHost({
     ctx.instancedBatches = [];
     clearGrp(ctx.edgesGroup, true);
     clearGrp(ctx.gridGroup, true);
+    clearGrp(ctx.landGroup, true);
+    clearGrp(ctx.treesGroup, true);
     clearGrp(ctx.sectionGroup, true);
     clearGrp(ctx.dimensionsGroup, true);
     ctx.elementMeshes.clear();
@@ -981,7 +1006,7 @@ export function SharedCanvasHost({
     // Structural Grid Axes (A-E, 1-5) + Level Datum Lines
     const plotW = Math.max(12, (project?.plot_width ?? 14) + 6);
     const plotD = Math.max(12, (project?.plot_depth ?? 12) + 6);
-    const gridMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.55 });
+    const gridMat = new THREE.LineBasicMaterial({ color: 0x78716c, transparent: true, opacity: 0.25 });
     const axisLabels = ['A', 'B', 'C', 'D', 'E'];
     for (let i = 0; i < 5; i++) {
       const t = -0.5 + i * 0.25;
@@ -1047,6 +1072,89 @@ export function SharedCanvasHost({
       hMesh.userData = { sectionHandleAxis: axis };
       ctx.sectionGroup.add(hMesh);
       ctx.sectionHandles.push(hMesh);
+    });
+
+    // Architectural Surroundings: Land parcel (lawn + paved plinth + walkway) & Trees
+    const siteW = Math.max(26, plotW * 1.9);
+    const siteD = Math.max(26, plotD * 1.9);
+
+    const turfMat = new THREE.MeshStandardMaterial({
+      color: 0x7ea87b,
+      roughness: 0.92,
+      metalness: 0.02,
+    });
+    const turfMesh = new THREE.Mesh(new THREE.BoxGeometry(siteW, 0.14, siteD), turfMat);
+    turfMesh.position.set(0, -0.09, 0);
+    turfMesh.receiveShadow = true;
+    ctx.landGroup.add(turfMesh);
+
+    const patioMat = new THREE.MeshStandardMaterial({
+      color: 0xd9ddd6,
+      roughness: 0.85,
+      metalness: 0.05,
+    });
+    const patioMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(plotW * 0.82, 0.06, plotD * 0.82),
+      patioMat
+    );
+    patioMesh.position.set(0, -0.015, 0);
+    patioMesh.receiveShadow = true;
+    ctx.landGroup.add(patioMesh);
+
+    const walkMat = new THREE.MeshStandardMaterial({
+      color: 0xc5cbc3,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
+    const walkMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.04, siteD * 0.36),
+      walkMat
+    );
+    walkMesh.position.set(0, -0.005, plotD * 0.41 + siteD * 0.14);
+    walkMesh.receiveShadow = true;
+    ctx.landGroup.add(walkMesh);
+
+    // Stylized botanical architectural trees placed cleanly around the parcel perimeter
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6e4e37, roughness: 0.9 });
+    const leafMatA = new THREE.MeshStandardMaterial({ color: 0x3b6e4c, roughness: 0.82 });
+    const leafMatB = new THREE.MeshStandardMaterial({ color: 0x528862, roughness: 0.8 });
+    const treeRingX = plotW * 0.52 + 2.4;
+    const treeRingZ = plotD * 0.52 + 2.4;
+    const treePlacements: Array<[number, number, number, boolean]> = [
+      [-treeRingX, -treeRingZ, 1.05, false],
+      [0, -treeRingZ - 1.2, 1.15, true],
+      [treeRingX, -treeRingZ, 0.95, false],
+      [-treeRingX - 1.0, 0, 1.1, true],
+      [treeRingX + 1.0, 0, 1.0, false],
+      [-treeRingX, treeRingZ, 1.2, true],
+      [-treeRingX * 0.55, treeRingZ + 1.4, 0.9, false],
+      [treeRingX * 0.55, treeRingZ + 1.4, 1.05, true],
+      [treeRingX, treeRingZ, 1.15, false],
+      [treeRingX * 0.85, -treeRingZ * 0.55, 0.88, true],
+    ];
+    treePlacements.forEach(([tx, tz, sc, isConifer], idx) => {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.24 * sc, 1.9 * sc, 8), trunkMat);
+      trunk.position.set(tx, 0.92 * sc, tz);
+      trunk.castShadow = true;
+      trunk.receiveShadow = true;
+      ctx.treesGroup.add(trunk);
+
+      if (isConifer) {
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.45 * sc, 2.5 * sc, 9), idx % 2 === 0 ? leafMatA : leafMatB);
+        c1.position.set(tx, 2.45 * sc, tz);
+        c1.castShadow = true;
+        c1.receiveShadow = true;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.1 * sc, 2.0 * sc, 9), leafMatB);
+        c2.position.set(tx, 3.65 * sc, tz);
+        c2.castShadow = true;
+        ctx.treesGroup.add(c1, c2);
+      } else {
+        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45 * sc, 1), idx % 2 === 0 ? leafMatA : leafMatB);
+        crown.position.set(tx, 2.75 * sc, tz);
+        crown.castShadow = true;
+        crown.receiveShadow = true;
+        ctx.treesGroup.add(crown);
+      }
     });
   }, [project, levels, elements, detailLevel]);
 
