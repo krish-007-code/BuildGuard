@@ -1,4 +1,9 @@
 .git
+Dockerfile
+.dockerignore
+render.yaml
+backend
+scripts
 .venv
 backend/.venv
 backend/__pycache__
