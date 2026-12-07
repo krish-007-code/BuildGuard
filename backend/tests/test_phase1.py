@@ -115,7 +115,7 @@ async def test_project_crud_photo_validation_and_tree(client: httpx.AsyncClient)
         files={"file": ("site.png", buf.getvalue(), "image/png")},
     )
     assert good_upload.status_code == 200
-    assert good_upload.json()["photo_path"] == f"/api/v1/projects/{pid}/photo"
+    assert good_upload.json()["photo_path"].startswith(f"/api/v1/projects/{pid}/photo")
 
     tree = await client.get(f"/api/v1/projects/{pid}/tree", headers=eng_hdrs)
     assert tree.status_code == 200

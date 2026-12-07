@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.entities import (
     AlignmentRun,
+    BuildDesign,
     Defect,
     Deviation,
     Element,
@@ -23,6 +24,7 @@ from app.models.entities import (
     Project,
     Report,
     Review,
+    Setting,
     User,
 )
 from app.services.audit import record_audit
@@ -89,6 +91,14 @@ def generate_project_report(
     )
     reviews = list(db.scalars(select(Review).where(Review.project_id == project_id)))
     defects = list(db.scalars(select(Defect).where(Defect.project_id == project_id)))
+    latest_design = db.scalar(
+        select(BuildDesign)
+        .where(BuildDesign.project_id == project_id)
+        .order_by(BuildDesign.updated_at.desc())
+    )
+    settings_row = db.scalar(select(Setting).where(Setting.project_id == project_id))
+    if settings_row is None:
+        settings_row = db.scalar(select(Setting).where(Setting.project_id.is_(None)))
 
     report_id = str(uuid.uuid4())
     pdf_path = settings.storage_path / "reports" / f"{report_id}.pdf"
@@ -103,6 +113,9 @@ def generate_project_report(
         latest_run=latest_run,
         reviewer_name=current_user.full_name,
         snapshots_b64=payload.snapshots_b64,
+        design=latest_design,
+        settings_row=settings_row,
+        db=db,
     )
 
     rep = Report(

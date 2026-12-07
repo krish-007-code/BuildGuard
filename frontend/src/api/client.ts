@@ -305,10 +305,15 @@ export const api = {
       }>;
     }>(`/defects/suggest-cracks/${photoId}`, { method: 'POST' }),
 
-  diagnoseAi: (project_id: string, element_id?: string | null, question?: string) =>
+  diagnoseAi: (
+    project_id: string,
+    element_id?: string | null,
+    question?: string,
+    run_floor_audit = true
+  ) =>
     request<AiDiagnoseOut>('/ai/diagnose', {
       method: 'POST',
-      body: JSON.stringify({ project_id, element_id, question }),
+      body: JSON.stringify({ project_id, element_id, question, run_floor_audit }),
     }),
 
   listBuildDesigns: (projectId: string) =>

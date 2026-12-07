@@ -2133,6 +2133,7 @@ export function SimpleWorkstation({
                   levels={levels}
                   elements={elements}
                   deviations={deviations}
+                  onOpenAiInspector={onOpenAiInspector}
                 />
               </div>
             </div>

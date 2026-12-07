@@ -4,13 +4,15 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.entities import AlignmentRun, Defect, Deviation, Element, Photo, Project, Setting, User
+from app.models.entities import Deviation, Element, Project, Setting, User
+from app.services.audit import record_audit
+from app.services.floor_inspector import inspect_project_floors, persist_ai_floor_reviews
 
 router = APIRouter(prefix="/ai", tags=["AI Inspector"])
 
@@ -19,13 +21,14 @@ class DiagnoseRequest(BaseModel):
     project_id: str
     element_id: str | None = None
     question: str | None = None
+    run_floor_audit: bool = True
 
 
 @router.post("/diagnose", response_model=dict[str, Any])
 def diagnose_findings(
     payload: DiagnoseRequest,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     project = db.get(Project, payload.project_id)
     if project is None:
@@ -38,79 +41,88 @@ def diagnose_findings(
     match_mm = settings_row.match_threshold_mm if settings_row else 5.0
     minor_mm = settings_row.minor_threshold_mm if settings_row else 25.0
 
+    inspection = inspect_project_floors(db, project, settings_row=settings_row)
+    persisted_reviews = 0
+    if payload.run_floor_audit and current_user.role in ("admin", "engineer"):
+        persisted_reviews = persist_ai_floor_reviews(
+            db, project_id=project.id, inspection=inspection, user=current_user
+        )
+        record_audit(
+            db,
+            action="ai.floor_inspect",
+            entity_type="project",
+            entity_id=project.id,
+            project_id=project.id,
+            user_id=current_user.id,
+            details={
+                "verdict_counts": inspection["verdict_counts"],
+                "floors": len(inspection["floor_reports"]),
+                "updated_reviews": persisted_reviews,
+            },
+        )
+        db.commit()
+
     el = db.get(Element, payload.element_id) if payload.element_id else None
-    dev = (
-        db.scalar(
+    dev: Deviation | None = inspection["dev_by_el"].get(el.id) if el is not None else None
+    if el is not None and dev is None:
+        dev = db.scalar(
             select(Deviation)
             .where(Deviation.element_id == el.id)
             .order_by(Deviation.computed_at.desc())
         )
-        if el is not None
-        else None
-    )
 
-    total_elements = int(
-        db.scalar(select(func.count(Element.id)).where(Element.project_id == project.id)) or 0
-    )
-    all_devs = list(db.scalars(select(Deviation).where(Deviation.project_id == project.id)))
-    latest_run = db.scalar(
-        select(AlignmentRun)
-        .where(AlignmentRun.project_id == project.id)
-        .order_by(AlignmentRun.created_at.desc())
-    )
-    photo_defects = list(
-        db.scalars(
-            select(Defect)
-            .join(Photo, Defect.photo_id == Photo.id)
-            .where(Photo.project_id == project.id)
-        )
-    )
+    counts = inspection["dev_counts"]
+    verdict_counts = inspection["verdict_counts"]
+    building_details = inspection["building_details"]
+    floor_reports = inspection["floor_reports"]
+    latest_run = inspection["latest_run"]
+    flagged_defects = inspection["flagged_defects"]
 
-    counts = {"match": 0, "minor": 0, "critical": 0, "missing": 0, "uncertain": 0}
-    max_offset_mm = 0.0
-    for d in all_devs:
-        st = str(d.status or "uncertain").lower()
-        if st in counts:
-            counts[st] += 1
-        if d.abs_offset_mm is not None and d.abs_offset_mm > max_offset_mm:
-            max_offset_mm = float(d.abs_offset_mm)
-
+    all_devs = list(inspection["dev_by_el"].values())
+    max_offset_mm = max(
+        (float(d.abs_offset_mm) for d in all_devs if d.abs_offset_mm is not None),
+        default=0.0,
+    )
     flagged_total = counts["minor"] + counts["critical"] + counts["missing"]
-    flagged_defects = sum(1 for df in photo_defects if str(df.severity).lower() in ("critical", "minor", "missing"))
 
-    if (dev is not None and dev.status in ("critical", "minor", "missing")) or flagged_total > 0 or flagged_defects > 0:
+    if (dev is not None and dev.status in ("critical", "minor", "missing")) or verdict_counts["Flagged"] > 0 or flagged_defects > 0:
         decision = "Flagged"
         if dev is not None and dev.status in ("critical", "minor", "missing"):
             decision_reason = (
                 f"{el.name} shows {dev.status.upper()} deviation ({dev.abs_offset_mm or 0:.1f} mm vs {match_mm} mm limit); "
-                f"{flagged_total} structural deviation(s) and {flagged_defects} photo defect(s) flagged across {project.name}."
+                f"across {building_details['floor_count']} floor(s): {verdict_counts['Verified']} Verified, "
+                f"{verdict_counts['Flagged']} Flagged, {verdict_counts['Pending']} Pending."
             )
         else:
             decision_reason = (
-                f"Detected {flagged_total} flagged structural deviation(s) (peak {max_offset_mm:.1f} mm) "
-                f"and {flagged_defects} surface defect(s) requiring engineering review."
+                f"Inspected {building_details['total_elements']} items across {building_details['floor_count']} floor(s): "
+                f"{verdict_counts['Verified']} Verified, {verdict_counts['Flagged']} Flagged (peak {max_offset_mm:.1f} mm), "
+                f"{verdict_counts['Pending']} Pending."
             )
-    elif len(all_devs) == 0 or (el is not None and dev is None) or counts["uncertain"] > 0:
+    elif len(all_devs) == 0 or (el is not None and dev is None) or verdict_counts["Pending"] > 0:
         decision = "Pending"
         if len(all_devs) == 0:
             decision_reason = (
-                f"{project.name} has {total_elements} planned structural elements with no LiDAR scan deviation comparison yet."
+                f"{project.name} has {building_details['total_elements']} items across {building_details['floor_count']} floor(s) "
+                f"({building_details['furniture_count']} furniture); awaiting LiDAR scan comparison."
             )
         else:
             decision_reason = (
-                f"{counts['uncertain']} element(s) remain UNCERTAIN due to partial scan coverage or noise; manual confirmation pending."
+                f"Inspected {building_details['floor_count']} floor(s): {verdict_counts['Verified']} Verified and "
+                f"{verdict_counts['Pending']} item(s) Pending physical/scan confirmation."
             )
     else:
         decision = "Verified"
         decision_reason = (
-            f"All {counts['match']} scanned elements meet tolerance (<= {match_mm} mm, peak {max_offset_mm:.1f} mm)."
+            f"All {verdict_counts['Verified']} items across {building_details['floor_count']} floor(s) "
+            f"(including {building_details['furniture_count']} furniture items) verified within <= {match_mm} mm."
         )
 
     summary_counts = {
         **counts,
-        "total_elements": total_elements,
+        "total_elements": building_details["total_elements"],
         "total_deviations": len(all_devs),
-        "photo_defects": len(photo_defects),
+        "photo_defects": flagged_defects,
     }
 
     facts: dict[str, Any] = {
@@ -118,10 +130,26 @@ def diagnose_findings(
         "is_demo": project.is_demo,
         "decision": decision,
         "decision_reason": decision_reason,
+        "verdict_counts": verdict_counts,
+        "building_details": building_details,
+        "floors_summary": [
+            {
+                "floor": fl["floor_label"],
+                "items": fl["total_items"],
+                "furniture": fl["furniture_count"],
+                "verified": fl["verified_count"],
+                "flagged": fl["flagged_count"],
+                "pending": fl["pending_count"],
+                "status": fl["status"],
+            }
+            for fl in floor_reports
+        ],
         "summary_counts": summary_counts,
         "alignment": {
             "method": latest_run.method,
-            "rmse_mm": round((latest_run.inlier_rmse_m or 0.0) * 1000.0, 2) if latest_run.inlier_rmse_m is not None else None,
+            "rmse_mm": round((latest_run.inlier_rmse_m or 0.0) * 1000.0, 2)
+            if latest_run.inlier_rmse_m is not None
+            else None,
             "fitness": latest_run.fitness,
         }
         if latest_run
@@ -152,54 +180,62 @@ def diagnose_findings(
 
             client = genai.Client(api_key=settings.GEMINI_API_KEY.strip())
             prompt = (
-                "You are BuildGuard AI Inspector. Explain the structural scan verdict (Verified / Pending / Flagged) using ONLY the JSON "
-                "measurements provided below. Never invent numbers, never invent building code clauses, and state "
-                "clearly if data is uncompared.\n"
+                "You are BuildGuard AI Inspector. Explain the floor-by-floor verification verdict (Verified / Pending / Flagged) "
+                "using ONLY the JSON measurements provided below. Highlight per-floor findings including furniture and structural items. "
+                "Never invent numbers or building code clauses.\n"
                 f"Stored measurements: {facts}\n"
-                f"Engineer question: {payload.question or 'Summarize verification verdict and next site check.'}"
+                f"Engineer question: {payload.question or 'Summarize floor-by-floor verification verdict and next check.'}"
             )
             resp = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
             return {
                 "mode": "gemini",
-                "badge": "Gemini AI (Grounded in DB measurements)",
+                "badge": "Gemini AI (Floor-by-Floor DB Audit)",
                 "decision": decision,
                 "decision_reason": decision_reason,
+                "verdict_counts": verdict_counts,
+                "building_details": building_details,
+                "floor_reports": floor_reports,
+                "persisted_reviews": persisted_reviews,
                 "summary_counts": summary_counts,
                 "explanation": resp.text or "No response text returned.",
                 "facts": facts,
             }
         except Exception as exc:
-            # Fall back honestly if API call fails
-            fallback_note = f"Gemini request failed ({exc}); showing rule-based summary."
+            fallback_note = f"Gemini request failed ({exc}); showing rule-based floor audit."
     else:
-        fallback_note = "AI Rule-Based Inspector (Grounded in DB measurements)"
+        fallback_note = "AI Floor Inspector (Grounded in DB measurements)"
 
+    floor_lines = ", ".join(
+        f"{fl['floor_code']} ({fl['verified_count']}V/{fl['flagged_count']}F/{fl['pending_count']}P)"
+        for fl in floor_reports
+    )
     if el is None:
         text = (
-            f"Decision: {decision.upper()}. Project '{project.name}' ({total_elements} parts) checked against "
-            f"Match <= {match_mm} mm and Minor <= {minor_mm} mm: {decision_reason}"
+            f"Decision: {decision.upper()}. Inspected {building_details['building_name']} "
+            f"({building_details['floor_count']} floors, {building_details['total_elements']} items incl. "
+            f"{building_details['furniture_count']} furniture): {floor_lines}. {decision_reason}"
         )
     elif dev is None:
         text = (
-            f"Decision: {decision.upper()}. Element '{el.name}' ({el.category}) has no computed scan deviation yet. "
-            f"Overall construction verdict: {decision_reason}"
+            f"Decision: {decision.upper()}. Element '{el.name}' ({el.category}) has no scan deviation yet. "
+            f"Floor summary: {floor_lines}."
         )
     elif dev.status == "missing":
         cov_pct = round(dev.coverage_ratio * 100, 1)
         text = (
-            f"Decision: {decision.upper()}. Element '{el.name}' ({el.category}) is classified MISSING: "
-            f"surface coverage is {cov_pct}% ({dev.point_count_near} nearby points). Verify on site before sign-off."
+            f"Decision: {decision.upper()}. '{el.name}' ({el.category}) is MISSING ({cov_pct}% cov, {dev.point_count_near} pts). "
+            f"Floors: {floor_lines}."
         )
     elif dev.status == "uncertain":
         cov_pct = round(dev.coverage_ratio * 100, 1)
         text = (
-            f"Decision: {decision.upper()}. Element '{el.name}' ({el.category}) is UNCERTAIN: surface coverage is "
-            f"{cov_pct}% with scan noise {dev.scan_noise_mm} mm. Re-scan occluded faces."
+            f"Decision: {decision.upper()}. '{el.name}' ({el.category}) is UNCERTAIN ({cov_pct}% cov, {dev.scan_noise_mm} mm noise). "
+            f"Floors: {floor_lines}."
         )
     else:
         text = (
-            f"Decision: {decision.upper()}. Element '{el.name}' ({el.category}) has status {dev.status.upper()} with measured offset "
-            f"{dev.abs_offset_mm} mm (signed {dev.signed_offset_mm} mm, noise {dev.scan_noise_mm} mm). {decision_reason}"
+            f"Decision: {decision.upper()}. '{el.name}' ({el.category}) is {dev.status.upper()} "
+            f"({dev.abs_offset_mm} mm offset, noise {dev.scan_noise_mm} mm). Floors: {floor_lines}. {decision_reason}"
         )
 
     return {
@@ -207,6 +243,10 @@ def diagnose_findings(
         "badge": fallback_note,
         "decision": decision,
         "decision_reason": decision_reason,
+        "verdict_counts": verdict_counts,
+        "building_details": building_details,
+        "floor_reports": floor_reports,
+        "persisted_reviews": persisted_reviews,
         "summary_counts": summary_counts,
         "explanation": text,
         "facts": facts,

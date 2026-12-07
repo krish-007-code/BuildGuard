@@ -276,11 +276,68 @@ export interface DefectOut {
   created_at: string;
 }
 
+export interface AiFloorItemReport {
+  element_id: string;
+  name: string;
+  category: string;
+  ifc_type: string;
+  dimensions_m: string;
+  offset_mm: number | null;
+  coverage_pct: number | null;
+  scan_noise_mm: number | null;
+  scan_status: string;
+  status: 'Verified' | 'Flagged' | 'Pending';
+  source: string;
+  note: string;
+}
+
+export interface AiFloorReport {
+  level_id: string | null;
+  floor_number: number;
+  floor_code: string;
+  floor_name: string;
+  floor_label: string;
+  elevation_m: number;
+  height_m: number;
+  total_items: number;
+  furniture_count: number;
+  structural_count: number;
+  verified_count: number;
+  flagged_count: number;
+  pending_count: number;
+  status: 'Verified' | 'Flagged' | 'Pending';
+  items: AiFloorItemReport[];
+}
+
 export interface AiDiagnoseOut {
   mode: 'gemini' | 'rule_based';
   badge: string;
   decision?: 'Verified' | 'Flagged' | 'Pending';
   decision_reason?: string;
+  verdict_counts?: {
+    Verified: number;
+    Flagged: number;
+    Pending: number;
+  };
+  building_details?: {
+    building_name: string;
+    footprint_shape: string;
+    foundation_type: string;
+    structural_system: string;
+    plot_width_m: number;
+    plot_depth_m: number;
+    total_height_m: number;
+    floor_count: number;
+    gross_floor_area_m2: number;
+    concrete_m3: number;
+    steel_tons: number;
+    total_elements: number;
+    furniture_count: number;
+    pillar_count: number;
+    pillar_span_range: string;
+  };
+  floor_reports?: AiFloorReport[];
+  persisted_reviews?: number;
   summary_counts?: {
     match?: number;
     minor?: number;

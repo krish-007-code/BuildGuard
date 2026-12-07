@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileText } from 'lucide-react';
+import { Cpu, Download, FileText } from 'lucide-react';
 import { api } from '../api/client';
 import type { DeviationOut, ElementItem, LevelItem, Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
@@ -13,9 +13,16 @@ interface ReportsViewProps {
   levels?: LevelItem[];
   elements: ElementItem[];
   deviations: DeviationOut[];
+  onOpenAiInspector?: () => void;
 }
 
-export function ReportsView({ project, levels = [], elements, deviations }: ReportsViewProps) {
+export function ReportsView({
+  project,
+  levels = [],
+  elements,
+  deviations,
+  onOpenAiInspector,
+}: ReportsViewProps) {
   const qc = useQueryClient();
   const { user, notify } = useWorkstationStore();
   const [titleEdit, setTitleEdit] = useState<{ pid: string; text: string } | null>(null);
@@ -93,6 +100,16 @@ export function ReportsView({ project, levels = [], elements, deviations }: Repo
               onChange={(e) => setTitleEdit({ pid: project.id, text: e.target.value })}
               className="min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary w-64 focus:outline-none focus:border-[var(--accent-border)]"
             />
+            {onOpenAiInspector && (
+              <button
+                type="button"
+                onClick={onOpenAiInspector}
+                className="min-h-[40px] px-4 py-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
+              >
+                <Cpu className="w-4 h-4 text-[var(--accent)]" />
+                <span>AI Inspect</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={genMut.isPending}
@@ -183,7 +200,7 @@ export function ReportsView({ project, levels = [], elements, deviations }: Repo
             Generated audit reports ({reportsQuery.data?.length ?? 0})
           </div>
           <span className="type-secondary text-[var(--text-muted)]">
-            Full inspected element schedule (Verified, Flagged, Pending) for all {elements.length} parts is inside the PDF.
+            Constructed building specs, floor-by-floor schedule (L1, L2, L3...), furniture, and Verified/Flagged/Pending verdicts for all {elements.length} items are inside the PDF.
           </span>
         </div>
         {(reportsQuery.data ?? []).length === 0 ? (

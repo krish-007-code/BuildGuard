@@ -3,10 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Cpu,
   Download,
   FileText,
+  Layers,
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -21,6 +23,12 @@ interface AiInspectorDrawerProps {
   selectedElement: ElementItem | null;
 }
 
+const VERDICT_BADGE: Record<'Verified' | 'Flagged' | 'Pending', string> = {
+  Verified: 'bg-emerald-50 text-emerald-800 border-emerald-700/30',
+  Flagged: 'bg-[var(--amber-soft)] text-[var(--amber-accent)] border-[var(--amber-border)]',
+  Pending: 'bg-[var(--bg-panel)] text-[var(--text-main)] border-[var(--border-thin)]',
+};
+
 export function AiInspectorDrawer({
   open,
   onClose,
@@ -32,14 +40,26 @@ export function AiInspectorDrawer({
   const canEdit = user?.role === 'admin' || user?.role === 'engineer';
   const [question, setQuestion] = useState('');
   const [downloadedTitle, setDownloadedTitle] = useState<string | null>(null);
+  const [expandedFloors, setExpandedFloors] = useState<Record<string, boolean>>({});
 
   const diagMut = useMutation({
     mutationFn: (qOverride?: string) =>
       api.diagnoseAi(
         project.id,
         selectedElement?.id ?? null,
-        (qOverride ?? question).trim() || undefined
+        (qOverride ?? question).trim() || undefined,
+        true
       ),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['reviews', project.id] });
+      qc.invalidateQueries({ queryKey: ['element-reviews', project.id, selectedElement?.id] });
+      qc.invalidateQueries({ queryKey: ['dashboard', project.id] });
+      qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
+      const firstFloor = res.floor_reports?.[0]?.floor_code;
+      if (firstFloor) {
+        setExpandedFloors((prev) => (Object.keys(prev).length === 0 ? { [firstFloor]: true } : prev));
+      }
+    },
   });
 
   const applyVerdictMut = useMutation({
@@ -81,10 +101,11 @@ export function AiInspectorDrawer({
     },
   });
 
-  // Automatically read construction data & compute Verified / Pending / Flagged on drawer open
+  // Automatically inspect all floors (L1, L2, L3...) & persist verdicts when opened
   useEffect(() => {
     if (!open) return;
     setDownloadedTitle(null);
+    setExpandedFloors({});
     diagMut.mutate('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, project.id, selectedElement?.id]);
@@ -112,6 +133,9 @@ export function AiInspectorDrawer({
         };
 
   const counts = diagMut.data?.summary_counts;
+  const verdictCounts = diagMut.data?.verdict_counts;
+  const floors = diagMut.data?.floor_reports ?? [];
+  const bDetails = diagMut.data?.building_details;
 
   return (
     <div
@@ -120,7 +144,7 @@ export function AiInspectorDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col justify-between gap-4 overflow-y-auto cad-panel-enter">
+      <div className="w-full max-w-lg bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col justify-between gap-4 overflow-y-auto cad-panel-enter">
         <div className="space-y-4">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-3 gap-2">
@@ -130,7 +154,7 @@ export function AiInspectorDrawer({
                 AI construction inspector
               </h3>
               <p className="type-secondary text-[var(--text-muted)] mt-1">
-                Reads scan telemetry, computes decision, and creates audit PDF.
+                Inspects every floor (L1, L2, L3...), furniture, and structural item, then saves verdicts to PDF.
               </p>
             </div>
             <button
@@ -146,14 +170,14 @@ export function AiInspectorDrawer({
           {/* Active Inspection Target */}
           <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px]">
             <div className="type-secondary text-[var(--text-muted)]">
-              Inspecting construction target
+              Inspecting selected building
             </div>
             <div className="type-body font-bold text-[var(--text-main)] mt-1">
-              {selectedElement ? selectedElement.name : project.name}
+              {bDetails ? bDetails.building_name : project.name}
             </div>
             <div className="type-secondary text-[var(--text-muted)] mt-1">
-              {selectedElement
-                ? `${project.name} · ${selectedElement.category} (${selectedElement.ifc_type})`
+              {bDetails
+                ? `${bDetails.floor_count} floors (L1–L${Math.max(1, bDetails.floor_count)}) · ${bDetails.total_elements} items (${bDetails.furniture_count} furniture) · ${bDetails.plot_width_m}×${bDetails.plot_depth_m}×${bDetails.total_height_m} m`
                 : `${project.level_count} floors · ${project.element_count} parts · ${project.scan_count} scans`}
             </div>
           </div>
@@ -162,7 +186,7 @@ export function AiInspectorDrawer({
           {diagMut.isPending ? (
             <div className="p-4 rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-thin)] type-secondary text-[var(--text-muted)] flex items-center gap-2">
               <Cpu className="w-4 h-4 text-[var(--accent)] shrink-0" />
-              <span>Reading stored measurements and determining verdict...</span>
+              <span>Inspecting each floor (L1, L2, L3...), furniture, and scan tolerances...</span>
             </div>
           ) : diagMut.data ? (
             <div className="space-y-3">
@@ -173,13 +197,36 @@ export function AiInspectorDrawer({
                     <span>Decision: {verdictStyles.label}</span>
                   </div>
                   <span className="type-secondary font-bold">
-                    {diagMut.data.mode === 'gemini' ? 'Gemini AI' : 'Auto check'}
+                    {diagMut.data.mode === 'gemini' ? 'Gemini AI' : 'Floor audit'}
                   </span>
                 </div>
                 {diagMut.data.decision_reason && (
                   <p className="type-secondary text-[var(--text-main)]">
                     {diagMut.data.decision_reason}
                   </p>
+                )}
+
+                {verdictCounts && (
+                  <div className="grid grid-cols-3 gap-2 text-center type-secondary">
+                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
+                      <div className="text-[var(--text-muted)]">Verified</div>
+                      <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                        {verdictCounts.Verified}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
+                      <div className="text-[var(--text-muted)]">Flagged</div>
+                      <div className="font-bold text-rose-800 dark:text-rose-300">
+                        {verdictCounts.Flagged}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
+                      <div className="text-[var(--text-muted)]">Pending</div>
+                      <div className="font-bold text-[var(--amber-accent)]">
+                        {verdictCounts.Pending}
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 {counts && (
@@ -230,6 +277,82 @@ export function AiInspectorDrawer({
                   </button>
                 )}
               </div>
+
+              {/* Floor-by-Floor Verification Breakdown (L1, L2, L3...) */}
+              {floors.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="type-body font-bold text-[var(--text-main)] flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-[var(--accent)]" />
+                      Floor-by-floor verification ({floors.length})
+                    </span>
+                    <span className="type-secondary text-[var(--text-muted)]">Saved to PDF report</span>
+                  </div>
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {floors.map((fl) => {
+                      const isOpen = Boolean(expandedFloors[fl.floor_code]);
+                      return (
+                        <div
+                          key={fl.floor_code}
+                          className="rounded-[12px] border border-[var(--border-thin)] bg-[var(--bg-surface)] overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedFloors((prev) => ({
+                                ...prev,
+                                [fl.floor_code]: !prev[fl.floor_code],
+                              }))
+                            }
+                            className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-hover)] cad-transition cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="type-secondary font-bold text-[var(--text-main)] truncate">
+                                {fl.floor_label}
+                              </div>
+                              <div className="type-secondary text-[var(--text-muted)]">
+                                {fl.total_items} items ({fl.furniture_count} furniture) · {fl.verified_count}V / {fl.flagged_count}F / {fl.pending_count}P
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className={`px-2 py-1 rounded-[8px] border type-secondary font-bold ${VERDICT_BADGE[fl.status]}`}>
+                                {fl.status}
+                              </span>
+                              <ChevronDown
+                                className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${
+                                  isOpen ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </div>
+                          </button>
+                          {isOpen && (
+                            <div className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)] max-h-52 overflow-y-auto">
+                              {fl.items.map((it) => (
+                                <div key={it.element_id} className="px-3 py-2 flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="type-secondary font-bold text-[var(--text-main)] truncate">
+                                      {it.name}
+                                      {it.category === 'Furniture' ? ' · Furniture' : ` · ${it.category}`}
+                                    </div>
+                                    <div className="type-secondary text-[var(--text-muted)]">
+                                      {it.note}
+                                    </div>
+                                  </div>
+                                  <span
+                                    className={`px-2 py-1 rounded-[8px] border type-secondary font-bold shrink-0 ${VERDICT_BADGE[it.status]}`}
+                                  >
+                                    {it.status}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Generate & Download AI Report PDF */}
               <button
