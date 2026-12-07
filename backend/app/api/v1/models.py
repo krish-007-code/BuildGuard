@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -80,8 +81,7 @@ async def upload_ifc_model(
             detail=f"IFC size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB",
         )
 
-    header_preview = raw[:128].decode("ascii", errors="ignore")
-    if "ISO-10303-21" not in header_preview:
+    if not raw.lstrip().startswith(b"ISO-10303-21;"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid IFC STEP header")
 
     model_id = str(uuid.uuid4())
@@ -104,7 +104,7 @@ async def upload_ifc_model(
     await ws_hub.publish(model_id, {"job_id": model_id, "stage": "parsing_ifc", "progress": 25})
 
     try:
-        parsed = parse_ifc_file(dest)
+        parsed = await run_in_threadpool(parse_ifc_file, dest)
     except Exception as exc:
         bim_model.parse_status = "failed"
         bim_model.parse_error = type(exc).__name__

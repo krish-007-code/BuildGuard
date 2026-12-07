@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getStoredToken, setStoredToken } from './api/client';
 import type { ProjectCreateInput, ToleranceSettings } from './api/types';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginGate } from './components/LoginGate';
 import { SimpleWorkstation } from './components/SimpleWorkstation';
 import { SplashScreen } from './components/SplashScreen';
@@ -623,8 +624,10 @@ function WorkstationShell() {
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <WorkstationShell />
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <WorkstationShell />
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

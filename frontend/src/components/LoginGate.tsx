@@ -3,25 +3,35 @@ import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { api, setStoredToken } from '../api/client';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 
-const WORKSPACE_ENTRY_EMAIL = 'engineer@buildguard.local';
-const WORKSPACE_ENTRY_SECRET = 'EngineerPass123!';
+const WORKSPACE_ENTRY_NAME = 'BuildGuard AI Workspace';
 
 export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: boolean }) {
   const setUser = useWorkstationStore((s) => s.setUser);
   const [error, setError] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 
   async function handleStartConstruction() {
     if (starting) return;
     setError(null);
+    setStatusNote(null);
     setStarting(true);
+    const wakeTimer = window.setTimeout(() => {
+      setStatusNote('Waking backend server… cold starts on free hosting can take 15-25s.');
+    }, 1500);
     try {
-      const res = await api.login(WORKSPACE_ENTRY_EMAIL, WORKSPACE_ENTRY_SECRET);
+      const ok = await api.probeHealth(5000);
+      if (!ok) {
+        setStatusNote('Server is still warming up… retrying connection.');
+      }
+      const res = await api.demoSession();
       setStoredToken(res.access_token);
       setUser(res.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to launch workstation right now');
+      setError(err instanceof Error ? err.message : `Unable to launch ${WORKSPACE_ENTRY_NAME} right now`);
     } finally {
+      window.clearTimeout(wakeTimer);
+      setStatusNote(null);
       setStarting(false);
     }
   }
@@ -55,6 +65,16 @@ export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: bool
           alt="Completed 3D building construction"
           className="w-full h-auto block"
         />
+
+        {statusNote && !error && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="w-full px-4 py-2.5 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-main)] rounded-[8px] type-secondary text-center"
+          >
+            {statusNote}
+          </div>
+        )}
 
         {error && (
           <div

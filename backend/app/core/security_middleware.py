@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
+import threading
 import time
 import uuid
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
@@ -62,19 +65,78 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+_MAX_BUCKETS = 4096
+
+_RATE_LIMIT_PREFIXES: tuple[tuple[str, str, int], ...] = (
+    ("/api/v1/auth/", "auth", 30),
+    ("/api/v1/ai/", "ai", 60),
+    ("/api/v1/models/upload", "upload", 30),
+    ("/api/v1/scans/upload", "upload", 30),
+    ("/api/v1/photos/upload", "upload", 45),
+    ("/api/v1/alignment/", "align", 45),
+    ("/api/v1/reports/generate", "report", 45),
+    ("/api/v1/build-designs", "build", 60),
+)
+
+
+def _resolve_client_ip(request: Request) -> str:
+    peer_ip = request.client.host if request.client else "unknown"
+    trusted_raw = [item.strip() for item in settings.TRUSTED_PROXIES.split(",") if item.strip()]
+    if not trusted_raw or peer_ip == "unknown":
+        return peer_ip
+    try:
+        peer_addr = ipaddress.ip_address(peer_ip)
+        is_trusted = any(
+            (peer_addr in ipaddress.ip_network(cidr, strict=False))
+            if "/" in cidr
+            else (peer_addr == ipaddress.ip_address(cidr))
+            for cidr in trusted_raw
+        )
+    except ValueError:
+        is_trusted = peer_ip in trusted_raw
+    if not is_trusted:
+        return peer_ip
+    xff = request.headers.get("x-forwarded-for", "")
+    if not xff:
+        return peer_ip
+    parts = [p.strip() for p in xff.split(",") if p.strip()]
+    return parts[0] if parts else peer_ip
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Sliding-window in-memory rate limiter for auth, AI, and mutation endpoints."""
+    """Sliding-window rate limiter with trusted-proxy resolution, optional Redis, and bounded LRU."""
 
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
-        self._buckets: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+        self._buckets: OrderedDict[str, deque[float]] = OrderedDict()
+        self._redis: Any = None
+        if settings.REDIS_URL:
+            try:
+                import redis  # type: ignore[import-not-found]
+
+                self._redis = redis.from_url(settings.REDIS_URL, decode_responses=True)
+            except Exception as exc:
+                log_event(
+                    logger,
+                    logging.WARNING,
+                    "rate_limit.redis_unavailable",
+                    error_type=type(exc).__name__,
+                )
+
+    def _classify_route(self, path: str) -> tuple[str, int] | None:
+        for prefix, tag, cap in _RATE_LIMIT_PREFIXES:
+            if path.startswith(prefix):
+                return tag, min(cap, settings.RATE_LIMIT_PER_MIN)
+        return None
 
     async def dispatch(self, request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         if not settings.RATE_LIMIT_ENABLED:
             return await call_next(request)
 
         path = request.url.path
-        if not (path.startswith("/api/v1/auth/") or path.startswith("/api/v1/ai/")):
+        route_info = self._classify_route(path)
+        if route_info is None:
             return await call_next(request)
 
         # Enforce request body cap (10 MB JSON guard for non-multipart routes)
@@ -90,22 +152,54 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             except ValueError:
                 return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header"})
 
-        client_ip = request.client.host if request.client else "unknown"
-        bucket_key = f"{client_ip}:{'auth' if '/auth/' in path else 'ai'}"
-        limit = settings.RATE_LIMIT_PER_MIN
+        tag, limit = route_info
+        client_ip = _resolve_client_ip(request)
+        bucket_key = f"{client_ip}:{tag}"
+
+        if self._redis is not None:
+            try:
+                now_ms = int(time.time() * 1000)
+                win_start = now_ms - 60_000
+                rkey = f"bg:rl:{bucket_key}"
+                pipe = self._redis.pipeline()
+                pipe.zremrangebyscore(rkey, 0, win_start)
+                pipe.zcard(rkey)
+                pipe.zadd(rkey, {f"{now_ms}:{uuid.uuid4().hex[:6]}": now_ms})
+                pipe.expire(rkey, 70)
+                _, current_count, _, _ = pipe.execute()
+                if int(current_count) >= limit:
+                    return JSONResponse(
+                        status_code=429,
+                        content={"detail": "Rate limit exceeded. Try again shortly."},
+                        headers={"Retry-After": "60"},
+                    )
+                return await call_next(request)
+            except Exception:
+                # Fall back gracefully to bounded local limiter if Redis transiently fails
+                pass
+
         now = time.monotonic()
         window = 60.0
-        q = self._buckets[bucket_key]
-        while q and (now - q[0]) > window:
-            q.popleft()
+        with self._lock:
+            q = self._buckets.get(bucket_key)
+            if q is None:
+                if len(self._buckets) >= _MAX_BUCKETS:
+                    self._buckets.popitem(last=False)
+                q = deque()
+            else:
+                self._buckets.move_to_end(bucket_key)
+            self._buckets[bucket_key] = q
 
-        if len(q) >= limit:
-            retry_after = max(1, int(window - (now - q[0])))
-            return JSONResponse(
-                status_code=429,
-                content={"detail": "Rate limit exceeded. Try again shortly."},
-                headers={"Retry-After": str(retry_after)},
-            )
+            while q and (now - q[0]) > window:
+                q.popleft()
 
-        q.append(now)
+            if len(q) >= limit:
+                retry_after = max(1, int(window - (now - q[0])))
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded. Try again shortly."},
+                    headers={"Retry-After": str(retry_after)},
+                )
+            q.append(now)
+
         return await call_next(request)

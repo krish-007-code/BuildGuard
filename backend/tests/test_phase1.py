@@ -134,8 +134,17 @@ async def test_settings_and_schema_export(client: httpx.AsyncClient) -> None:
     assert s_get.status_code == 200
     assert s_get.json()["match_threshold_mm"] == 5.0
 
-    bad_upd = await client.patch(
+    # Non-admin engineer cannot mutate global system defaults (403)
+    glob_denied = await client.patch(
         "/api/v1/settings",
+        headers=eng_hdrs,
+        json={"match_threshold_mm": 4.0},
+    )
+    assert glob_denied.status_code == 403
+
+    # Project-scoped tolerance validation rejects invalid ordering (minor <= match -> 400)
+    bad_upd = await client.patch(
+        "/api/v1/settings?project_id=demo-meridian-tower",
         headers=eng_hdrs,
         json={"match_threshold_mm": 30.0, "minor_threshold_mm": 10.0},
     )

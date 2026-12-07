@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -88,6 +89,8 @@ async def upload_scan(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid PLY header")
     if ext in {".las", ".laz"} and not raw.startswith(b"LASF"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid LAS/LAZ header")
+    if ext == ".pcd" and (b"VERSION" not in raw[:512] or b"FIELDS" not in raw[:512]):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid PCD header")
 
     scan_id = str(uuid.uuid4())
     dest = settings.storage_path / "scans" / f"{scan_id}_{orig_name}"
@@ -95,8 +98,8 @@ async def upload_scan(
     octree_dir = settings.storage_path / "octrees" / scan_id
 
     try:
-        loaded = load_point_cloud(dest)
-        build_spatial_octree(loaded.points, loaded.colors, octree_dir)
+        loaded = await run_in_threadpool(load_point_cloud, dest)
+        await run_in_threadpool(build_spatial_octree, loaded.points, loaded.colors, octree_dir)
     except Exception as exc:
         dest.unlink(missing_ok=True)
         log_event(

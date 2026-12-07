@@ -1,8 +1,11 @@
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.entities import User
@@ -25,6 +28,33 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
     token = create_access_token(subject=user.id, role=user.role)
     record_audit(db, action="user.login", entity_type="user", entity_id=user.id, user_id=user.id)
+    db.commit()
+    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+
+
+@router.post("/demo-session", response_model=TokenResponse)
+def demo_workspace_session(db: Session = Depends(get_db)) -> TokenResponse:
+    """Issue a scoped non-admin demo engineer session when DEMO_SEED_ENABLED is active."""
+    if not settings.DEMO_SEED_ENABLED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo workspace access is disabled")
+
+    demo_email = "demo@buildguard.local"
+    user = db.scalar(select(User).where(User.email == demo_email))
+    if user is None:
+        user = User(
+            email=demo_email,
+            full_name="Hackathon Demo Engineer",
+            role="engineer",
+            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            is_active=True,
+        )
+        db.add(user)
+        db.flush()
+    elif user.role == "admin" or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo account unavailable")
+
+    token = create_access_token(subject=user.id, role=user.role)
+    record_audit(db, action="user.demo_session", entity_type="user", entity_id=user.id, user_id=user.id)
     db.commit()
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 

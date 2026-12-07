@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import text
 
 from app.api.v1.router import api_v1_router
 from app.core.config import ROOT_DIR, settings
@@ -21,6 +22,13 @@ logger = logging.getLogger("buildguard.app")
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings.validate_runtime()
+    if settings.SENTRY_DSN:
+        try:
+            import sentry_sdk
+
+            sentry_sdk.init(dsn=settings.SENTRY_DSN, traces_sample_rate=0.1, environment=settings.APP_ENV)
+        except ImportError:
+            log_event(logger, logging.WARNING, "observability.sentry_not_installed")
     _ = settings.storage_path
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
@@ -67,8 +75,16 @@ app.include_router(api_v1_router)
 
 
 @app.get("/health", tags=["Health"])
-def health_check() -> dict[str, str]:
-    return {"status": "ok", "app": settings.APP_NAME}
+def health_check() -> JSONResponse:
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "app": settings.APP_NAME, "db": "unavailable"},
+        )
+    return JSONResponse(status_code=200, content={"status": "ok", "app": settings.APP_NAME, "db": "ok"})
 
 
 def _resolve_frontend_dist() -> Path | None:

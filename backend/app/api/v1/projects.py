@@ -189,6 +189,12 @@ def delete_project(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
+    if project.is_demo and current_user.email == "demo@buildguard.local":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo session cannot delete shared showcase projects; create your own project to test deletion.",
+        )
+
     record_audit(
         db,
         action="project.delete",
@@ -288,11 +294,18 @@ def delete_project_photo(
 
 
 @router.get("/{project_id}/photo")
-def get_project_photo(project_id: str) -> FileResponse:
-    photos_dir = settings.storage_path / "photos"
+def get_project_photo(
+    project_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> FileResponse:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    photos_dir = (settings.storage_path / "photos").resolve()
     for ext in ALLOWED_IMAGE_EXTS:
-        candidate = photos_dir / f"project_{project_id}{ext}"
-        if candidate.is_file():
+        candidate = (photos_dir / f"project_{project.id}{ext}").resolve()
+        if candidate.parent == photos_dir and candidate.is_file():
             return FileResponse(candidate)
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project photo not found")
 

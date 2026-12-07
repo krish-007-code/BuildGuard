@@ -43,6 +43,11 @@ def update_settings(
             row = Setting(project_id=project_id)
             db.add(row)
     else:
+        if current_user.role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only admins can update global tolerance defaults",
+            )
         row = db.scalar(select(Setting).where(Setting.project_id.is_(None)))
         if row is None:
             row = Setting(project_id=None)

@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 250
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_PER_MIN: int = 120
+    TRUSTED_PROXIES: str = ""
+    REDIS_URL: str | None = None
+    SENTRY_DSN: str | None = None
+    INITIAL_ADMIN_EMAIL: str | None = None
+    INITIAL_ADMIN_PASSWORD: str | None = None
+    DEMO_SEED_ENABLED: bool = True
     GEMINI_API_KEY: str = ""
 
     @field_validator("JWT_EXPIRE_MINUTES")
@@ -44,11 +50,14 @@ class Settings(BaseSettings):
         return value.strip()
 
     def validate_runtime(self) -> None:
-        """Fail fast in production if default insecure dev JWT secret is still active."""
-        if self.APP_ENV.lower() == "production" and self.JWT_SECRET_KEY == _DEFAULT_DEV_SECRET:
-            raise RuntimeError(
-                "Invalid production configuration: JWT_SECRET_KEY must be set to a strong unique secret."
-            )
+        """Fail fast in production if default/weak dev JWT secret is still active."""
+        if self.APP_ENV.lower() == "production":
+            key = self.JWT_SECRET_KEY.strip()
+            weak_keys = {_DEFAULT_DEV_SECRET, "changeme", "secret", "dev-secret", "password"}
+            if key in weak_keys or len(key) < 32:
+                raise RuntimeError(
+                    "Invalid production configuration: JWT_SECRET_KEY must be a unique >= 32-char secret."
+                )
 
     @property
     def cors_origin_list(self) -> list[str]:

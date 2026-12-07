@@ -159,11 +159,19 @@ async def upload_inspection_photo(
 
 
 @router.get("/photos/{photo_id}/image")
-def get_photo_image(photo_id: str, db: Session = Depends(get_db)) -> FileResponse:
+def get_photo_image(
+    photo_id: str,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+) -> FileResponse:
     photo = db.get(Photo, photo_id)
-    if photo is None or not Path(photo.file_path).is_file():
+    if photo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    return FileResponse(photo.file_path)
+    photos_root = (settings.storage_path / "photos").resolve()
+    candidate = Path(photo.file_path).resolve()
+    if photos_root not in candidate.parents or not candidate.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    return FileResponse(candidate)
 
 
 @router.get("/defects/photo/{photo_id}", response_model=list[DefectOut])

@@ -66,11 +66,40 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  probeHealth: async (timeoutMs = 6000): Promise<boolean> => {
+    const ac = new AbortController();
+    const timer = window.setTimeout(() => ac.abort(), timeoutMs);
+    try {
+      const resp = await fetch(`${API_BASE}/health`, { signal: ac.signal });
+      return resp.ok;
+    } catch {
+      return false;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  },
+
   login: (email: string, password: string) =>
     request<TokenResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+
+  demoSession: () =>
+    request<TokenResponse>('/auth/demo-session', {
+      method: 'POST',
+    }),
+
+  fetchAuthorizedBlobUrl: async (pathOrUrl: string, signal?: AbortSignal): Promise<string> => {
+    const token = getStoredToken();
+    const headers = new Headers();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${API_BASE}${pathOrUrl}`;
+    const resp = await fetch(url, { headers, signal });
+    if (!resp.ok) throw new ApiError(resp.status, `Asset request failed (${resp.status})`);
+    const blob = await resp.blob();
+    return URL.createObjectURL(blob);
+  },
 
   me: () => request<User>('/auth/me'),
 
