@@ -2,7 +2,25 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { DetailLevel } from '../stores/useWorkstationStore';
 
+const MAX_GEO_CACHE = 128;
 const geoCache = new Map<string, THREE.BufferGeometry>();
+
+function setCachedGeometry(key: string, geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (geoCache.size >= MAX_GEO_CACHE) {
+    const oldestKey = geoCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      geoCache.get(oldestKey)?.dispose();
+      geoCache.delete(oldestKey);
+    }
+  }
+  geoCache.set(key, geo);
+  return geo;
+}
+
+export function disposeElementGeometryCache(): void {
+  geoCache.forEach((geo) => geo.dispose());
+  geoCache.clear();
+}
 
 function normalizeNonIndexed(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -139,7 +157,7 @@ function buildRebarCage(dx: number, dy: number, dz: number): THREE.BufferGeometr
   return mergeGeometries(parts, false) ?? normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
 }
 
-function buildPolygonPts(shapeHint: string, rx: number, rz: number): [number, number][] {
+export function buildPolygonPts(shapeHint: string, rx: number, rz: number): [number, number][] {
   if (shapeHint === 'l-shape') {
     // Shape (sx, sy) maps via rotateX(-PI/2) to world (sx, -sy), so missing (+X,+Z) quadrant is at (+rx, -rz)
     return [
@@ -261,9 +279,30 @@ function buildCurtainShell(dx: number, dy: number, dz: number, shapeHint: string
     return normalizeNonIndexed(shell);
   }
   const outer = buildPolygonPts(shapeHint, dx * 0.5, dz * 0.5);
-  const inset = 0.955;
-  const inner: [number, number][] = outer.map(([x, z]) => [x * inset, z * inset]);
-  return extrudeHorizontalShape(outer, dy, inner);
+  const wallT = Math.max(0.12, Math.min(0.32, Math.min(dx, dz) * 0.025));
+  const segments: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < outer.length; i++) {
+    const [x1, y1] = outer[i];
+    const [x2, y2] = outer[(i + 1) % outer.length];
+    const ax = x1;
+    const az = -y1;
+    const bx = x2;
+    const bz = -y2;
+    const ex = bx - ax;
+    const ez = bz - az;
+    const len = Math.hypot(ex, ez);
+    if (len < 0.02) continue;
+    const seg = normalizeNonIndexed(new THREE.BoxGeometry(len + wallT * 0.9, dy, wallT));
+    seg.rotateY(Math.atan2(-ez, ex));
+    seg.translate((ax + bx) * 0.5, 0, (az + bz) * 0.5);
+    segments.push(seg);
+  }
+  if (segments.length === 0) {
+    return normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
+  }
+  const merged = mergeGeometries(segments, false);
+  segments.forEach((s) => s.dispose());
+  return merged ?? normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
 }
 
 function buildFurniture(dx: number, dy: number, dz: number): THREE.BufferGeometry {
@@ -310,7 +349,11 @@ export function getElementGeometry(
   const qz = Math.max(0.05, Math.round(dz * 100) / 100);
   const key = `${category}|${detailLevel}|${shapeHint}|${isCurtainWall ? 1 : 0}|${qx}|${qy}|${qz}`;
   const cached = geoCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    geoCache.delete(key);
+    geoCache.set(key, cached);
+    return cached;
+  }
 
   let geo: THREE.BufferGeometry;
   if (category === 'Slabs' && shapeHint !== 'rectangle') {
@@ -354,9 +397,10 @@ export function getElementGeometry(
 
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
-  geo.computeBoundsTree();
-  geoCache.set(key, geo);
-  return geo;
+  if (typeof geo.computeBoundsTree === 'function') {
+    geo.computeBoundsTree();
+  }
+  return setCachedGeometry(key, geo);
 }
 
 export const CATEGORY_COLORS: Record<string, number> = {

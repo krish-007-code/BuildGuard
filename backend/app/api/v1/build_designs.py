@@ -69,14 +69,158 @@ class BuildDesignOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+SHAPE_FILL_FACTORS: dict[str, float] = {
+    "rectangle": 1.0,
+    "l-shape": 0.68,
+    "u-shape": 0.66,
+    "t-shape": 0.67,
+    "h-shape": 0.72,
+    "hexagon": 0.65,
+    "y-wing": 0.48,
+    "cylinder": 0.785,
+}
+
+
+def shape_polygon_2d(shape: str, rx: float, rz: float) -> list[tuple[float, float]]:
+    """Return 2D IFC XY polygon vertices matching frontend buildPolygonPts(shape, rx, rz)."""
+    if shape == "l-shape":
+        return [
+            (-rx, -rz),
+            (rx * 0.05, -rz),
+            (rx * 0.05, rz * 0.05),
+            (rx, rz * 0.05),
+            (rx, rz),
+            (-rx, rz),
+        ]
+    if shape == "u-shape":
+        return [
+            (-rx, -rz),
+            (-rx * 0.42, -rz),
+            (-rx * 0.42, rz * 0.2),
+            (rx * 0.42, rz * 0.2),
+            (rx * 0.42, -rz),
+            (rx, -rz),
+            (rx, rz),
+            (-rx, rz),
+        ]
+    if shape == "t-shape":
+        return [
+            (-rx, rz),
+            (rx, rz),
+            (rx, rz * 0.2),
+            (rx * 0.34, rz * 0.2),
+            (rx * 0.34, -rz),
+            (-rx * 0.34, -rz),
+            (-rx * 0.34, rz * 0.2),
+            (-rx, rz * 0.2),
+        ]
+    if shape == "h-shape":
+        return [
+            (-rx, -rz),
+            (-rx * 0.42, -rz),
+            (-rx * 0.42, -rz * 0.28),
+            (rx * 0.42, -rz * 0.28),
+            (rx * 0.42, -rz),
+            (rx, -rz),
+            (rx, rz),
+            (rx * 0.42, rz),
+            (rx * 0.42, rz * 0.28),
+            (-rx * 0.42, rz * 0.28),
+            (-rx * 0.42, rz),
+            (-rx, rz),
+        ]
+    if shape == "hexagon":
+        return [(float(np.cos(i * np.pi / 3.0) * rx), float(np.sin(i * np.pi / 3.0) * rz)) for i in range(6)]
+    if shape == "y-wing":
+        r_outer = min(rx, rz)
+        arm_half = 0.26
+        inner_r = r_outer * 0.32
+        pts: list[tuple[float, float]] = []
+        for i in range(3):
+            a = (i * 2.0 * np.pi) / 3.0
+            a_prev = a - np.pi / 3.0
+            pts.append((float(np.cos(a_prev) * inner_r), float(np.sin(a_prev) * inner_r)))
+            pts.append((float(np.cos(a - arm_half) * r_outer), float(np.sin(a - arm_half) * r_outer)))
+            pts.append((float(np.cos(a + arm_half) * r_outer), float(np.sin(a + arm_half) * r_outer)))
+        return pts
+    if shape == "cylinder":
+        return [
+            (float(np.cos((i / 24.0) * 2.0 * np.pi) * rx), float(np.sin((i / 24.0) * 2.0 * np.pi) * rz))
+            for i in range(24)
+        ]
+    return [(-rx, -rz), (rx, -rz), (rx, rz), (-rx, rz)]
+
+
+def _point_in_polygon_xz(x: float, z: float, poly_xz: list[tuple[float, float]]) -> bool:
+    inside = False
+    n = len(poly_xz)
+    j = n - 1
+    for i in range(n):
+        xi, zi = poly_xz[i]
+        xj, zj = poly_xz[j]
+        if ((zi > z) != (zj > z)) and (x < (xj - xi) * (z - zi) / ((zj - zi) or 1e-9) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _sample_shape_slab_points(
+    rng: np.random.Generator,
+    cx: float,
+    cy: float,
+    cz: float,
+    dx: float,
+    dy: float,
+    dz: float,
+    shape: str,
+    n_points: int = 220,
+    noise_sigma_m: float = 0.0035,
+) -> np.ndarray:
+    """Sample LiDAR surface points strictly over the shape's true slab/perimeter footprint."""
+    if shape == "rectangle":
+        return _sample_box_surface_points(rng, cx, cy, cz, dx, dy, dz, n_points=n_points, noise_sigma_m=noise_sigma_m)
+
+    rx, rz = max(0.25, dx * 0.5), max(0.25, dz * 0.5)
+    pts_2d = shape_polygon_2d(shape, rx, rz)
+    poly_xz = [(px, -py) for px, py in pts_2d]
+
+    accepted: list[list[float]] = []
+    # 70% top/bottom horizontal deck samples accepted strictly inside polygon
+    target_deck = int(n_points * 0.7)
+    attempts = 0
+    while len(accepted) < target_deck and attempts < target_deck * 12:
+        attempts += 1
+        sx = float(rng.uniform(-rx, rx))
+        sz = float(rng.uniform(-rz, rz))
+        if _point_in_polygon_xz(sx, sz, poly_xz):
+            sy = float(cy + (dy * 0.5 if rng.random() > 0.35 else -dy * 0.5))
+            accepted.append([cx + sx, sy, cz + sz])
+
+    # 30% perimeter edge samples along actual shape segments
+    edge_count = max(1, n_points - len(accepted))
+    edges = [(poly_xz[i], poly_xz[(i + 1) % len(poly_xz)]) for i in range(len(poly_xz))]
+    for _ in range(edge_count):
+        (ax, az), (bx, bz) = edges[int(rng.integers(0, len(edges)))]
+        t = float(rng.random())
+        sx = ax + (bx - ax) * t
+        sz = az + (bz - az) * t
+        sy = float(cy + rng.uniform(-dy * 0.5, dy * 0.5))
+        accepted.append([cx + sx, sy, cz + sz])
+
+    arr = np.asarray(accepted, dtype=np.float64)
+    arr += rng.normal(0.0, noise_sigma_m, size=arr.shape)
+    return arr
+
+
 def _compute_rough_estimates(
-    plot_width: float, plot_depth: float, floors: list[dict[str, Any]]
+    plot_width: float, plot_depth: float, floors: list[dict[str, Any]], footprint_shape: str = "rectangle"
 ) -> tuple[float, float, float]:
+    fill = SHAPE_FILL_FACTORS.get(footprint_shape, 1.0)
     gfa = 0.0
     elem_count = 0
     for fl in floors:
         scale = float(fl.get("scale", 1.0))
-        gfa += plot_width * plot_depth * (scale**2)
+        gfa += plot_width * plot_depth * fill * (scale**2)
         elem_count += len(fl.get("elements", []))
     concrete_m3 = round(gfa * 0.28 + elem_count * 1.4, 1)
     steel_tons = round(concrete_m3 * 0.115, 1)
@@ -107,7 +251,9 @@ def save_build_design(
     if proj is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    concrete, steel, gfa = _compute_rough_estimates(payload.plot_width, payload.plot_depth, payload.floors_json)
+    concrete, steel, gfa = _compute_rough_estimates(
+        payload.plot_width, payload.plot_depth, payload.floors_json, payload.footprint_shape
+    )
     design = BuildDesign(
         project_id=payload.project_id,
         name=payload.name.strip(),
@@ -189,12 +335,21 @@ def promote_design_to_planned_bim(
             dx: float,
             dy_w: float,
             dz: float,
+            shape_hint: str = "rectangle",
             target_storey: Any = storey,
         ) -> None:
             ent = ifcopenshell.api.run("root.create_entity", ifc, ifc_class=ifc_cls, name=el_name)
             ifcopenshell.api.run("spatial.assign_container", ifc, relating_structure=target_storey, products=[ent])
-            rect = builder.rectangle(size=(dx, dz), position=(-dx * 0.5, -dz * 0.5))
-            ext = builder.extrude(rect, magnitude=dy_w)
+            if shape_hint != "rectangle" and ifc_cls in {"IfcSlab", "IfcWindow"}:
+                if shape_hint == "cylinder" and abs(dx - dz) < 0.05:
+                    curve = builder.circle(center=(0.0, 0.0), radius=max(0.25, dx * 0.5))
+                else:
+                    pts = shape_polygon_2d(shape_hint, max(0.25, dx * 0.5), max(0.25, dz * 0.5))
+                    curve = builder.polyline(pts, closed=True)
+                prof = builder.profile(curve)
+            else:
+                prof = builder.rectangle(size=(dx, dz), position=(-dx * 0.5, -dz * 0.5))
+            ext = builder.extrude(prof, magnitude=dy_w)
             rep = builder.get_representation(context=body, items=[ext])
             ifcopenshell.api.run("geometry.assign_representation", ifc, product=ent, representation=rep)
             m = np.eye(4, dtype=float)
@@ -208,7 +363,7 @@ def promote_design_to_planned_bim(
         if fl.get("slabColorHex"):
             slab_props["color_hex"] = fl["slabColorHex"]
         extra_meta_by_name[slab_name] = slab_props
-        add_box("IfcSlab", slab_name, 0.0, cursor_y + 0.125, 0.0, bw, 0.25, bd)
+        add_box("IfcSlab", slab_name, 0.0, cursor_y + 0.125, 0.0, bw, 0.25, bd, shape_hint=design.footprint_shape)
 
         for el in fl.get("elements", []):
             cat = str(el.get("type", "Columns"))
@@ -245,7 +400,8 @@ def promote_design_to_planned_bim(
             if el.get("color_hex"):
                 el_meta["color_hex"] = el["color_hex"]
             extra_meta_by_name[el_name] = el_meta
-            add_box(ifc_cls, el_name, gx, cy_w, gz, dx, dy_w, dz)
+            el_shape = design.footprint_shape if (cat == "Windows" and el.get("curtain_wall")) else "rectangle"
+            add_box(ifc_cls, el_name, gx, cy_w, gz, dx, dy_w, dz, shape_hint=el_shape)
 
         cursor_y += f_h
 
@@ -340,17 +496,31 @@ def promote_design_to_planned_bim(
                 shift_y = -0.036  # Critical ~36mm variance
                 col_rgb = (0.94, 0.34, 0.34)
             structural_idx += 1
-        pts = _sample_box_surface_points(
-            rng,
-            el.planned_x + shift_x,
-            el.planned_y + shift_y,
-            el.planned_z,
-            max(0.2, el.dim_x),
-            max(0.15, el.dim_y),
-            max(0.2, el.dim_z),
-            n_points=pts_per_el,
-            noise_sigma_m=0.0035,
-        )
+        if el.category == "Slabs" and design.footprint_shape != "rectangle":
+            pts = _sample_shape_slab_points(
+                rng,
+                el.planned_x + shift_x,
+                el.planned_y + shift_y,
+                el.planned_z,
+                max(0.2, el.dim_x),
+                max(0.15, el.dim_y),
+                max(0.2, el.dim_z),
+                design.footprint_shape,
+                n_points=pts_per_el,
+                noise_sigma_m=0.0035,
+            )
+        else:
+            pts = _sample_box_surface_points(
+                rng,
+                el.planned_x + shift_x,
+                el.planned_y + shift_y,
+                el.planned_z,
+                max(0.2, el.dim_x),
+                max(0.15, el.dim_y),
+                max(0.2, el.dim_z),
+                n_points=pts_per_el,
+                noise_sigma_m=0.0035,
+            )
         scan_pts_parts.append(pts)
         scan_cols_parts.append(np.tile(np.array(col_rgb, dtype=np.float64), (len(pts), 1)))
 

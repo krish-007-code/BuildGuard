@@ -260,6 +260,58 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                         properties_json={"seeded_demo": True, "shape": "h-shape", "curtain_wall": True},
                     )
                 )
+        elif shape == "u-shape":
+            for tag, nx, nz in [
+                ("NW", -0.42, -0.42),
+                ("NC", 0.0, -0.42),
+                ("NE", 0.42, -0.42),
+                ("MW", -0.42, 0.0),
+                ("ME", 0.42, 0.0),
+                ("SW", -0.42, 0.42),
+                ("SE", 0.42, 0.42),
+            ]:
+                db.add(
+                    Element(
+                        project_id=proj.id,
+                        level_id=lvl.id,
+                        ifc_type="IfcColumn",
+                        category="Columns",
+                        name=f"L{f_idx + 1} Col {tag}",
+                        planned_x=round(sw * nx, 3),
+                        planned_y=lvl.elevation_m + 1.75,
+                        planned_z=round(sd * nz, 3),
+                        dim_x=0.45,
+                        dim_y=3.5,
+                        dim_z=0.45,
+                        properties_json={"seeded_demo": True, "shape": "u-shape"},
+                    )
+                )
+        elif shape == "t-shape":
+            for tag, nx, nz in [
+                ("NW", -0.42, -0.42),
+                ("NC", 0.0, -0.42),
+                ("NE", 0.42, -0.42),
+                ("CW", -0.14, 0.0),
+                ("CE", 0.14, 0.0),
+                ("SW", -0.14, 0.42),
+                ("SE", 0.14, 0.42),
+            ]:
+                db.add(
+                    Element(
+                        project_id=proj.id,
+                        level_id=lvl.id,
+                        ifc_type="IfcColumn",
+                        category="Columns",
+                        name=f"L{f_idx + 1} Col {tag}",
+                        planned_x=round(sw * nx, 3),
+                        planned_y=lvl.elevation_m + 1.75,
+                        planned_z=round(sd * nz, 3),
+                        dim_x=0.45,
+                        dim_y=3.5,
+                        dim_z=0.45,
+                        properties_json={"seeded_demo": True, "shape": "t-shape"},
+                    )
+                )
         else:
             for tag, cx, cz in [
                 ("NW", -sw * 0.42, -sd * 0.42),
@@ -312,26 +364,46 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
 
 def seed_initial_data(db: Session) -> None:
     """Seed role accounts, default tolerance settings, and fictional DEMO DATA projects."""
-    default_users = [
-        ("admin@buildguard.local", "Aarav Mehta (Admin)", "admin", "AdminPass123!"),
-        ("engineer@buildguard.local", "Priya Nair (Lead Structural)", "engineer", "EngineerPass123!"),
-        ("viewer@buildguard.local", "Rohan Kapoor (Site Observer)", "viewer", "ViewerPass123!"),
-    ]
+    from app.core.config import settings
+
+    is_prod = settings.APP_ENV.lower() == "production"
     admin_user: User | None = None
-    for email, full_name, role, raw_pw in default_users:
-        existing = db.scalar(select(User).where(User.email == email))
-        if existing is None:
-            existing = User(
-                email=email,
-                full_name=full_name,
-                role=role,
-                hashed_password=hash_password(raw_pw),
-                is_active=True,
-            )
-            db.add(existing)
-            db.flush()
-        if role == "admin":
-            admin_user = existing
+
+    if not is_prod:
+        default_users = [
+            ("admin@buildguard.local", "Aarav Mehta (Admin)", "admin", "AdminPass123!"),
+            ("engineer@buildguard.local", "Priya Nair (Lead Structural)", "engineer", "EngineerPass123!"),
+            ("viewer@buildguard.local", "Rohan Kapoor (Site Observer)", "viewer", "ViewerPass123!"),
+        ]
+        for email, full_name, role, raw_pw in default_users:
+            existing = db.scalar(select(User).where(User.email == email))
+            if existing is None:
+                existing = User(
+                    email=email,
+                    full_name=full_name,
+                    role=role,
+                    hashed_password=hash_password(raw_pw),
+                    is_active=True,
+                )
+                db.add(existing)
+                db.flush()
+            if role == "admin":
+                admin_user = existing
+    elif settings.INITIAL_ADMIN_EMAIL and settings.INITIAL_ADMIN_PASSWORD:
+        admin_email = settings.INITIAL_ADMIN_EMAIL.strip().lower()
+        if len(settings.INITIAL_ADMIN_PASSWORD) >= 12 and "@" in admin_email:
+            existing_admin = db.scalar(select(User).where(User.email == admin_email))
+            if existing_admin is None:
+                existing_admin = User(
+                    email=admin_email,
+                    full_name="Workspace Admin",
+                    role="admin",
+                    hashed_password=hash_password(settings.INITIAL_ADMIN_PASSWORD),
+                    is_active=True,
+                )
+                db.add(existing_admin)
+                db.flush()
+            admin_user = existing_admin
 
     global_setting = db.scalar(select(Setting).where(Setting.project_id.is_(None)))
     if global_setting is None:
@@ -345,6 +417,10 @@ def seed_initial_data(db: Session) -> None:
                 units="mm",
             )
         )
+
+    if not settings.DEMO_SEED_ENABLED:
+        db.commit()
+        return
 
     demo_projects: list[DemoProjectSpec] = [
         {

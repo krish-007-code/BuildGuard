@@ -13,6 +13,7 @@ import { computeBuildingMeasurements } from './buildingMeasurements';
 import {
   CATEGORY_COLORS,
   STATUS_COLORS,
+  disposeElementGeometryCache,
   getElementGeometry,
 } from './geometryBuilders';
 import { snapIntersectionPoint, computePolygonArea } from './snapUtils';
@@ -580,7 +581,8 @@ export function SharedCanvasHost({
               if (batch.mesh.instanceColor) batch.mesh.instanceColor.needsUpdate = true;
             }
           });
-        } else {
+        }
+        if (ctx.elementMeshes.size > 0) {
           ctx.elementMeshes.forEach((mesh, elId) => {
             const cat = String(mesh.userData.category || '');
             const visible =
@@ -739,6 +741,7 @@ export function SharedCanvasHost({
 
     return () => {
       cancelAnimationFrame(rafId);
+      disposeElementGeometryCache();
       renderer.dispose();
       globalCanvasRef = null;
     };
@@ -783,11 +786,20 @@ export function SharedCanvasHost({
 
     const dl: DetailLevel = detailLevel;
 
+    const shapedCategories = new Set(['Slabs', 'Windows', 'Furniture', 'Stairs']);
     const useInstancing = elements.length >= 150;
-    if (useInstancing) {
-      // Group by category -> <= 9 draw calls even at 5,000+ elements
+    const batchableEls = useInstancing
+      ? elements.filter((el) => !shapedCategories.has(el.category))
+      : [];
+    const individualEls = useInstancing
+      ? elements.filter((el) => shapedCategories.has(el.category))
+      : elements;
+
+    if (batchableEls.length > 0) {
+      // Batch uniform rectangular structural members -> few draw calls even at 5,000+ elements
+      // while preserving exact polygonal/curved shapes for Slabs, Curtain Walls, Stairs, and Furniture.
       const byCat = new Map<string, ElementItem[]>();
-      elements.forEach((el) => {
+      batchableEls.forEach((el) => {
         const arr = byCat.get(el.category) ?? [];
         arr.push(el);
         byCat.set(el.category, arr);
@@ -840,14 +852,15 @@ export function SharedCanvasHost({
         });
       });
       unitBox.dispose();
-    } else {
+    }
+    if (individualEls.length > 0) {
       const edgeMat = new THREE.LineBasicMaterial({
         color: 0x0f172a,
         transparent: true,
         opacity: 0.45,
         clippingPlanes: ctx.clipPlanes,
       });
-      elements.forEach((el) => {
+      individualEls.forEach((el) => {
         const props = (el.properties_json ?? {}) as Record<string, unknown>;
         const shapeHint = String(props.shape || project?.footprint_shape || 'rectangle');
         const isCurtainWall = Boolean(props.curtain_wall);
@@ -908,16 +921,16 @@ export function SharedCanvasHost({
       });
     }
 
-    // Batched crisp architectural edges in 1 single LineSegments draw call (only for instanced 150+ scenes)
-    if (useInstancing && dl !== 'Coarse' && elements.length > 0 && elements.length <= 5500) {
-      const n = elements.length;
+    // Batched crisp architectural edges in 1 single LineSegments draw call (only for instanced structural elements)
+    if (batchableEls.length > 0 && dl !== 'Coarse' && batchableEls.length <= 5500) {
+      const n = batchableEls.length;
       const edgeVerts = new Float32Array(n * 24 * 3);
       let ptr = 0;
       const pushSeg = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number) => {
         edgeVerts[ptr++] = x1; edgeVerts[ptr++] = y1; edgeVerts[ptr++] = z1;
         edgeVerts[ptr++] = x2; edgeVerts[ptr++] = y2; edgeVerts[ptr++] = z2;
       };
-      elements.forEach((el) => {
+      batchableEls.forEach((el) => {
         const hx = el.dim_x * 0.5;
         const hy = el.dim_y * 0.5;
         const hz = el.dim_z * 0.5;
@@ -1448,10 +1461,10 @@ export function SharedCanvasHost({
           pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
           pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
           raycaster.setFromCamera(pointerNdc, getCamForPane(activePane));
-          const pickables: THREE.Object3D[] =
-            ctx.instancedBatches.length > 0
-              ? ctx.instancedBatches.map((b) => b.mesh)
-              : Array.from(ctx.elementMeshes.values()).filter((m) => m.visible);
+          const pickables: THREE.Object3D[] = [
+            ...ctx.instancedBatches.map((b) => b.mesh),
+            ...Array.from(ctx.elementMeshes.values()).filter((m) => m.visible),
+          ];
           const hits = raycaster.intersectObjects(pickables, false);
 
           const st = stateRef.current;

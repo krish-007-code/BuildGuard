@@ -8,6 +8,7 @@ import {
 import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { computeBuildingMaterialCost } from '../viewer/materialCostEstimator';
 import { computeSunPosition } from '../viewer/sunMath';
+import { buildPolygonPts, disposeElementGeometryCache, getElementGeometry } from '../viewer/geometryBuilders';
 
 const SAMPLE_DRAFT: BuildDraftConfig = {
   name: 'Meridian Test Tower',
@@ -110,5 +111,47 @@ describe('Parametric BIM, Measurements, Cost Estimator, and Solar Math', () => {
     const morning = computeSunPosition('2026-06-21', 7 * 60, 17.38, 78.48);
     expect(noon.elevationDeg).toBeGreaterThan(morning.elevationDeg);
     expect(noon.direction.length()).toBeGreaterThan(10);
+  });
+
+  it('produces distinct 3D geometries and wing-safe beams across all 8 building shapes', () => {
+    const shapes = [
+      'rectangle',
+      'l-shape',
+      'u-shape',
+      't-shape',
+      'h-shape',
+      'hexagon',
+      'y-wing',
+      'cylinder',
+    ] as const;
+
+    const signatures = new Set<string>();
+    const uPts = buildPolygonPts('u-shape', 8, 6);
+    expect(uPts.length).toBe(8);
+
+    for (const shape of shapes) {
+      const draft: BuildDraftConfig = { ...SAMPLE_DRAFT, shape };
+      const slabGeo = getElementGeometry('Slabs', 16, 0.3, 12, 'Fine', shape, false);
+      const curtainGeo = getElementGeometry('Windows', 16, 3.2, 12, 'Fine', shape, true);
+      const vertCount = slabGeo.getAttribute('position').count;
+      const curtainCount = curtainGeo.getAttribute('position').count;
+      const box = slabGeo.boundingBox;
+      const sig = `${vertCount}:${curtainCount}:${Math.round((box?.max.x ?? 0) * 100)}:${Math.round((box?.max.z ?? 0) * 100)}`;
+      signatures.add(sig);
+
+      const els = generateBuildPreviewElements(draft, 'proj-shape');
+      const beams = els.filter((e) => e.category === 'Beams');
+      expect(beams.length).toBeGreaterThanOrEqual(2);
+      if (shape === 't-shape') {
+        // No beam may overhang outside the +Z stem flanks (|x| > 0.34*hw when z > -0.2*hd)
+        beams.forEach((b) => {
+          if (b.planned_z > -1.2) {
+            expect(Math.abs(b.planned_x) + b.dim_x * 0.5).toBeLessThanOrEqual(8 * 0.4 + 0.5);
+          }
+        });
+      }
+    }
+    expect(signatures.size).toBeGreaterThanOrEqual(7);
+    disposeElementGeometryCache();
   });
 });

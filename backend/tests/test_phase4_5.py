@@ -179,5 +179,37 @@ async def test_phase4_and_5_workflows(client: httpx.AsyncClient) -> None:
         dl_r = await client.get(f"/api/v1/reports/{rep_id}/download", headers=hdrs)
         assert dl_r.status_code == 200
         assert dl_r.content.startswith(b"%PDF")
+
+        # 7. Shape-accurate IFC + synthetic LiDAR footprints (U-Shape open courtyard check)
+        u_r = await client.post(
+            "/api/v1/build-designs",
+            headers=hdrs,
+            json={
+                "project_id": pid,
+                "name": "U-Courtyard Check",
+                "footprint_shape": "u-shape",
+                "foundation_type": "raft",
+                "structural_system": "rcc",
+                "plot_width": 16.0,
+                "plot_depth": 12.0,
+                "floors_json": [
+                    {
+                        "floorNumber": 1,
+                        "label": "Level 1",
+                        "height": 3.5,
+                        "scale": 1.0,
+                        "elements": [{"name": "L1 Col NW", "type": "Columns", "x": -0.8, "z": -0.8}],
+                    }
+                ],
+            },
+        )
+        assert u_r.status_code == 201
+        assert u_r.json()["gross_floor_area_m2"] < 16.0 * 12.0  # shape fill factor < rectangle
+        u_prom = await client.post(f"/api/v1/build-designs/{u_r.json()['id']}/promote", headers=hdrs)
+        assert u_prom.status_code == 200
+        assert u_prom.json()["scan_id"] is not None
+        u_els_r = await client.get(f"/api/v1/projects/{pid}/elements", headers=hdrs)
+        assert u_els_r.status_code == 200
+        assert any(el.get("properties_json", {}).get("shape") == "u-shape" for el in u_els_r.json())
     finally:
         await client.delete(f"/api/v1/projects/{pid}", headers=hdrs)

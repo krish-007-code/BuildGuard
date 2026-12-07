@@ -239,6 +239,70 @@ export function computeInteriorFurnitureSpots(
   ];
 }
 
+export function computeShapeBeamSpecs(
+  shape: BuildingShapeType,
+  hw: number,
+  hd: number
+): Array<{ key: string; label: string; px: number; pz: number; dx: number; dz: number }> {
+  if (shape === 'l-shape') {
+    return [
+      { key: 'n', label: 'North Wing Girder', px: -hw * 0.02, pz: -hd * 0.52, dx: hw * 1.72, dz: 0.34 },
+      { key: 'w', label: 'West Wing Girder', px: -hw * 0.48, pz: hd * 0.04, dx: 0.34, dz: hd * 1.66 },
+    ];
+  }
+  if (shape === 'u-shape') {
+    return [
+      { key: 'n', label: 'North Bridge Girder', px: 0, pz: -hd * 0.6, dx: hw * 1.76, dz: 0.34 },
+      { key: 'w', label: 'West Wing Girder', px: -hw * 0.71, pz: hd * 0.06, dx: 0.34, dz: hd * 1.64 },
+      { key: 'e', label: 'East Wing Girder', px: hw * 0.71, pz: hd * 0.06, dx: 0.34, dz: hd * 1.64 },
+    ];
+  }
+  if (shape === 't-shape') {
+    return [
+      { key: 'n', label: 'Crossbar Girder', px: 0, pz: -hd * 0.6, dx: hw * 1.76, dz: 0.34 },
+      { key: 'stem', label: 'Center Stem Girder', px: 0, pz: hd * 0.35, dx: 0.34, dz: hd * 1.04 },
+    ];
+  }
+  if (shape === 'h-shape') {
+    return [
+      { key: 'bridge', label: 'Central Bridge Girder', px: 0, pz: 0, dx: hw * 1.56, dz: 0.34 },
+      { key: 'w', label: 'West Wing Girder', px: -hw * 0.71, pz: 0, dx: 0.34, dz: hd * 1.74 },
+      { key: 'e', label: 'East Wing Girder', px: hw * 0.71, pz: 0, dx: 0.34, dz: hd * 1.74 },
+    ];
+  }
+  if (shape === 'y-wing') {
+    const r = Math.min(hw, hd);
+    return [
+      { key: 'east-arm', label: 'East Radial Girder', px: r * 0.38, pz: 0, dx: r * 0.72, dz: 0.32 },
+      { key: 'hub-tie', label: 'Central Hub Tie Beam', px: 0, pz: 0, dx: 0.32, dz: r * 0.42 },
+    ];
+  }
+  if (shape === 'hexagon' || shape === 'cylinder') {
+    return [
+      { key: 'n', label: 'North Chord Girder', px: 0, pz: -hd * 0.46, dx: hw * 1.24, dz: 0.32 },
+      { key: 's', label: 'South Chord Girder', px: 0, pz: hd * 0.46, dx: hw * 1.24, dz: 0.32 },
+    ];
+  }
+  return [
+    { key: 'n', label: 'Main Girder', px: 0, pz: -hd * 0.76, dx: hw * 1.65, dz: 0.32 },
+    { key: 's', label: 'Cross Girder', px: 0, pz: hd * 0.76, dx: hw * 1.65, dz: 0.32 },
+  ];
+}
+
+export function computeShapeCoreAnchor(
+  shape: BuildingShapeType,
+  hw: number,
+  hd: number
+): { px: number; pz: number } {
+  if (shape === 'u-shape' || shape === 't-shape') {
+    return { px: 0, pz: -hd * 0.56 };
+  }
+  if (shape === 'l-shape') {
+    return { px: -hw * 0.45, pz: -hd * 0.45 };
+  }
+  return { px: 0, pz: 0 };
+}
+
 export function generateBuildPreviewElements(draft: BuildDraftConfig, projId: string): ElementItem[] {
   const out: ElementItem[] = [];
   const ironColor = IRON_GRADES[draft.ironGrade].colorHex;
@@ -274,6 +338,9 @@ export function generateBuildPreviewElements(draft: BuildDraftConfig, projId: st
       });
     }
 
+    const anchor = computeShapeCoreAnchor(draft.shape, hw, hd);
+    const beamSpecs = computeShapeBeamSpecs(draft.shape, hw, hd);
+
     if (fl.rebar) {
       out.push({
         id: `preview-rebar-${fl.floorNumber}`,
@@ -283,12 +350,12 @@ export function generateBuildPreviewElements(draft: BuildDraftConfig, projId: st
         ifc_type: 'IfcReinforcingBar',
         category: 'Rebar',
         name: `L${fl.floorNumber} ${IRON_GRADES[draft.ironGrade].label}`,
-        planned_x: 0,
+        planned_x: anchor.px,
         planned_y: yCursor + h * 0.5,
-        planned_z: 0,
-        dim_x: sw * 0.2,
+        planned_z: anchor.pz,
+        dim_x: Math.min(2.6, sw * 0.16),
         dim_y: h * 0.94,
-        dim_z: sd * 0.2,
+        dim_z: Math.min(2.6, sd * 0.16),
         properties_json: { shape: draft.shape, color_hex: ironColor },
       });
     }
@@ -313,40 +380,24 @@ export function generateBuildPreviewElements(draft: BuildDraftConfig, projId: st
     }
 
     if (fl.beams) {
-      out.push(
-        {
-          id: `preview-beam-n-${fl.floorNumber}`,
+      beamSpecs.forEach((bm) => {
+        out.push({
+          id: `preview-beam-${bm.key}-${fl.floorNumber}`,
           project_id: projId,
           level_id: `lvl-${fl.floorNumber}`,
           ifc_global_id: null,
           ifc_type: 'IfcBeam',
           category: 'Beams',
-          name: `L${fl.floorNumber} Main Girder`,
-          planned_x: 0,
+          name: `L${fl.floorNumber} ${bm.label}`,
+          planned_x: bm.px,
           planned_y: yCursor + h - 0.18,
-          planned_z: draft.shape === 'y-wing' ? 0 : -hd * 0.78,
-          dim_x: hw * 1.65,
+          planned_z: bm.pz,
+          dim_x: bm.dx,
           dim_y: 0.36,
-          dim_z: 0.32,
+          dim_z: bm.dz,
           properties_json: { shape: draft.shape, color_hex: ironColor },
-        },
-        {
-          id: `preview-beam-s-${fl.floorNumber}`,
-          project_id: projId,
-          level_id: `lvl-${fl.floorNumber}`,
-          ifc_global_id: null,
-          ifc_type: 'IfcBeam',
-          category: 'Beams',
-          name: `L${fl.floorNumber} Cross Girder`,
-          planned_x: 0,
-          planned_y: yCursor + h - 0.18,
-          planned_z: draft.shape === 'y-wing' ? 0 : hd * 0.78,
-          dim_x: hw * 1.65,
-          dim_y: 0.36,
-          dim_z: 0.32,
-          properties_json: { shape: draft.shape, color_hex: ironColor },
-        }
-      );
+        });
+      });
     }
 
     if (fl.stairs) {
@@ -358,12 +409,12 @@ export function generateBuildPreviewElements(draft: BuildDraftConfig, projId: st
         ifc_type: 'IfcStairFlight',
         category: 'Stairs',
         name: `L${fl.floorNumber} Interior Steps`,
-        planned_x: 0,
+        planned_x: anchor.px,
         planned_y: yCursor + h * 0.5,
-        planned_z: draft.shape === 't-shape' ? -hd * 0.45 : 0.4,
-        dim_x: Math.min(3.2, sw * 0.3),
+        planned_z: anchor.pz,
+        dim_x: Math.min(2.6, sw * 0.22),
         dim_y: h * 0.94,
-        dim_z: 1.4,
+        dim_z: Math.min(1.4, sd * 0.18),
         properties_json: { shape: draft.shape },
       });
     }
@@ -443,6 +494,13 @@ export function buildDraftToFloorsPayload(
         }))
       : [];
 
+    const hw = sw * 0.5;
+    const hd = sd * 0.5;
+    const anchor = computeShapeCoreAnchor(draft.shape, hw, hd);
+    const beamSpecs = computeShapeBeamSpecs(draft.shape, hw, hd);
+    const normX = (wx: number) => Number((wx / Math.max(0.5, sw * 0.42)).toFixed(3));
+    const normZ = (wz: number) => Number((wz / Math.max(0.5, sd * 0.42)).toFixed(3));
+
     return {
       id: `fl-${fl.floorNumber}`,
       floorNumber: fl.floorNumber,
@@ -454,16 +512,16 @@ export function buildDraftToFloorsPayload(
       elements: [
         ...cols,
         ...(fl.beams
-          ? [
-              {
-                id: `b-${fl.floorNumber}`,
-                name: `L${fl.floorNumber} Main Girder`,
-                type: 'Beams',
-                x: 0,
-                z: -0.78,
-                color_hex: ironColor,
-              },
-            ]
+          ? beamSpecs.map((bm) => ({
+              id: `b-${bm.key}-${fl.floorNumber}`,
+              name: `L${fl.floorNumber} ${bm.label}`,
+              type: 'Beams',
+              x: normX(bm.px),
+              z: normZ(bm.pz),
+              dx: Number(bm.dx.toFixed(3)),
+              dz: Number(bm.dz.toFixed(3)),
+              color_hex: ironColor,
+            }))
           : []),
         ...(fl.rebar
           ? [
@@ -471,8 +529,10 @@ export function buildDraftToFloorsPayload(
                 id: `r-${fl.floorNumber}`,
                 name: `L${fl.floorNumber} ${IRON_GRADES[draft.ironGrade].label}`,
                 type: 'Rebar',
-                x: 0,
-                z: 0,
+                x: normX(anchor.px),
+                z: normZ(anchor.pz),
+                dx: Number(Math.min(2.6, sw * 0.16).toFixed(3)),
+                dz: Number(Math.min(2.6, sd * 0.16).toFixed(3)),
                 color_hex: ironColor,
               },
             ]
@@ -483,8 +543,10 @@ export function buildDraftToFloorsPayload(
                 id: `st-${fl.floorNumber}`,
                 name: `L${fl.floorNumber} Interior Steps`,
                 type: 'Stairs',
-                x: 0,
-                z: 0.08,
+                x: normX(anchor.px),
+                z: normZ(anchor.pz),
+                dx: Number(Math.min(2.6, sw * 0.22).toFixed(3)),
+                dz: Number(Math.min(1.4, sd * 0.18).toFixed(3)),
               },
             ]
           : []),
