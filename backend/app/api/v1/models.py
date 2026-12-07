@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import uuid
 from pathlib import Path
 from typing import Any
@@ -13,11 +14,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.logging_utils import log_event
 from app.core.ws import ws_hub
 from app.models.entities import BimModel, Element, Level, Project, User
 from app.services.audit import record_audit
 from app.services.ifc_parser import parse_ifc_file
 
+logger = logging.getLogger("buildguard.models")
 router = APIRouter(tags=["BIM Models & Elements"])
 
 
@@ -104,9 +107,19 @@ async def upload_ifc_model(
         parsed = parse_ifc_file(dest)
     except Exception as exc:
         bim_model.parse_status = "failed"
-        bim_model.parse_error = str(exc)
+        bim_model.parse_error = type(exc).__name__
         db.commit()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"IFC parse failed: {exc}") from exc
+        log_event(
+            logger,
+            logging.WARNING,
+            "ifc.parse_failed",
+            project_id=project_id,
+            error_type=type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Failed to parse IFC file. Ensure it is a valid IFC STEP document.",
+        ) from exc
 
     # Clear prior seeded/placeholder levels & elements when a real IFC is imported
     existing_levels = list(db.scalars(select(Level).where(Level.project_id == project_id)))

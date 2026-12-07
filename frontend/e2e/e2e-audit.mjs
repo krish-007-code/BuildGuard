@@ -247,13 +247,28 @@ console.log('MOBILE_HORIZONTAL_OVERFLOW:', mobileOverflow);
 await page.getByRole('button', { name: 'Toggle Light/Dark Theme' }).click();
 await page.waitForTimeout(200);
 const darkActive = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-console.log('DARK_THEME_TOGGLED:', darkActive);
+const darkContrastOk = await page.evaluate(() => {
+  const relLum = (rgbStr) => {
+    const m = rgbStr.match(/\d+/g)?.slice(0, 3).map(Number) || [0, 0, 0];
+    const lin = m.map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  };
+  const bodyCs = getComputedStyle(document.body);
+  const l1 = relLum(bodyCs.color);
+  const l2 = relLum(bodyCs.backgroundColor);
+  const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  return ratio >= 4.5;
+});
+console.log('DARK_THEME_TOGGLED:', darkActive, 'DARK_BODY_CONTRAST_AA:', darkContrastOk);
 await page.getByRole('button', { name: 'Toggle Light/Dark Theme' }).click();
 await page.waitForTimeout(200);
 await page.screenshot({ path: resolve(outDir, 'a9_mobile_stitch_dashboard.png') });
 
-if (desktopOverflow || tabletOverflow || mobileOverflow || !splashVideoFull) {
-  throw new Error('Responsive overflow or fullscreen splash assertion failed');
+if (desktopOverflow || tabletOverflow || mobileOverflow || !splashVideoFull || !darkContrastOk) {
+  throw new Error('Responsive overflow, contrast, or fullscreen splash assertion failed');
 }
 
 console.log('CONSOLE_ERRORS:', consoleErrors.length, consoleErrors);

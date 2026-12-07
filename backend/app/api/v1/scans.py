@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.logging_utils import log_event
 from app.models.entities import Project, Scan, User
 from app.services.audit import record_audit
 from app.services.scan_service import (
@@ -24,6 +26,7 @@ from app.services.scan_service import (
     read_octree_points,
 )
 
+logger = logging.getLogger("buildguard.scans")
 router = APIRouter(prefix="/scans", tags=["Scans"])
 
 ALLOWED_SCAN_EXTS = {".ply", ".pcd", ".las", ".laz"}
@@ -96,7 +99,17 @@ async def upload_scan(
         build_spatial_octree(loaded.points, loaded.colors, octree_dir)
     except Exception as exc:
         dest.unlink(missing_ok=True)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Scan parse failed: {exc}") from exc
+        log_event(
+            logger,
+            logging.WARNING,
+            "scan.parse_failed",
+            project_id=project_id,
+            error_type=type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Failed to parse scan file. Ensure it is a valid PLY, PCD, LAS, or LAZ point cloud.",
+        ) from exc
 
     scan = Scan(
         id=scan_id,

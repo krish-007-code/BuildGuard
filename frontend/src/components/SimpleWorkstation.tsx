@@ -250,6 +250,9 @@ export function SimpleWorkstation({
       qc.invalidateQueries({ queryKey: ['dashboard', activeProject?.id] });
       notify(`Saved review: ${rv.status}`);
     },
+    onError: () => {
+      notify('Unable to save element review. Please try again.');
+    },
   });
 
   const buildSavePromoteMut = useMutation({
@@ -286,6 +289,9 @@ export function SimpleWorkstation({
       setSimpleTab('scan-compare');
       notify(`Saved & exported "${saved.name}" as real IFC BIM with matched LiDAR scan!`);
     },
+    onError: () => {
+      notify('Unable to save or export building design. Please try again.');
+    },
   });
 
   const pdfDownloadMut = useMutation({
@@ -309,6 +315,9 @@ export function SimpleWorkstation({
     },
     onSuccess: (rep) => {
       notify(`Downloaded PDF report: ${rep.title}`);
+    },
+    onError: () => {
+      notify('Unable to generate or download audit PDF right now.');
     },
   });
 
