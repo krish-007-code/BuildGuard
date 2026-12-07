@@ -55,12 +55,38 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label="BuildGuard AI intro splash"
-      className={`fixed inset-0 z-50 bg-[#F7F5EE] overflow-hidden transition-opacity duration-300 ease-out ${
+      className={`fixed inset-0 z-50 bg-[#141513] overflow-hidden transition-opacity duration-300 ease-out ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      <div className="splash-blue-zoom relative h-full w-full flex flex-col items-center justify-center p-6 bg-[#F7F5EE]">
+      <div className="relative h-full w-full overflow-hidden bg-[#141513]">
+        <video
+          ref={videoRef}
+          src="/splash-construction.mp4"
+          autoPlay
+          muted
+          playsInline
+          preload="auto"
+          aria-label="Full screen architectural construction intro animation"
+          onEnded={triggerExit}
+          onError={triggerExit}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/30"
+        />
+
+        <div className="fixed top-4 left-4 z-20 inline-flex items-center gap-3 px-4 py-2 rounded-[12px] bg-[#141513]/85 border border-[#34352F] text-white">
+          <span className="h-9 w-9 rounded-[8px] bg-[#232420] border border-[#34352F] flex items-center justify-center text-[#F7CE1E]">
+            <ShieldCheck className="w-5 h-5" />
+          </span>
+          <span className="type-section-heading text-white">BuildGuard AI</span>
+        </div>
+
         <button
           type="button"
           onClick={triggerExit}
@@ -70,27 +96,8 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
           Skip
         </button>
 
-        <div className="splash-video-card relative z-10 w-[min(92vw,680px)] flex flex-col items-center gap-6">
-          <div className="flex items-center gap-3 text-[#141513]">
-            <span className="h-10 w-10 rounded-[8px] bg-[#141513] border border-[#262723] flex items-center justify-center text-[#F7CE1E]">
-              <ShieldCheck className="w-5 h-5" />
-            </span>
-            <span className="type-page-title text-[#141513]">BuildGuard AI</span>
-          </div>
-
-          <video
-            ref={videoRef}
-            src="/splash-construction.mp4"
-            autoPlay
-            muted
-            playsInline
-            preload="auto"
-            onEnded={triggerExit}
-            onError={triggerExit}
-            className="w-full h-auto block"
-          />
-
-          <p className="type-body font-bold text-[#171715] text-center">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 px-5 py-2 rounded-[12px] bg-[#141513]/85 border border-[#34352F]">
+          <p className="type-body font-bold text-[#F7CE1E] text-center whitespace-nowrap">
             &ldquo;Built once in a lifetime.&rdquo;
           </p>
         </div>

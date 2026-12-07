@@ -47,6 +47,13 @@ await mobileCtx.close();
 // 1. Desktop launch: verify Splash Skip button reveals Start Page, then Start your construction enters app
 await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.getByRole('button', { name: 'Skip intro video' }).waitFor({ state: 'visible', timeout: 10000 });
+const splashVideoFull = await page.evaluate(() => {
+  const v = document.querySelector('video');
+  if (!v) return false;
+  const r = v.getBoundingClientRect();
+  return r.width >= window.innerWidth - 2 && r.height >= window.innerHeight - 2;
+});
+console.log('SPLASH_VIDEO_FULLSCREEN:', splashVideoFull);
 await page.getByRole('button', { name: 'Skip intro video' }).click();
 await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 5000 });
 await page.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 5000 });
@@ -210,14 +217,44 @@ const [repPdfDl] = await Promise.all([
 console.log('REPORTS_PDF_DOWNLOADED:', Boolean(repPdfDl));
 await page.screenshot({ path: resolve(outDir, 'a8_reports_cost_prediction.png') });
 
-// 7b. Mobile responsive check on Stitch Dashboard
+// 7b. Desktop overflow, Tablet (768x1024), Dark Theme, & Mobile (390x844) checks
+const desktopOverflow = await page.evaluate(
+  () => document.documentElement.scrollWidth > window.innerWidth + 1
+);
+console.log('DESKTOP_HORIZONTAL_OVERFLOW:', desktopOverflow);
+
+await page.setViewportSize({ width: 768, height: 1024 });
+await page.waitForTimeout(300);
+await page.getByRole('navigation').getByRole('button', { name: 'Dashboard', exact: true }).click();
+await page.waitForSelector('text=Construction Overview', { timeout: 5000 });
+await page.waitForTimeout(350);
+const tabletOverflow = await page.evaluate(
+  () => document.documentElement.scrollWidth > window.innerWidth + 1
+);
+console.log('TABLET_HORIZONTAL_OVERFLOW:', tabletOverflow);
+await page.screenshot({ path: resolve(outDir, 'a9b_tablet_stitch_dashboard.png') });
+
 await page.setViewportSize({ width: 390, height: 844 });
 await page.getByRole('button', { name: 'Open Navigation Menu' }).click();
 await page.waitForTimeout(250);
 await page.getByRole('navigation').getByRole('button', { name: 'Dashboard', exact: true }).click();
 await page.waitForSelector('text=Construction Overview', { timeout: 5000 });
-await page.waitForTimeout(400);
+await page.waitForTimeout(300);
+const mobileOverflow = await page.evaluate(
+  () => document.documentElement.scrollWidth > window.innerWidth + 1
+);
+console.log('MOBILE_HORIZONTAL_OVERFLOW:', mobileOverflow);
+await page.getByRole('button', { name: 'Toggle Light/Dark Theme' }).click();
+await page.waitForTimeout(200);
+const darkActive = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+console.log('DARK_THEME_TOGGLED:', darkActive);
+await page.getByRole('button', { name: 'Toggle Light/Dark Theme' }).click();
+await page.waitForTimeout(200);
 await page.screenshot({ path: resolve(outDir, 'a9_mobile_stitch_dashboard.png') });
+
+if (desktopOverflow || tabletOverflow || mobileOverflow || !splashVideoFull) {
+  throw new Error('Responsive overflow or fullscreen splash assertion failed');
+}
 
 console.log('CONSOLE_ERRORS:', consoleErrors.length, consoleErrors);
 console.log('PAGE_ERRORS:', pageErrors.length, pageErrors);

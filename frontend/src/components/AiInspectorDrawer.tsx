@@ -59,6 +59,7 @@ export function AiInspectorDrawer({
   const [expandedFloors, setExpandedFloors] = useState<Record<string, boolean>>({});
   const [context, setContext] = useState<InspectionUserContext>(DEFAULT_CONTEXT);
   const abortRef = useRef<AbortController | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const diagMut = useMutation({
     mutationFn: ({
@@ -146,11 +147,18 @@ export function AiInspectorDrawer({
 
   useEffect(() => {
     if (!open) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) {
+        prevFocus.focus();
+      }
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -214,6 +222,7 @@ export function AiInspectorDrawer({
               </p>
             </div>
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label="Close AI Inspector"

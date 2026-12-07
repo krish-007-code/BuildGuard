@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
@@ -15,12 +16,14 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.logging_utils import log_event
 from app.models.entities import Deviation, Element, Project, Setting, User
 from app.schemas.ai import DiagnoseRequest, LlmStructuredResponse
 from app.services.audit import record_audit
 from app.services.decision_engine import evaluate_construction_context
 from app.services.floor_inspector import inspect_project_floors, persist_ai_floor_reviews
 
+logger = logging.getLogger("buildguard.ai")
 router = APIRouter(prefix="/ai", tags=["AI Inspector"])
 
 _CACHE_TTL_SEC = 20.0
@@ -320,9 +323,17 @@ def diagnose_findings(
         except FuturesTimeout:
             fallback_used = True
             badge = "Deterministic Fallback (LLM timeout)"
-        except Exception:
+            log_event(logger, logging.WARNING, "ai.gemini_timeout", project_id=project.id)
+        except Exception as exc:
             fallback_used = True
             badge = "Deterministic Fallback (LLM unavailable)"
+            log_event(
+                logger,
+                logging.WARNING,
+                "ai.gemini_fallback",
+                project_id=project.id,
+                error_type=type(exc).__name__,
+            )
 
     result: dict[str, Any] = {
         "mode": mode,

@@ -209,8 +209,18 @@ describe('BuildGuard AI Inspector & Accessibility', () => {
     });
     expect(results.violations).toEqual([]);
 
-    // 5. Keyboard Escape closes dialog cleanly
+    // 5. Fullscreen splash video & focus restoration on Escape
+    const closeBtn = screen.getByRole('button', { name: /Close AI Inspector/i });
+    expect(document.activeElement).toBe(closeBtn);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders full-screen watermark-free splash video covering entire viewport', () => {
+    const { container } = render(<App />);
+    const video = container.querySelector('video');
+    expect(video).not.toBeNull();
+    expect(video?.className).toContain('object-cover');
+    expect(video?.getAttribute('src')).toBe('/splash-construction.mp4');
   });
 });

@@ -185,6 +185,7 @@ async def test_security_validation_headers_and_llm_mock_fallback(
     assert health_r.status_code == 200
     assert health_r.headers.get("x-content-type-options") == "nosniff"
     assert health_r.headers.get("x-frame-options") == "DENY"
+    assert "x-request-id" in {k.lower() for k in health_r.headers}
     assert "content-security-policy" in {k.lower() for k in health_r.headers}
 
     login_r = await client.post(

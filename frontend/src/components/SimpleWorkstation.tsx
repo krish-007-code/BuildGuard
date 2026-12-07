@@ -141,6 +141,7 @@ export function SimpleWorkstation({
 
   useEffect(() => {
     if (!fullscreenViewOpen && !costModalSource) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setFullscreenViewOpen(false);
@@ -148,7 +149,12 @@ export function SimpleWorkstation({
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) {
+        prevFocus.focus();
+      }
+    };
   }, [fullscreenViewOpen, costModalSource]);
 
   const buildName = buildDraft.name;

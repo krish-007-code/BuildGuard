@@ -41,9 +41,9 @@ CREATE TABLE projects (
 	PRIMARY KEY (id), 
 	FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE SET NULL
 );
-CREATE INDEX ix_projects_is_demo ON projects (is_demo);
-CREATE INDEX ix_projects_name ON projects (name);
 CREATE INDEX ix_projects_type_tag ON projects (type_tag);
+CREATE INDEX ix_projects_name ON projects (name);
+CREATE INDEX ix_projects_is_demo ON projects (is_demo);
 
 CREATE TABLE audit_log (
 	id VARCHAR(36) NOT NULL, 
@@ -58,10 +58,10 @@ CREATE TABLE audit_log (
 	FOREIGN KEY(project_id) REFERENCES projects (id) ON DELETE CASCADE, 
 	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE SET NULL
 );
-CREATE INDEX ix_audit_log_action ON audit_log (action);
+CREATE INDEX ix_audit_project_created ON audit_log (project_id, created_at);
 CREATE INDEX ix_audit_log_user_id ON audit_log (user_id);
 CREATE INDEX ix_audit_log_project_id ON audit_log (project_id);
-CREATE INDEX ix_audit_project_created ON audit_log (project_id, created_at);
+CREATE INDEX ix_audit_log_action ON audit_log (action);
 
 CREATE TABLE bim_models (
 	id VARCHAR(36) NOT NULL, 
@@ -118,8 +118,8 @@ CREATE TABLE scans (
 	FOREIGN KEY(project_id) REFERENCES projects (id) ON DELETE CASCADE, 
 	FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE SET NULL
 );
-CREATE INDEX ix_scans_upload_status ON scans (upload_status);
 CREATE INDEX ix_scans_project_id ON scans (project_id);
+CREATE INDEX ix_scans_upload_status ON scans (upload_status);
 
 CREATE TABLE settings (
 	id VARCHAR(36) NOT NULL, 
@@ -159,10 +159,10 @@ CREATE TABLE alignment_runs (
 	FOREIGN KEY(scan_id) REFERENCES scans (id) ON DELETE CASCADE, 
 	FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE SET NULL
 );
-CREATE INDEX ix_alignment_runs_project_id ON alignment_runs (project_id);
-CREATE INDEX ix_alignment_runs_status ON alignment_runs (status);
 CREATE INDEX ix_alignment_runs_bim_model_id ON alignment_runs (bim_model_id);
 CREATE INDEX ix_alignment_runs_scan_id ON alignment_runs (scan_id);
+CREATE INDEX ix_alignment_runs_project_id ON alignment_runs (project_id);
+CREATE INDEX ix_alignment_runs_status ON alignment_runs (status);
 
 CREATE TABLE build_designs (
 	id VARCHAR(36) NOT NULL, 
@@ -205,8 +205,8 @@ CREATE TABLE levels (
 	FOREIGN KEY(bim_model_id) REFERENCES bim_models (id) ON DELETE CASCADE
 );
 CREATE INDEX ix_levels_ifc_global_id ON levels (ifc_global_id);
-CREATE INDEX ix_levels_bim_model_id ON levels (bim_model_id);
 CREATE INDEX ix_levels_project_id ON levels (project_id);
+CREATE INDEX ix_levels_bim_model_id ON levels (bim_model_id);
 
 CREATE TABLE elements (
 	id VARCHAR(64) NOT NULL, 
@@ -232,12 +232,12 @@ CREATE TABLE elements (
 	FOREIGN KEY(bim_model_id) REFERENCES bim_models (id) ON DELETE CASCADE, 
 	FOREIGN KEY(level_id) REFERENCES levels (id) ON DELETE SET NULL
 );
-CREATE INDEX ix_elements_project_category ON elements (project_id, category);
-CREATE INDEX ix_elements_project_level ON elements (project_id, level_id);
+CREATE INDEX ix_elements_ifc_global_id ON elements (ifc_global_id);
 CREATE INDEX ix_elements_project_id ON elements (project_id);
 CREATE INDEX ix_elements_bim_model_id ON elements (bim_model_id);
-CREATE INDEX ix_elements_ifc_global_id ON elements (ifc_global_id);
+CREATE INDEX ix_elements_project_level ON elements (project_id, level_id);
 CREATE INDEX ix_elements_level_id ON elements (level_id);
+CREATE INDEX ix_elements_project_category ON elements (project_id, category);
 
 CREATE TABLE deviations (
 	id VARCHAR(36) NOT NULL, 
@@ -261,13 +261,13 @@ CREATE TABLE deviations (
 	FOREIGN KEY(scan_id) REFERENCES scans (id) ON DELETE CASCADE, 
 	FOREIGN KEY(alignment_run_id) REFERENCES alignment_runs (id) ON DELETE CASCADE
 );
-CREATE INDEX ix_deviations_scan_id ON deviations (scan_id);
-CREATE INDEX ix_deviations_element_id ON deviations (element_id);
 CREATE INDEX ix_deviations_alignment_run_id ON deviations (alignment_run_id);
-CREATE INDEX ix_deviations_status ON deviations (status);
 CREATE INDEX ix_deviations_project_id ON deviations (project_id);
-CREATE INDEX ix_deviations_run_status ON deviations (alignment_run_id, status);
+CREATE INDEX ix_deviations_element_id ON deviations (element_id);
+CREATE INDEX ix_deviations_scan_id ON deviations (scan_id);
 CREATE INDEX ix_deviations_elem_scan_run ON deviations (element_id, scan_id, alignment_run_id);
+CREATE INDEX ix_deviations_status ON deviations (status);
+CREATE INDEX ix_deviations_run_status ON deviations (alignment_run_id, status);
 
 CREATE TABLE photos (
 	id VARCHAR(36) NOT NULL, 
@@ -285,8 +285,8 @@ CREATE TABLE photos (
 	FOREIGN KEY(element_id) REFERENCES elements (id) ON DELETE SET NULL, 
 	FOREIGN KEY(uploaded_by) REFERENCES users (id) ON DELETE SET NULL
 );
-CREATE INDEX ix_photos_element_id ON photos (element_id);
 CREATE INDEX ix_photos_project_id ON photos (project_id);
+CREATE INDEX ix_photos_element_id ON photos (element_id);
 
 CREATE TABLE defects (
 	id VARCHAR(36) NOT NULL, 
@@ -329,6 +329,7 @@ CREATE TABLE reviews (
 	FOREIGN KEY(deviation_id) REFERENCES deviations (id) ON DELETE SET NULL, 
 	FOREIGN KEY(reviewer_id) REFERENCES users (id) ON DELETE SET NULL
 );
+CREATE INDEX ix_reviews_project_element ON reviews (project_id, element_id);
 CREATE INDEX ix_reviews_project_id ON reviews (project_id);
 CREATE INDEX ix_reviews_element_id ON reviews (element_id);
 CREATE INDEX ix_reviews_deviation_id ON reviews (deviation_id);

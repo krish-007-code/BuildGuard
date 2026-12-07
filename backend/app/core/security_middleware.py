@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
+import uuid
 from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable
 
@@ -11,15 +13,27 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
 
 from app.core.config import settings
+from app.core.logging_utils import log_event, reset_request_id, set_request_id
 
 logger = logging.getLogger("buildguard.security")
+_SAFE_REQ_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Attach defensive HTTP response headers on all API and SPA responses."""
+    """Attach correlation IDs and defensive HTTP response headers on all API and SPA responses."""
 
     async def dispatch(self, request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-        response = await call_next(request)
+        incoming_id = request.headers.get("x-request-id", "").strip()
+        req_id = incoming_id if _SAFE_REQ_ID_RE.match(incoming_id) else uuid.uuid4().hex[:16]
+        token = set_request_id(req_id)
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        finally:
+            reset_request_id(token)
+
+        elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        response.headers.setdefault("X-Request-ID", req_id)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -33,6 +47,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
                 "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
                 "font-src 'self' data:; connect-src 'self' https: ws: wss:; frame-ancestors 'none';",
+            )
+        if response.status_code >= 400 and not request.url.path.startswith("/health"):
+            log_event(
+                logger,
+                logging.WARNING,
+                "http.error_response",
+                method=request.method,
+                path=request.url.path,
+                status_code=response.status_code,
+                duration_ms=elapsed_ms,
+                req_id=req_id,
             )
         return response
 

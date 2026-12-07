@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app.api.v1.router import api_v1_router
 from app.core.config import ROOT_DIR, settings
 from app.core.database import Base, SessionLocal, engine
+from app.core.logging_utils import get_request_id, log_event
 from app.core.security_middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from app.services.seed import seed_initial_data
 
@@ -48,8 +49,18 @@ app.add_middleware(
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Return generic client errors while logging full trace server-side only."""
-    logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
-    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+    log_event(
+        logger,
+        logging.ERROR,
+        "http.unhandled_exception",
+        method=request.method,
+        path=request.url.path,
+        error_type=type(exc).__name__,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error", "request_id": get_request_id()},
+    )
 
 
 app.include_router(api_v1_router)

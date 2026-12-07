@@ -57,7 +57,10 @@ export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: bool
         />
 
         {error && (
-          <div className="w-full flex items-center gap-2 px-4 py-3 border border-rose-700/40 bg-rose-50 text-rose-800 rounded-[8px] type-secondary">
+          <div
+            role="alert"
+            className="w-full flex items-center gap-2 px-4 py-3 border border-rose-700/40 bg-rose-50 text-rose-900 dark:bg-rose-950/75 dark:text-rose-200 rounded-[8px] type-secondary"
+          >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>

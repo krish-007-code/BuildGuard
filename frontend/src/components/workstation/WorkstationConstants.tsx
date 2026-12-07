@@ -22,7 +22,7 @@ export const STATUS_BADGES: Record<string, { label: string; color: string; pill:
   match: {
     label: 'Match (<=5mm)',
     color: '#166534',
-    pill: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-700/30',
+    pill: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/75 dark:text-emerald-200 border-emerald-700/40',
   },
   minor: {
     label: 'Minor (>5..25mm)',
@@ -32,7 +32,7 @@ export const STATUS_BADGES: Record<string, { label: string; color: string; pill:
   critical: {
     label: 'Critical (>25mm)',
     color: '#991B1B',
-    pill: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border-rose-700/30',
+    pill: 'bg-rose-50 text-rose-800 dark:bg-rose-950/75 dark:text-rose-200 border-rose-700/40',
   },
   missing: {
     label: 'Missing',
