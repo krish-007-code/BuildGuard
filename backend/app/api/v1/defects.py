@@ -11,7 +11,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -41,6 +41,8 @@ class PhotoOut(BaseModel):
 
 
 class DefectCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: str
     photo_id: str
     title: str = Field(min_length=1, max_length=200)

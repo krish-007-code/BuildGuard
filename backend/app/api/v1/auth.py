@@ -7,9 +7,15 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_refresh_token,
+    hash_password,
+    verify_password,
+)
 from app.models.entities import User
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from app.schemas.auth import LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserOut
 from app.services.audit import record_audit
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -27,9 +33,10 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
 
     token = create_access_token(subject=user.id, role=user.role)
+    refresh = create_refresh_token(subject=user.id, role=user.role)
     record_audit(db, action="user.login", entity_type="user", entity_id=user.id, user_id=user.id)
     db.commit()
-    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+    return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
 
 
 @router.post("/demo-session", response_model=TokenResponse)
@@ -54,9 +61,36 @@ def demo_workspace_session(db: Session = Depends(get_db)) -> TokenResponse:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo account unavailable")
 
     token = create_access_token(subject=user.id, role=user.role)
+    refresh = create_refresh_token(subject=user.id, role=user.role)
     record_audit(db, action="user.demo_session", entity_type="user", entity_id=user.id, user_id=user.id)
     db.commit()
-    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+    return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """Exchange a valid refresh token for a rotated access/refresh token pair."""
+    import jwt as pyjwt
+
+    try:
+        claims = decode_refresh_token(payload.refresh_token)
+    except pyjwt.PyJWTError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    user_id = claims.get("sub")
+    user = db.get(User, user_id) if isinstance(user_id, str) else None
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
+
+    token = create_access_token(subject=user.id, role=user.role)
+    refresh = create_refresh_token(subject=user.id, role=user.role)
+    record_audit(db, action="user.refresh", entity_type="user", entity_id=user.id, user_id=user.id)
+    db.commit()
+    return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)

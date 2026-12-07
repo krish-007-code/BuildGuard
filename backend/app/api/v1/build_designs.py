@@ -10,7 +10,7 @@ import ifcopenshell.util.shape_builder
 import numpy as np
 import open3d as o3d
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,8 @@ router = APIRouter(prefix="/build-designs", tags=["Build AI"])
 
 
 class BuildDesignCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: str
     name: str = Field(min_length=1, max_length=200)
     footprint_shape: str = "rectangle"

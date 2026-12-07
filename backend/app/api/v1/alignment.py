@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,12 +21,16 @@ router = APIRouter(prefix="/alignment", tags=["Alignment"])
 
 
 class AutoAlignRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: str
     scan_id: str
     bim_model_id: str | None = None
 
 
 class ManualAlignRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: str
     scan_id: str
     bim_model_id: str | None = None

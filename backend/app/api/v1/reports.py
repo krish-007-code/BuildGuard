@@ -5,10 +5,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
-from sqlalchemy import select
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
@@ -34,6 +34,8 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
 class GenerateReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(default="Structural Inspection Audit", min_length=1, max_length=200)
     snapshots_b64: list[str] = Field(default_factory=list)
 
@@ -53,10 +55,16 @@ class ReportOut(BaseModel):
 @router.get("/project/{project_id}", response_model=list[ReportOut])
 def list_project_reports(
     project_id: str,
+    response: Response,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[ReportOut]:
-    rows = list(db.scalars(select(Report).where(Report.project_id == project_id).order_by(Report.created_at.desc())))
+    stmt = select(Report).where(Report.project_id == project_id)
+    total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
+    response.headers["X-Total-Count"] = str(total)
+    rows = list(db.scalars(stmt.order_by(Report.created_at.desc()).offset(skip).limit(limit)))
     return [ReportOut.model_validate(r) for r in rows]
 
 
