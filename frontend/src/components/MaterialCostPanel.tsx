@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Calculator, Download, IndianRupee, DollarSign, Layers, X } from 'lucide-react';
 import type { ElementItem, LevelItem, Project } from '../api/types';
 import {
@@ -18,7 +18,7 @@ interface MaterialCostPanelProps {
   onClose?: () => void;
 }
 
-export function MaterialCostPanel({
+export const MaterialCostPanel = memo(function MaterialCostPanel({
   project,
   levels,
   elements,
@@ -43,7 +43,14 @@ export function MaterialCostPanel({
   const displayName = buildingTitle || analysis.buildingName;
 
   function handleExportCsv() {
-    const header = ['Item', 'Specification', 'Quantity', 'Unit Rate', `Predicted Cost (${analysis.currency})`, 'Share (%)'];
+    const header = [
+      'Item',
+      'Specification',
+      'Quantity',
+      'Unit Rate',
+      `Predicted Cost (${analysis.currency})`,
+      'Share (%)',
+    ];
     const rows = analysis.lineItems.map((it) => [
       `"${it.name.replace(/"/g, '""')}"`,
       `"${it.spec.replace(/"/g, '""')}"`,
@@ -85,8 +92,9 @@ export function MaterialCostPanel({
             </span>
           </div>
           <p className="type-secondary cad-tabular text-[var(--text-muted)] mt-1">
-            {analysis.shape.charAt(0).toUpperCase() + analysis.shape.slice(1)} · {analysis.cementGrade} concrete · {analysis.ironGrade} steel ·{' '}
-            {analysis.foundation} foundation · {analysis.gfaM2.toLocaleString()} m² GFA ({analysis.floorCount} floors)
+            {analysis.shape.charAt(0).toUpperCase() + analysis.shape.slice(1)} ·{' '}
+            {analysis.cementGrade} concrete · {analysis.ironGrade} steel · {analysis.foundation}{' '}
+            foundation · {analysis.gfaM2.toLocaleString()} m² GFA ({analysis.floorCount} floors)
           </p>
         </div>
 
@@ -161,7 +169,9 @@ export function MaterialCostPanel({
         {/* Top 4 Prediction KPIs (equal heights, left aligned) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
           <div className="p-4 bg-[var(--bg-app)] border border-[var(--amber-border)] rounded-[12px] flex flex-col justify-between gap-1 h-full">
-            <div className="type-secondary text-[var(--amber-accent)] font-bold">Predicted total cost</div>
+            <div className="type-secondary text-[var(--amber-accent)] font-bold">
+              Predicted total cost
+            </div>
             <div className="type-card-number cad-tabular text-[var(--amber-accent)]">
               {analysis.totalCostCompact}
             </div>
@@ -171,17 +181,22 @@ export function MaterialCostPanel({
           </div>
 
           <div className="p-4 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] flex flex-col justify-between gap-1 h-full">
-            <div className="type-secondary text-[var(--text-muted)]">Cement mix ({analysis.cementGrade})</div>
+            <div className="type-secondary text-[var(--text-muted)]">
+              Cement mix ({analysis.cementGrade})
+            </div>
             <div className="type-card-number cad-tabular text-[var(--text-main)]">
               {analysis.cementBags.toLocaleString()} bags
             </div>
             <div className="type-secondary cad-tabular text-[var(--text-muted)]">
-              {analysis.concreteM3} m³ · {analysis.sandTonnes}t sand · {analysis.aggregateTonnes}t agg
+              {analysis.concreteM3} m³ · {analysis.sandTonnes}t sand · {analysis.aggregateTonnes}t
+              agg
             </div>
           </div>
 
           <div className="p-4 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] flex flex-col justify-between gap-1 h-full">
-            <div className="type-secondary text-[var(--text-muted)]">Steel and rebar ({analysis.ironGrade})</div>
+            <div className="type-secondary text-[var(--text-muted)]">
+              Steel and rebar ({analysis.ironGrade})
+            </div>
             <div className="type-card-number cad-tabular text-[var(--text-main)]">
               {analysis.steelTonnes.toFixed(1)} tonnes
             </div>
@@ -196,7 +211,8 @@ export function MaterialCostPanel({
               {analysis.glassAreaM2.toLocaleString()} m² glass
             </div>
             <div className="type-secondary cad-tabular text-[var(--text-muted)]">
-              {analysis.paintLitres} L paint · {analysis.stairFlights} stairs · {analysis.furnitureSets} sets
+              {analysis.paintLitres} L paint · {analysis.stairFlights} stairs ·{' '}
+              {analysis.furnitureSets} sets
             </div>
           </div>
         </div>
@@ -209,7 +225,8 @@ export function MaterialCostPanel({
               Material quantity and cost breakdown ({analysis.lineItems.length} categories)
             </span>
             <span className="type-secondary text-[var(--text-muted)]">
-              Derived from {elements.length} BIM elements · {finishTier.charAt(0).toUpperCase() + finishTier.slice(1)} tier
+              Derived from {elements.length} BIM elements ·{' '}
+              {finishTier.charAt(0).toUpperCase() + finishTier.slice(1)} tier
             </span>
           </div>
 
@@ -243,7 +260,9 @@ export function MaterialCostPanel({
                       )}
                     </td>
                     {!compact && (
-                      <td className="py-3 px-3 type-secondary text-[var(--text-muted)]">{item.spec}</td>
+                      <td className="py-3 px-3 type-secondary text-[var(--text-muted)]">
+                        {item.spec}
+                      </td>
                     )}
                     <td className="py-3 px-3 text-right cad-tabular whitespace-nowrap text-[var(--text-main)]">
                       {item.quantityDisplay}
@@ -276,7 +295,9 @@ export function MaterialCostPanel({
               <tfoot>
                 <tr className="border-t border-[var(--border-strong)] bg-[var(--bg-chrome)] font-bold">
                   <td colSpan={compact ? 3 : 4} className="py-3 px-3 type-body">
-                    Total predicted construction cost ({finishTier.charAt(0).toUpperCase() + finishTier.slice(1)} tier · {analysis.currency})
+                    Total predicted construction cost (
+                    {finishTier.charAt(0).toUpperCase() + finishTier.slice(1)} tier ·{' '}
+                    {analysis.currency})
                   </td>
                   <td className="py-3 px-3 text-right cad-tabular type-body font-bold text-[var(--amber-accent)]">
                     {analysis.totalCostFormatted}
@@ -291,9 +312,11 @@ export function MaterialCostPanel({
         </div>
 
         <p className="type-secondary text-[var(--text-muted)]">
-          Indicative parametric cost prediction derived from BIM geometry, concrete/steel grades, foundation type, glazing area, stairs, finishes, and furniture count. Verify final tender amounts with local vendor quotes.
+          Indicative parametric cost prediction derived from BIM geometry, concrete/steel grades,
+          foundation type, glazing area, stairs, finishes, and furniture count. Verify final tender
+          amounts with local vendor quotes.
         </p>
       </div>
     </div>
   );
-}
+});

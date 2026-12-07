@@ -44,9 +44,7 @@ import { WorkstationScanCompareTab } from './workstation/WorkstationScanCompareT
 const DefectVisionView = lazy(() =>
   import('./DefectVisionView').then((m) => ({ default: m.DefectVisionView }))
 );
-const ReportsView = lazy(() =>
-  import('./ReportsView').then((m) => ({ default: m.ReportsView }))
-);
+const ReportsView = lazy(() => import('./ReportsView').then((m) => ({ default: m.ReportsView })));
 const MaterialCostPanel = lazy(() =>
   import('./MaterialCostPanel').then((m) => ({ default: m.MaterialCostPanel }))
 );
@@ -136,8 +134,12 @@ export function SimpleWorkstation({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [surroundingsOpen, setSurroundingsOpen] = useState(false);
-  const [activeCameraPreset, setActiveCameraPreset] = useState<'Iso' | 'Top' | 'Left' | 'Front'>('Iso');
-  const [dashStyleMode, setDashStyleMode] = useState<'Realistic' | 'Deviation Heatmap'>('Realistic');
+  const [activeCameraPreset, setActiveCameraPreset] = useState<'Iso' | 'Top' | 'Left' | 'Front'>(
+    'Iso'
+  );
+  const [dashStyleMode, setDashStyleMode] = useState<'Realistic' | 'Deviation Heatmap'>(
+    'Realistic'
+  );
 
   useEffect(() => {
     if (!fullscreenViewOpen && !costModalSource) return;
@@ -221,13 +223,20 @@ export function SimpleWorkstation({
         foundation: buildFoundation,
         shape: buildShape,
       }),
-    [buildPreviewElements, activeProject, levels, cementGrade, ironGrade, buildFoundation, buildShape]
+    [
+      buildPreviewElements,
+      activeProject,
+      levels,
+      cementGrade,
+      ironGrade,
+      buildFoundation,
+      buildShape,
+    ]
   );
 
   const selectedElement =
     elements.find((e) => e.id === selectedElementIds[0]) ?? elements[0] ?? null;
-  const selectedDeviation =
-    deviations.find((d) => d.element_id === selectedElement?.id) ?? null;
+  const selectedDeviation = deviations.find((d) => d.element_id === selectedElement?.id) ?? null;
 
   const elementReviewsQuery = useQuery({
     queryKey: ['element-reviews', activeProject?.id, selectedElement?.id],
@@ -246,7 +255,9 @@ export function SimpleWorkstation({
       }),
     onSuccess: (rv) => {
       setReviewComment('');
-      qc.invalidateQueries({ queryKey: ['element-reviews', activeProject?.id, selectedElement?.id] });
+      qc.invalidateQueries({
+        queryKey: ['element-reviews', activeProject?.id, selectedElement?.id],
+      });
       qc.invalidateQueries({ queryKey: ['dashboard', activeProject?.id] });
       notify(`Saved review: ${rv.status}`);
     },
@@ -382,7 +393,8 @@ export function SimpleWorkstation({
   const totalHeightM = (buildFloors.length * buildFloorHeight).toFixed(1);
   const gfaM2 = Math.round(buildWidth * buildDepth * buildFloors.length);
   const roughConcreteM3 = Math.round(
-    (gfaM2 * 0.28 + buildFloors.length * buildPillarsPerFloor * 0.9) * CEMENT_GRADES[cementGrade].factor
+    (gfaM2 * 0.28 + buildFloors.length * buildPillarsPerFloor * 0.9) *
+      CEMENT_GRADES[cementGrade].factor
   );
   const roughSteelT = Math.round(roughConcreteM3 * 0.115 * IRON_GRADES[ironGrade].factor);
   const currentReview = elementReviewsQuery.data?.[0] ?? null;
@@ -404,11 +416,12 @@ export function SimpleWorkstation({
   const avgScanCoverage =
     deviations.length > 0
       ? Math.round(
-          (deviations.reduce((acc, d) => acc + (d.coverage_ratio ?? 0), 0) / deviations.length) * 100
+          (deviations.reduce((acc, d) => acc + (d.coverage_ratio ?? 0), 0) / deviations.length) *
+            100
         )
       : latestRun?.fitness !== null && latestRun?.fitness !== undefined
-      ? Math.round(latestRun.fitness * 100)
-      : Math.round(activeProject?.health_score ?? 86);
+        ? Math.round(latestRun.fitness * 100)
+        : Math.round(activeProject?.health_score ?? 86);
   const coveragePct = Math.max(0, Math.min(100, avgScanCoverage));
 
   const budgetUtilPct = useMemo(() => {
@@ -418,7 +431,9 @@ export function SimpleWorkstation({
     return Math.max(18, Math.min(96, Math.round(verifiedRatio * 0.88 + 6)));
   }, [elements.length, deviations.length, completionPct, activeProject?.progress_4d]);
 
-  const spentNumeric = Math.round((activeCostAnalysis.totalCostNumeric || 0) * (budgetUtilPct / 100));
+  const spentNumeric = Math.round(
+    (activeCostAnalysis.totalCostNumeric || 0) * (budgetUtilPct / 100)
+  );
   const spentCompact =
     spentNumeric >= 1e7
       ? `₹${(spentNumeric / 1e7).toFixed(2)} Cr`
@@ -432,12 +447,12 @@ export function SimpleWorkstation({
     totalScanPoints >= 1_000_000
       ? `${(totalScanPoints / 1_000_000).toFixed(1)}M pts`
       : totalScanPoints >= 1000
-      ? `${(totalScanPoints / 1000).toFixed(1)}k pts`
-      : `${Math.max(elements.length * 420, 1240).toLocaleString()} pts`;
+        ? `${(totalScanPoints / 1000).toFixed(1)}k pts`
+        : `${Math.max(elements.length * 420, 1240).toLocaleString()} pts`;
   const rmseMm =
     latestRun?.inlier_rmse_m !== null && latestRun?.inlier_rmse_m !== undefined
       ? latestRun.inlier_rmse_m * 1000
-      : activeProject?.rms_error_mm ?? 2.1;
+      : (activeProject?.rms_error_mm ?? 2.1);
 
   const sidebarContent = (isDrawer: boolean) => (
     <div className="flex flex-col h-full justify-between stitch-sidebar select-none">

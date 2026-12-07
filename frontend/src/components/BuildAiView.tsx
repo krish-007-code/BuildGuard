@@ -30,18 +30,31 @@ interface BuildAiViewProps {
 
 export function BuildAiView({ project }: BuildAiViewProps) {
   const qc = useQueryClient();
-  const { user, openViewport, notify, buildDraft, buildDraftDirty, setBuildDraft, setBuildDraftDirty } =
-    useWorkstationStore();
+  const {
+    user,
+    openViewport,
+    notify,
+    buildDraft,
+    buildDraftDirty,
+    setBuildDraft,
+    setBuildDraftDirty,
+  } = useWorkstationStore();
   const canEdit = user?.role === 'admin' || user?.role === 'engineer';
 
   const designName = buildDraftDirty ? buildDraft.name : `${project.name} Parametric Scheme`;
-  const shape = buildDraftDirty ? buildDraft.shape : ((project.footprint_shape || 'rectangle') as BuildingShapeType);
-  const foundation = buildDraftDirty ? buildDraft.foundation : ((project.foundation_type || 'raft') as 'raft' | 'piles' | 'footings');
+  const shape = buildDraftDirty
+    ? buildDraft.shape
+    : ((project.footprint_shape || 'rectangle') as BuildingShapeType);
+  const foundation = buildDraftDirty
+    ? buildDraft.foundation
+    : ((project.foundation_type || 'raft') as 'raft' | 'piles' | 'footings');
   const [system, setSystem] = useState(project.structural_system || 'rcc');
   const [showCostPanel, setShowCostPanel] = useState(false);
-  const plotWidth = buildDraftDirty ? buildDraft.width : (project.plot_width || 12);
-  const plotDepth = buildDraftDirty ? buildDraft.depth : (project.plot_depth || 10.5);
-  const [extraMembersByFloor, setExtraMembersByFloor] = useState<Record<number, BuildFloorSpec['elements']>>({});
+  const plotWidth = buildDraftDirty ? buildDraft.width : project.plot_width || 12;
+  const plotDepth = buildDraftDirty ? buildDraft.depth : project.plot_depth || 10.5;
+  const [extraMembersByFloor, setExtraMembersByFloor] = useState<
+    Record<number, BuildFloorSpec['elements']>
+  >({});
 
   const floors: BuildFloorSpec[] = buildDraft.floors.map((fl, idx) => ({
     id: `f-${fl.floorNumber}`,
@@ -51,7 +64,9 @@ export function BuildAiView({ project }: BuildAiViewProps) {
     scale: shape === 'y-wing' ? Number(Math.max(0.55, 1.0 - idx * 0.055).toFixed(2)) : 1.0,
     stage: fl.slab ? 'cured' : 'shuttering',
     elements: [
-      ...(buildDraftToFloorsPayload({ ...buildDraft, shape, width: plotWidth, depth: plotDepth })[idx]?.elements ?? []),
+      ...(buildDraftToFloorsPayload({ ...buildDraft, shape, width: plotWidth, depth: plotDepth })[
+        idx
+      ]?.elements ?? []),
       ...(extraMembersByFloor[fl.floorNumber] ?? []),
     ],
   }));
@@ -96,7 +111,9 @@ export function BuildAiView({ project }: BuildAiViewProps) {
       qc.invalidateQueries({ queryKey: ['deviations', project.id] });
       qc.invalidateQueries({ queryKey: ['dashboard', project.id] });
       openViewport('3d-view');
-      notify(`Exported Build AI to IFC (${res.level_count} levels, ${res.element_count} elements).`);
+      notify(
+        `Exported Build AI to IFC (${res.level_count} levels, ${res.element_count} elements).`
+      );
     },
   });
 
@@ -195,7 +212,8 @@ export function BuildAiView({ project }: BuildAiViewProps) {
             Build AI — Floor-by-floor designer
           </h2>
           <p className="type-secondary text-[var(--text-muted)] mt-1">
-            Design foundation, footprint, and floor bays, save to database, and export as real IFC BIM.
+            Design foundation, footprint, and floor bays, save to database, and export as real IFC
+            BIM.
           </p>
         </div>
 
@@ -293,10 +311,14 @@ export function BuildAiView({ project }: BuildAiViewProps) {
               </select>
             </div>
             <div>
-              <label className="block type-secondary text-[var(--text-muted)] mb-1">Foundation</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                Foundation
+              </label>
               <select
                 value={foundation}
-                onChange={(e) => setBuildDraft({ foundation: e.target.value as 'raft' | 'piles' | 'footings' })}
+                onChange={(e) =>
+                  setBuildDraft({ foundation: e.target.value as 'raft' | 'piles' | 'footings' })
+                }
                 className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               >
                 <option value="raft">Raft / Mat</option>
@@ -320,7 +342,10 @@ export function BuildAiView({ project }: BuildAiViewProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block type-secondary text-[var(--text-muted)] mb-1">Width: <span className="cad-tabular font-bold text-[var(--text-main)]">{plotWidth} m</span></label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                Width:{' '}
+                <span className="cad-tabular font-bold text-[var(--text-main)]">{plotWidth} m</span>
+              </label>
               <input
                 type="range"
                 min={6}
@@ -332,7 +357,10 @@ export function BuildAiView({ project }: BuildAiViewProps) {
               />
             </div>
             <div>
-              <label className="block type-secondary text-[var(--text-muted)] mb-1">Depth: <span className="cad-tabular font-bold text-[var(--text-main)]">{plotDepth} m</span></label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                Depth:{' '}
+                <span className="cad-tabular font-bold text-[var(--text-main)]">{plotDepth} m</span>
+              </label>
               <input
                 type="range"
                 min={6}
@@ -454,7 +482,8 @@ export function BuildAiView({ project }: BuildAiViewProps) {
             </div>
             {(designsQuery.data ?? []).length === 0 ? (
               <div className="type-secondary text-[var(--text-muted)]">
-                Click Save design above to store in the database, then promote to IFC to inspect in 3D.
+                Click Save design above to store in the database, then promote to IFC to inspect in
+                3D.
               </div>
             ) : (
               <div className="space-y-2">
@@ -466,7 +495,8 @@ export function BuildAiView({ project }: BuildAiViewProps) {
                     <div>
                       <div className="type-body font-bold">{d.name}</div>
                       <div className="type-secondary cad-tabular text-[var(--text-muted)]">
-                        {d.floors_json.length}F · {d.rough_concrete_m3} m³ / {d.rough_steel_tons} t ({d.estimate_label})
+                        {d.floors_json.length}F · {d.rough_concrete_m3} m³ / {d.rough_steel_tons} t
+                        ({d.estimate_label})
                       </div>
                     </div>
                     {canEdit && (

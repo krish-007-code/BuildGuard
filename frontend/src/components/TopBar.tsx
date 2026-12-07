@@ -29,11 +29,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '../api/types';
 import { setStoredToken } from '../api/client';
-import {
-  useWorkstationStore,
-  type RibbonTab,
-  type SnapMode,
-} from '../stores/useWorkstationStore';
+import { useWorkstationStore, type RibbonTab, type SnapMode } from '../stores/useWorkstationStore';
 
 const RIBBON_TABS: RibbonTab[] = [
   'Home',

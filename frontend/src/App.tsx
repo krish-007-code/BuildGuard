@@ -1,5 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api, getStoredToken, setStoredToken } from './api/client';
 import type { ProjectCreateInput, ToleranceSettings } from './api/types';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -12,12 +18,8 @@ import { generateBuildPreviewElements } from './viewer/buildDraftUtils';
 const AiInspectorDrawer = lazy(() =>
   import('./components/AiInspectorDrawer').then((m) => ({ default: m.AiInspectorDrawer }))
 );
-const Modals = lazy(() =>
-  import('./components/Modals').then((m) => ({ default: m.Modals }))
-);
-const TopBar = lazy(() =>
-  import('./components/TopBar').then((m) => ({ default: m.TopBar }))
-);
+const Modals = lazy(() => import('./components/Modals').then((m) => ({ default: m.Modals })));
+const TopBar = lazy(() => import('./components/TopBar').then((m) => ({ default: m.TopBar })));
 const ProjectBrowser = lazy(() =>
   import('./components/ProjectBrowser').then((m) => ({ default: m.ProjectBrowser }))
 );
@@ -117,8 +119,7 @@ function WorkstationShell() {
   });
 
   const projects = projectsQuery.data ?? [];
-  const activeProject =
-    projects.find((p) => p.id === activeProjectId) ?? projects[0] ?? null;
+  const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0] ?? null;
 
   useEffect(() => {
     if (activeProject && activeProject.id !== activeProjectId) {
@@ -218,10 +219,7 @@ function WorkstationShell() {
                   }
                 };
                 worker.addEventListener('message', onMsg);
-                worker.postMessage(
-                  { type: 'decode-binary-chunk', buffer, pointCount },
-                  [buffer]
-                );
+                worker.postMessage({ type: 'decode-binary-chunk', buffer, pointCount }, [buffer]);
               });
               if (!cancelled) appendPointCloudChunk(decoded);
             }
@@ -247,14 +245,17 @@ function WorkstationShell() {
   // Hydrate deviations map into 3D Heatmap renderer
   useEffect(() => {
     const devs = deviationsQuery.data ?? [];
-    const map: Record<string, {
-      element_id: string;
-      status: 'match' | 'minor' | 'critical' | 'missing' | 'uncertain';
-      abs_offset_mm: number | null;
-      signed_offset_mm: number | null;
-      scan_noise_mm: number | null;
-      coverage_ratio: number;
-    }> = {};
+    const map: Record<
+      string,
+      {
+        element_id: string;
+        status: 'match' | 'minor' | 'critical' | 'missing' | 'uncertain';
+        abs_offset_mm: number | null;
+        signed_offset_mm: number | null;
+        scan_noise_mm: number | null;
+        coverage_ratio: number;
+      }
+    > = {};
     for (const d of devs) {
       map[d.element_id] = d;
     }
@@ -322,7 +323,9 @@ function WorkstationShell() {
       qc.invalidateQueries({ queryKey: ['project-scans', activeProject?.id] });
       openViewport('3d-view');
       setVisualStyle('Overlay');
-      notify(`Indexed scan "${sc.name}" (${sc.point_count.toLocaleString()} pts, σ=${sc.noise_sigma_mm ?? '?'} mm).`);
+      notify(
+        `Indexed scan "${sc.name}" (${sc.point_count.toLocaleString()} pts, σ=${sc.noise_sigma_mm ?? '?'} mm).`
+      );
     },
   });
 
@@ -461,10 +464,8 @@ function WorkstationShell() {
   const elements = stressElements ?? draftElements ?? dbElements;
   const totalRenderedPoints = pointCloudChunks.reduce((acc, c) => acc + c.pointCount, 0);
   const deviations = deviationsQuery.data ?? [];
-  const selectedElement =
-    elements.find((e) => e.id === selectedElementIds[0]) ?? null;
-  const selectedDeviation =
-    deviations.find((d) => d.element_id === selectedElement?.id) ?? null;
+  const selectedElement = elements.find((e) => e.id === selectedElementIds[0]) ?? null;
+  const selectedDeviation = deviations.find((d) => d.element_id === selectedElement?.id) ?? null;
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)] text-[var(--text-main)]">

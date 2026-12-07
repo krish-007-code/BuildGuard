@@ -14,14 +14,7 @@ export interface BuildLayerState {
 }
 
 export type BuildingShapeType =
-  | 'rectangle'
-  | 'l-shape'
-  | 'u-shape'
-  | 't-shape'
-  | 'h-shape'
-  | 'hexagon'
-  | 'y-wing'
-  | 'cylinder';
+  'rectangle' | 'l-shape' | 'u-shape' | 't-shape' | 'h-shape' | 'hexagon' | 'y-wing' | 'cylinder';
 
 export interface BuildDraftConfig {
   name: string;
@@ -80,9 +73,42 @@ export const DEFAULT_BUILD_DRAFT: BuildDraftConfig = {
   paintPillarHex: '#64748b',
   furnitureStyle: 'office',
   floors: [
-    { floorNumber: 1, label: 'Floor 1 (Ground)', height: 3.5, pillars: true, rebar: true, slab: true, beams: true, stairs: true, facade: true, furniture: true },
-    { floorNumber: 2, label: 'Floor 2', height: 3.5, pillars: true, rebar: true, slab: true, beams: true, stairs: true, facade: true, furniture: true },
-    { floorNumber: 3, label: 'Floor 3', height: 3.5, pillars: true, rebar: true, slab: true, beams: true, stairs: false, facade: true, furniture: false },
+    {
+      floorNumber: 1,
+      label: 'Floor 1 (Ground)',
+      height: 3.5,
+      pillars: true,
+      rebar: true,
+      slab: true,
+      beams: true,
+      stairs: true,
+      facade: true,
+      furniture: true,
+    },
+    {
+      floorNumber: 2,
+      label: 'Floor 2',
+      height: 3.5,
+      pillars: true,
+      rebar: true,
+      slab: true,
+      beams: true,
+      stairs: true,
+      facade: true,
+      furniture: true,
+    },
+    {
+      floorNumber: 3,
+      label: 'Floor 3',
+      height: 3.5,
+      pillars: true,
+      rebar: true,
+      slab: true,
+      beams: true,
+      stairs: false,
+      facade: true,
+      furniture: false,
+    },
   ],
 };
 
@@ -246,15 +272,43 @@ export function computeShapeBeamSpecs(
 ): Array<{ key: string; label: string; px: number; pz: number; dx: number; dz: number }> {
   if (shape === 'l-shape') {
     return [
-      { key: 'n', label: 'North Wing Girder', px: -hw * 0.02, pz: -hd * 0.52, dx: hw * 1.72, dz: 0.34 },
-      { key: 'w', label: 'West Wing Girder', px: -hw * 0.48, pz: hd * 0.04, dx: 0.34, dz: hd * 1.66 },
+      {
+        key: 'n',
+        label: 'North Wing Girder',
+        px: -hw * 0.02,
+        pz: -hd * 0.52,
+        dx: hw * 1.72,
+        dz: 0.34,
+      },
+      {
+        key: 'w',
+        label: 'West Wing Girder',
+        px: -hw * 0.48,
+        pz: hd * 0.04,
+        dx: 0.34,
+        dz: hd * 1.66,
+      },
     ];
   }
   if (shape === 'u-shape') {
     return [
       { key: 'n', label: 'North Bridge Girder', px: 0, pz: -hd * 0.6, dx: hw * 1.76, dz: 0.34 },
-      { key: 'w', label: 'West Wing Girder', px: -hw * 0.71, pz: hd * 0.06, dx: 0.34, dz: hd * 1.64 },
-      { key: 'e', label: 'East Wing Girder', px: hw * 0.71, pz: hd * 0.06, dx: 0.34, dz: hd * 1.64 },
+      {
+        key: 'w',
+        label: 'West Wing Girder',
+        px: -hw * 0.71,
+        pz: hd * 0.06,
+        dx: 0.34,
+        dz: hd * 1.64,
+      },
+      {
+        key: 'e',
+        label: 'East Wing Girder',
+        px: hw * 0.71,
+        pz: hd * 0.06,
+        dx: 0.34,
+        dz: hd * 1.64,
+      },
     ];
   }
   if (shape === 't-shape') {
@@ -303,7 +357,10 @@ export function computeShapeCoreAnchor(
   return { px: 0, pz: 0 };
 }
 
-export function generateBuildPreviewElements(draft: BuildDraftConfig, projId: string): ElementItem[] {
+export function generateBuildPreviewElements(
+  draft: BuildDraftConfig,
+  projId: string
+): ElementItem[] {
   const out: ElementItem[] = [];
   const ironColor = IRON_GRADES[draft.ironGrade].colorHex;
   let yCursor = 0;

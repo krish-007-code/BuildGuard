@@ -65,9 +65,7 @@ function makeDiagnoseResponse(persona: string, strictness: string): AiDiagnoseOu
           ? 'Interior QA prioritizes Furniture during fitout checks.'
           : 'Structural Engineer prioritizes Columns during framing.',
         next_action: 'Inspect misalignment and capture verification scan.',
-        factors: [
-          { factor: `Persona weight (${persona})`, weight: 1.6, impact: 'Primary focus' },
-        ],
+        factors: [{ factor: `Persona weight (${persona})`, weight: 1.6, impact: 'Primary focus' }],
       },
     ],
     explanation: 'Deterministic inspection finished across L1 and L2.',

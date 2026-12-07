@@ -245,7 +245,9 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
           icon={<ScanLine className="w-4 h-4 text-[var(--accent)]" />}
         >
           {(tree?.scans ?? []).length === 0 ? (
-            <div className="px-2 py-1 type-secondary text-[var(--text-muted)]">No scans uploaded</div>
+            <div className="px-2 py-1 type-secondary text-[var(--text-muted)]">
+              No scans uploaded
+            </div>
           ) : (
             tree?.scans.map((sc) => (
               <div key={sc.id} className="px-2 py-1 type-secondary truncate">
@@ -263,7 +265,9 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
           icon={<FileText className="w-4 h-4 text-[var(--amber-accent)]" />}
         >
           {(tree?.reports ?? []).length === 0 ? (
-            <div className="px-2 py-1 type-secondary text-[var(--text-muted)]">No PDF reports yet</div>
+            <div className="px-2 py-1 type-secondary text-[var(--text-muted)]">
+              No PDF reports yet
+            </div>
           ) : (
             tree?.reports.map((rp) => (
               <button

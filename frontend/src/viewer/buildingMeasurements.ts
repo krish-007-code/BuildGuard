@@ -54,9 +54,12 @@ export function computeBuildingMeasurements(
     };
   }
 
-  let minX = Infinity, maxX = -Infinity;
-  let minY = Infinity, maxY = -Infinity;
-  let minZ = Infinity, maxZ = -Infinity;
+  let minX = Infinity,
+    maxX = -Infinity;
+  let minY = Infinity,
+    maxY = -Infinity;
+  let minZ = Infinity,
+    maxZ = -Infinity;
 
   elements.forEach((el) => {
     minX = Math.min(minX, el.planned_x - el.dim_x * 0.5);
@@ -83,7 +86,9 @@ export function computeBuildingMeasurements(
     const cx = firstFloorCols.reduce((s, c) => s + c.planned_x, 0) / firstFloorCols.length;
     const cz = firstFloorCols.reduce((s, c) => s + c.planned_z, 0) / firstFloorCols.length;
     firstFloorCols = [...firstFloorCols].sort(
-      (a, b) => Math.atan2(a.planned_z - cz, a.planned_x - cx) - Math.atan2(b.planned_z - cz, b.planned_x - cx)
+      (a, b) =>
+        Math.atan2(a.planned_z - cz, a.planned_x - cx) -
+        Math.atan2(b.planned_z - cz, b.planned_x - cx)
     );
   }
 

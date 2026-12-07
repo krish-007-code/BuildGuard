@@ -136,7 +136,11 @@ export function PropertiesPalette({
 
             <PropGroup title="Identity & geometry">
               <PropRow label="Element ID" value={selectedElement.id.slice(0, 14)} mono />
-              <PropRow label="IFC GlobalId" value={selectedElement.ifc_global_id ?? 'Generated'} mono />
+              <PropRow
+                label="IFC GlobalId"
+                value={selectedElement.ifc_global_id ?? 'Generated'}
+                mono
+              />
               <PropRow
                 label="Planned pos (m)"
                 value={`${selectedElement.planned_x.toFixed(2)}, ${selectedElement.planned_y.toFixed(2)}, ${selectedElement.planned_z.toFixed(2)}`}
@@ -165,7 +169,8 @@ export function PropertiesPalette({
               <PropRow
                 label="Variance"
                 value={
-                  selectedDeviation?.abs_offset_mm !== null && selectedDeviation?.abs_offset_mm !== undefined
+                  selectedDeviation?.abs_offset_mm !== null &&
+                  selectedDeviation?.abs_offset_mm !== undefined
                     ? `${selectedDeviation.signed_offset_mm !== null && selectedDeviation.signed_offset_mm >= 0 ? '+' : ''}${selectedDeviation.signed_offset_mm?.toFixed(1) ?? selectedDeviation.abs_offset_mm.toFixed(1)} mm (|${selectedDeviation.abs_offset_mm.toFixed(1)}|)`
                     : 'N/A'
                 }
@@ -174,7 +179,8 @@ export function PropertiesPalette({
               <PropRow
                 label="Scan noise (σ)"
                 value={
-                  selectedDeviation?.scan_noise_mm !== null && selectedDeviation?.scan_noise_mm !== undefined
+                  selectedDeviation?.scan_noise_mm !== null &&
+                  selectedDeviation?.scan_noise_mm !== undefined
                     ? `${selectedDeviation.scan_noise_mm.toFixed(2)} mm`
                     : '—'
                 }
@@ -193,7 +199,8 @@ export function PropertiesPalette({
                 label="Status"
                 value={
                   selectedDeviation
-                    ? selectedDeviation.status.charAt(0).toUpperCase() + selectedDeviation.status.slice(1)
+                    ? selectedDeviation.status.charAt(0).toUpperCase() +
+                      selectedDeviation.status.slice(1)
                     : 'Uncompared'
                 }
               />
@@ -259,10 +266,8 @@ export function PropertiesPalette({
                   >
                     {(reviewsQuery.data ?? []).map((rv) => (
                       <div key={rv.id} className="type-secondary text-[var(--text-muted)]">
-                        <span className="font-bold text-[var(--text-main)]">
-                          {rv.status}
-                        </span>{' '}
-                        by {rv.reviewer_name}
+                        <span className="font-bold text-[var(--text-main)]">{rv.status}</span> by{' '}
+                        {rv.reviewer_name}
                         {rv.comment ? ` — ${rv.comment}` : ''}
                       </div>
                     ))}
@@ -287,7 +292,9 @@ export function PropertiesPalette({
             <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="type-body font-bold truncate">{project.name}</div>
-                <div className="type-secondary text-[var(--text-muted)] truncate">{project.location || 'No location'}</div>
+                <div className="type-secondary text-[var(--text-muted)] truncate">
+                  {project.location || 'No location'}
+                </div>
               </div>
               {project.is_demo && (
                 <span className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px] shrink-0">
@@ -303,7 +310,11 @@ export function PropertiesPalette({
               <PropRow label="Footprint" value={project.footprint_shape} />
               <PropRow label="Foundation" value={project.foundation_type} />
               <PropRow label="Frame system" value={project.structural_system} />
-              <PropRow label="Plot (W × D)" value={`${project.plot_width}m × ${project.plot_depth}m`} mono />
+              <PropRow
+                label="Plot (W × D)"
+                value={`${project.plot_width}m × ${project.plot_depth}m`}
+                mono
+              />
             </PropGroup>
 
             <PropGroup title="Database counts">
@@ -314,7 +325,9 @@ export function PropertiesPalette({
             </PropGroup>
           </>
         ) : (
-          <div className="p-3 type-secondary text-[var(--text-muted)]">Select a project or 3D element to inspect properties.</div>
+          <div className="p-3 type-secondary text-[var(--text-muted)]">
+            Select a project or 3D element to inspect properties.
+          </div>
         )}
       </div>
     </aside>

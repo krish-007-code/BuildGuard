@@ -192,11 +192,15 @@ export function ProjectsView({
                     </div>
                     <div className="border-x border-[var(--border-thin)]">
                       <div className="type-secondary text-[var(--text-muted)]">Elements</div>
-                      <div className="type-body font-bold text-[var(--text-main)]">{proj.element_count}</div>
+                      <div className="type-body font-bold text-[var(--text-main)]">
+                        {proj.element_count}
+                      </div>
                     </div>
                     <div>
                       <div className="type-secondary text-[var(--text-muted)]">Scans</div>
-                      <div className="type-body font-bold text-[var(--text-main)]">{proj.scan_count}</div>
+                      <div className="type-body font-bold text-[var(--text-main)]">
+                        {proj.scan_count}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -234,9 +238,12 @@ export function ProjectsView({
       {confirmDelete && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <div className="bg-[var(--bg-panel)] border border-rose-700/40 rounded-[12px] max-w-sm w-full p-4 space-y-3">
-            <h3 className="type-section-heading text-rose-800">Delete &ldquo;{confirmDelete.name}&rdquo;?</h3>
+            <h3 className="type-section-heading text-rose-800">
+              Delete &ldquo;{confirmDelete.name}&rdquo;?
+            </h3>
             <p className="type-secondary text-[var(--text-muted)]">
-              This permanently removes the project and its levels, elements, and files from the database.
+              This permanently removes the project and its levels, elements, and files from the
+              database.
             </p>
             <div className="flex justify-end gap-2">
               <button

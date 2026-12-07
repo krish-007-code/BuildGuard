@@ -33,7 +33,8 @@ interface AiInspectorDrawerProps {
 }
 
 const VERDICT_BADGE: Record<'Verified' | 'Flagged' | 'Pending', string> = {
-  Verified: 'bg-emerald-50 text-emerald-800 border-emerald-700/30 dark:bg-emerald-950/75 dark:text-emerald-200 dark:border-emerald-700/50',
+  Verified:
+    'bg-emerald-50 text-emerald-800 border-emerald-700/30 dark:bg-emerald-950/75 dark:text-emerald-200 dark:border-emerald-700/50',
   Flagged: 'bg-[var(--amber-soft)] text-[var(--amber-accent)] border-[var(--amber-border)]',
   Pending: 'bg-[var(--bg-panel)] text-[var(--text-main)] border-[var(--border-thin)]',
 };
@@ -90,7 +91,9 @@ export function AiInspectorDrawer({
       qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
       const firstFloor = res.floor_reports?.[0]?.floor_code;
       if (firstFloor) {
-        setExpandedFloors((prev) => (Object.keys(prev).length === 0 ? { [firstFloor]: true } : prev));
+        setExpandedFloors((prev) =>
+          Object.keys(prev).length === 0 ? { [firstFloor]: true } : prev
+        );
       }
     },
   });
@@ -178,16 +181,16 @@ export function AiInspectorDrawer({
           label: 'Verified',
         }
       : decision === 'Flagged'
-      ? {
-          wrap: 'bg-[var(--amber-soft)] border-[var(--amber-border)] text-[var(--amber-accent)]',
-          icon: <AlertTriangle className="w-5 h-5 shrink-0" />,
-          label: 'Flagged',
-        }
-      : {
-          wrap: 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]',
-          icon: <Clock className="w-5 h-5 shrink-0" />,
-          label: 'Pending',
-        };
+        ? {
+            wrap: 'bg-[var(--amber-soft)] border-[var(--amber-border)] text-[var(--amber-accent)]',
+            icon: <AlertTriangle className="w-5 h-5 shrink-0" />,
+            label: 'Flagged',
+          }
+        : {
+            wrap: 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]',
+            icon: <Clock className="w-5 h-5 shrink-0" />,
+            label: 'Pending',
+          };
 
   const verdictCounts = diagMut.data?.verdict_counts;
   const floors = diagMut.data?.floor_reports ?? [];
@@ -213,12 +216,16 @@ export function AiInspectorDrawer({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-3 gap-2">
             <div>
-              <h2 id="ai-inspector-title" className="type-section-heading flex items-center gap-2 text-[var(--text-main)]">
+              <h2
+                id="ai-inspector-title"
+                className="type-section-heading flex items-center gap-2 text-[var(--text-main)]"
+              >
                 <Cpu className="w-5 h-5 text-[var(--accent)]" aria-hidden="true" />
                 <span>AI construction inspector</span>
               </h2>
               <p className="type-secondary text-[var(--text-muted)] mt-1">
-                Context-aware engine inspects each floor (L1, L2, L3...), furniture, and structural item.
+                Context-aware engine inspects each floor (L1, L2, L3...), furniture, and structural
+                item.
               </p>
             </div>
             <button
@@ -234,7 +241,9 @@ export function AiInspectorDrawer({
 
           {/* Active Inspection Target */}
           <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px]">
-            <div className="type-secondary text-[var(--text-muted)]">Inspecting selected building</div>
+            <div className="type-secondary text-[var(--text-muted)]">
+              Inspecting selected building
+            </div>
             <div className="type-body font-bold text-[var(--text-main)] mt-1">
               {bDetails ? bDetails.building_name : project.name}
             </div>
@@ -253,7 +262,10 @@ export function AiInspectorDrawer({
             </legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="ai-ctx-persona" className="block type-secondary text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="ai-ctx-persona"
+                  className="block type-secondary text-[var(--text-muted)] mb-1"
+                >
                   Role focus
                 </label>
                 <select
@@ -269,7 +281,10 @@ export function AiInspectorDrawer({
                 </select>
               </div>
               <div>
-                <label htmlFor="ai-ctx-stage" className="block type-secondary text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="ai-ctx-stage"
+                  className="block type-secondary text-[var(--text-muted)] mb-1"
+                >
                   Site stage
                 </label>
                 <select
@@ -285,7 +300,10 @@ export function AiInspectorDrawer({
                 </select>
               </div>
               <div>
-                <label htmlFor="ai-ctx-risk" className="block type-secondary text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="ai-ctx-risk"
+                  className="block type-secondary text-[var(--text-muted)] mb-1"
+                >
                   Risk priority
                 </label>
                 <select
@@ -301,7 +319,10 @@ export function AiInspectorDrawer({
                 </select>
               </div>
               <div>
-                <label htmlFor="ai-ctx-strict" className="block type-secondary text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="ai-ctx-strict"
+                  className="block type-secondary text-[var(--text-muted)] mb-1"
+                >
                   Tolerance mode
                 </label>
                 <select
@@ -449,7 +470,9 @@ export function AiInspectorDrawer({
                         <Layers className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
                         <span>Floor-by-floor verification ({floors.length})</span>
                       </span>
-                      <span className="type-secondary text-[var(--text-muted)]">Saved to PDF report</span>
+                      <span className="type-secondary text-[var(--text-muted)]">
+                        Saved to PDF report
+                      </span>
                     </div>
                     <div
                       tabIndex={0}
@@ -480,11 +503,14 @@ export function AiInspectorDrawer({
                                   {fl.floor_label}
                                 </div>
                                 <div className="type-secondary text-[var(--text-muted)]">
-                                  {fl.total_items} items ({fl.furniture_count} furniture) · {fl.verified_count}V / {fl.flagged_count}F / {fl.pending_count}P
+                                  {fl.total_items} items ({fl.furniture_count} furniture) ·{' '}
+                                  {fl.verified_count}V / {fl.flagged_count}F / {fl.pending_count}P
                                 </div>
                               </div>
                               <div className="flex items-center gap-2 shrink-0">
-                                <span className={`px-2 py-1 rounded-[8px] border type-secondary font-bold ${VERDICT_BADGE[fl.status]}`}>
+                                <span
+                                  className={`px-2 py-1 rounded-[8px] border type-secondary font-bold ${VERDICT_BADGE[fl.status]}`}
+                                >
                                   {fl.status}
                                 </span>
                                 <ChevronDown
@@ -503,11 +529,16 @@ export function AiInspectorDrawer({
                                 className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)] max-h-52 overflow-y-auto"
                               >
                                 {fl.items.map((it) => (
-                                  <div key={it.element_id} className="px-3 py-2 flex items-start justify-between gap-2">
+                                  <div
+                                    key={it.element_id}
+                                    className="px-3 py-2 flex items-start justify-between gap-2"
+                                  >
                                     <div className="min-w-0">
                                       <div className="type-secondary font-bold text-[var(--text-main)] truncate">
                                         {it.name}
-                                        {it.category === 'Furniture' ? ' · Furniture' : ` · ${it.category}`}
+                                        {it.category === 'Furniture'
+                                          ? ' · Furniture'
+                                          : ` · ${it.category}`}
                                       </div>
                                       <div className="type-secondary text-[var(--text-muted)]">
                                         {it.note}
@@ -561,7 +592,10 @@ export function AiInspectorDrawer({
 
           {/* Optional Question Re-Analysis */}
           <div className="space-y-2 pt-3 border-t border-[var(--border-thin)]">
-            <label htmlFor="ai-question-input" className="block type-secondary text-[var(--text-muted)]">
+            <label
+              htmlFor="ai-question-input"
+              className="block type-secondary text-[var(--text-muted)]"
+            >
               Ask specific inspection question (optional)
             </label>
             <div className="flex gap-2">

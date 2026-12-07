@@ -8,7 +8,11 @@ import {
 import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { computeBuildingMaterialCost } from '../viewer/materialCostEstimator';
 import { computeSunPosition } from '../viewer/sunMath';
-import { buildPolygonPts, disposeElementGeometryCache, getElementGeometry } from '../viewer/geometryBuilders';
+import {
+  buildPolygonPts,
+  disposeElementGeometryCache,
+  getElementGeometry,
+} from '../viewer/geometryBuilders';
 
 const SAMPLE_DRAFT: BuildDraftConfig = {
   name: 'Meridian Test Tower',
@@ -52,8 +56,26 @@ const SAMPLE_DRAFT: BuildDraftConfig = {
 };
 
 const SAMPLE_LEVELS: LevelItem[] = [
-  { id: 'lvl-1', project_id: 'proj-1', name: 'L1 Ground', floor_number: 1, elevation_m: 0, height_m: 3.5, scale: 100, stage: 'Framing' },
-  { id: 'lvl-2', project_id: 'proj-1', name: 'L2 Upper', floor_number: 2, elevation_m: 3.5, height_m: 3.5, scale: 100, stage: 'Framing' },
+  {
+    id: 'lvl-1',
+    project_id: 'proj-1',
+    name: 'L1 Ground',
+    floor_number: 1,
+    elevation_m: 0,
+    height_m: 3.5,
+    scale: 100,
+    stage: 'Framing',
+  },
+  {
+    id: 'lvl-2',
+    project_id: 'proj-1',
+    name: 'L2 Upper',
+    floor_number: 2,
+    elevation_m: 3.5,
+    height_m: 3.5,
+    scale: 100,
+    stage: 'Framing',
+  },
 ];
 
 describe('Parametric BIM, Measurements, Cost Estimator, and Solar Math', () => {

@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Building2,
-  Camera,
-  FileText,
-  Hammer,
-  LayoutDashboard,
-  ScanLine,
-} from 'lucide-react';
+import { Building2, Camera, FileText, Hammer, LayoutDashboard, ScanLine } from 'lucide-react';
 import type { SimpleTabId, VisualStyle } from '../../stores/useWorkstationStore';
 
 export const SIMPLE_TABS: Array<{ id: SimpleTabId; label: string; icon: ReactNode }> = [

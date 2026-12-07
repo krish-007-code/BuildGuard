@@ -62,13 +62,9 @@ function buildColumn(dx: number, dy: number, dz: number, isFine: boolean): THREE
   const shaft = normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
   if (!isFine) return shaft;
   const collarH = Math.min(0.14, dy * 0.08);
-  const basePlate = normalizeNonIndexed(
-    new THREE.BoxGeometry(dx * 1.24, collarH, dz * 1.24)
-  );
+  const basePlate = normalizeNonIndexed(new THREE.BoxGeometry(dx * 1.24, collarH, dz * 1.24));
   basePlate.translate(0, -dy / 2 + collarH / 2, 0);
-  const capPlate = normalizeNonIndexed(
-    new THREE.BoxGeometry(dx * 1.24, collarH, dz * 1.24)
-  );
+  const capPlate = normalizeNonIndexed(new THREE.BoxGeometry(dx * 1.24, collarH, dz * 1.24));
   capPlate.translate(0, dy / 2 - collarH / 2, 0);
   const merged = mergeGeometries([shaft, basePlate, capPlate], false);
   return merged ?? shaft;
@@ -98,7 +94,9 @@ function buildWindow(dx: number, dy: number, dz: number): THREE.BufferGeometry {
   const right = normalizeNonIndexed(new THREE.BoxGeometry(f, dy, dz * 1.15));
   right.translate(dx / 2 - f / 2, 0, 0);
   const mullion = normalizeNonIndexed(new THREE.BoxGeometry(f * 0.8, dy - f * 2, dz * 0.9));
-  const pane = normalizeNonIndexed(new THREE.BoxGeometry(dx - f * 2, dy - f * 2, Math.max(0.02, dz * 0.25)));
+  const pane = normalizeNonIndexed(
+    new THREE.BoxGeometry(dx - f * 2, dy - f * 2, Math.max(0.02, dz * 0.25))
+  );
   return mergeGeometries([top, bot, left, right, mullion, pane], false) ?? pane;
 }
 
@@ -150,7 +148,9 @@ function buildRebarCage(dx: number, dy: number, dz: number): THREE.BufferGeometr
   const stirrups = Math.max(2, Math.min(6, Math.round(dy / 0.6)));
   for (let i = 0; i < stirrups; i++) {
     const y = -dy / 2 + ((i + 0.5) / stirrups) * dy;
-    const ring = normalizeNonIndexed(new THREE.BoxGeometry(ox * 2 + barR * 2, barR * 1.4, oz * 2 + barR * 2));
+    const ring = normalizeNonIndexed(
+      new THREE.BoxGeometry(ox * 2 + barR * 2, barR * 1.4, oz * 2 + barR * 2)
+    );
     ring.translate(0, y, 0);
     parts.push(ring);
   }
@@ -240,7 +240,11 @@ export function buildPolygonPts(shapeHint: string, rx: number, rz: number): [num
   ];
 }
 
-function extrudeHorizontalShape(pts: [number, number][], height: number, holePts?: [number, number][]): THREE.BufferGeometry {
+function extrudeHorizontalShape(
+  pts: [number, number][],
+  height: number,
+  holePts?: [number, number][]
+): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
@@ -258,7 +262,12 @@ function extrudeHorizontalShape(pts: [number, number][], height: number, holePts
   return normalizeNonIndexed(geo);
 }
 
-function buildSlabByShape(dx: number, dy: number, dz: number, shapeHint: string): THREE.BufferGeometry {
+function buildSlabByShape(
+  dx: number,
+  dy: number,
+  dz: number,
+  shapeHint: string
+): THREE.BufferGeometry {
   if (shapeHint === 'cylinder') {
     const r = Math.max(0.5, dx * 0.5);
     const cyl = new THREE.CylinderGeometry(r, r, dy, 36);
@@ -271,7 +280,12 @@ function buildSlabByShape(dx: number, dy: number, dz: number, shapeHint: string)
   return normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
 }
 
-function buildCurtainShell(dx: number, dy: number, dz: number, shapeHint: string): THREE.BufferGeometry {
+function buildCurtainShell(
+  dx: number,
+  dy: number,
+  dz: number,
+  shapeHint: string
+): THREE.BufferGeometry {
   if (shapeHint === 'cylinder') {
     const r = Math.max(0.5, dx * 0.5);
     const shell = new THREE.CylinderGeometry(r, r, dy, 36, 1, true);

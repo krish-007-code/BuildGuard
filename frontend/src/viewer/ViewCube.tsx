@@ -32,10 +32,7 @@ export function ViewCube({ yawRad, pitchRad, onSelectPreset }: ViewCubeProps) {
         </button>
       </div>
 
-      <div
-        style={{ perspective: '220px' }}
-        className="w-16 h-16 flex items-center justify-center"
-      >
+      <div style={{ perspective: '220px' }} className="w-16 h-16 flex items-center justify-center">
         <div
           style={{
             width: '52px',

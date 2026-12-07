@@ -26,14 +26,18 @@ export function ReportsView({
   const qc = useQueryClient();
   const { user, notify } = useWorkstationStore();
   const [titleEdit, setTitleEdit] = useState<{ pid: string; text: string } | null>(null);
-  const title = titleEdit?.pid === project.id ? titleEdit.text : `${project.name} — Inspection Audit`;
+  const title =
+    titleEdit?.pid === project.id ? titleEdit.text : `${project.name} — Inspection Audit`;
 
   const metrics = computeBuildingMeasurements(elements, project, levels);
   const counts = { match: 0, minor: 0, critical: 0, missing: 0, uncertain: 0 };
   let worstDev: DeviationOut | null = null;
   for (const d of deviations) {
     counts[d.status] = (counts[d.status] ?? 0) + 1;
-    if (d.abs_offset_mm !== null && (!worstDev || (worstDev.abs_offset_mm ?? 0) < d.abs_offset_mm)) {
+    if (
+      d.abs_offset_mm !== null &&
+      (!worstDev || (worstDev.abs_offset_mm ?? 0) < d.abs_offset_mm)
+    ) {
       worstDev = d;
     }
   }
@@ -89,7 +93,8 @@ export function ReportsView({
             )}
           </div>
           <p className="type-secondary text-[var(--text-muted)] mt-1">
-            Creates ReportLab PDFs with live 3D views, inspected parts, defects, reviewer, and timestamp.
+            Creates ReportLab PDFs with live 3D views, inspected parts, defects, reviewer, and
+            timestamp.
           </p>
         </div>
 
@@ -180,19 +185,16 @@ export function ReportsView({
         <p className="type-secondary text-[var(--text-muted)]">
           {deviations.length > 0
             ? `Audit summary for ${project.name}: ${counts.match} of ${deviations.length} checked components meet tolerance (${healthPct}% compliance).${
-                worstDev ? ` Peak offset recorded on "${worstDev.element_name}" at ${worstDev.abs_offset_mm?.toFixed(1)} mm (${worstDev.status}).` : ''
+                worstDev
+                  ? ` Peak offset recorded on "${worstDev.element_name}" at ${worstDev.abs_offset_mm?.toFixed(1)} mm (${worstDev.status}).`
+                  : ''
               }`
             : `Planned BIM summary for ${project.name}: ${elements.length} structural parts across ${metrics.floorCount} floor(s), overall footprint ${metrics.widthM} m × ${metrics.depthM} m (total height ${metrics.heightM} m). Load or align a 3D scan in Scan & Compare to attach deviation measurements.`}
         </p>
       </div>
 
       {/* Selected Building Material Analysis & Construction Cost Prediction */}
-      <MaterialCostPanel
-        project={project}
-        levels={levels}
-        elements={elements}
-        compact
-      />
+      <MaterialCostPanel project={project} levels={levels} elements={elements} compact />
 
       {/* Saved Reports List */}
       <div className="stitch-card p-4 space-y-3">
@@ -201,7 +203,8 @@ export function ReportsView({
             Generated audit reports ({reportsQuery.data?.length ?? 0})
           </div>
           <span className="type-secondary text-[var(--text-muted)]">
-            Constructed building specs, floor-by-floor schedule (L1, L2, L3...), furniture, and Verified/Flagged/Pending verdicts for all {elements.length} items are inside the PDF.
+            Constructed building specs, floor-by-floor schedule (L1, L2, L3...), furniture, and
+            Verified/Flagged/Pending verdicts for all {elements.length} items are inside the PDF.
           </span>
         </div>
         {(reportsQuery.data ?? []).length === 0 ? (

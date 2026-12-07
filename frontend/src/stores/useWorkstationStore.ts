@@ -4,14 +4,7 @@ import type { ElementItem, User } from '../api/types';
 import { DEFAULT_BUILD_DRAFT, type BuildDraftConfig } from '../viewer/buildDraftUtils';
 
 export type RibbonTab =
-  | 'Home'
-  | 'Model'
-  | 'Scan'
-  | 'Compare'
-  | 'Defects'
-  | 'Build AI'
-  | 'Reports'
-  | 'View';
+  'Home' | 'Model' | 'Scan' | 'Compare' | 'Defects' | 'Build AI' | 'Reports' | 'View';
 
 export type ViewportTabId =
   | 'dashboard'
@@ -44,12 +37,7 @@ export type ElevationDir = 'North' | 'South' | 'East' | 'West';
 
 export type UiMode = 'simple' | 'pro';
 export type SimpleTabId =
-  | 'dashboard'
-  | 'projects'
-  | 'build-ai'
-  | 'scan-compare'
-  | 'defect-vision'
-  | 'reports';
+  'dashboard' | 'projects' | 'build-ai' | 'scan-compare' | 'defect-vision' | 'reports';
 
 export interface SectionBoxBounds {
   minX: number;
@@ -180,7 +168,14 @@ interface WorkstationState {
   toggleSun: () => void;
   toggleShadows: () => void;
   toggleAmbientOcclusion: () => void;
-  setSunParams: (p: Partial<{ sunDate: string; sunTimeMinutes: number; sunLatitude: number; sunLongitude: number }>) => void;
+  setSunParams: (
+    p: Partial<{
+      sunDate: string;
+      sunTimeMinutes: number;
+      sunLatitude: number;
+      sunLongitude: number;
+    }>
+  ) => void;
   toggleGridAndLevels: () => void;
   toggleBuildingDimensions: () => void;
   setActivePlanFloor: (floor: number) => void;
@@ -303,7 +298,8 @@ export const useWorkstationStore = create<WorkstationState>()(
       pointCloudChunks: [],
       stressElements: null,
 
-      statusHint: 'Orbit: Left-Drag · Pan: Right-Drag · Window Select: Shift+Drag L→R · Crossing: Shift+Drag R→L',
+      statusHint:
+        'Orbit: Left-Drag · Pan: Right-Drag · Window Select: Shift+Drag L→R · Crossing: Shift+Drag R→L',
       measuredFps: null,
       toastMessage: null,
       createModalMode: null,

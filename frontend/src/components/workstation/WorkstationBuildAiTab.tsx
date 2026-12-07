@@ -264,9 +264,7 @@ export function WorkstationBuildAiTab({
                   id="build-iron-select"
                   aria-label="Iron Grade"
                   value={ironGrade}
-                  onChange={(e) =>
-                    onSetIronGrade(e.target.value as 'Fe500D' | 'Fe550' | 'ISMB')
-                  }
+                  onChange={(e) => onSetIronGrade(e.target.value as 'Fe500D' | 'Fe550' | 'ISMB')}
                   className="w-full min-h-[40px] bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] px-2 type-secondary text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-border)] cad-transition"
                 >
                   <option value="Fe500D">Fe-500D TMT Iron</option>
@@ -289,7 +287,10 @@ export function WorkstationBuildAiTab({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="build-width-range" className="type-secondary text-[var(--text-muted)]">
+                  <label
+                    htmlFor="build-width-range"
+                    className="type-secondary text-[var(--text-muted)]"
+                  >
                     Width
                   </label>
                   <span className="type-secondary font-bold cad-tabular text-[var(--text-main)]">
@@ -309,7 +310,10 @@ export function WorkstationBuildAiTab({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="build-depth-range" className="type-secondary text-[var(--text-muted)]">
+                  <label
+                    htmlFor="build-depth-range"
+                    className="type-secondary text-[var(--text-muted)]"
+                  >
                     Depth
                   </label>
                   <span className="type-secondary font-bold cad-tabular text-[var(--text-main)]">
@@ -329,7 +333,10 @@ export function WorkstationBuildAiTab({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="build-height-range" className="type-secondary text-[var(--text-muted)]">
+                  <label
+                    htmlFor="build-height-range"
+                    className="type-secondary text-[var(--text-muted)]"
+                  >
                     Floor height
                   </label>
                   <span className="type-secondary font-bold cad-tabular text-[var(--text-main)]">
@@ -349,7 +356,10 @@ export function WorkstationBuildAiTab({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="build-pillars-range" className="type-secondary text-[var(--text-muted)]">
+                  <label
+                    htmlFor="build-pillars-range"
+                    className="type-secondary text-[var(--text-muted)]"
+                  >
                     Pillars / floor
                   </label>
                   <span className="type-secondary font-bold cad-tabular text-[var(--text-main)]">
@@ -498,12 +508,7 @@ export function WorkstationBuildAiTab({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    onApplyAllLayers(
-                      'facade',
-                      !buildFloors.every((f) => f.facade)
-                    )
-                  }
+                  onClick={() => onApplyAllLayers('facade', !buildFloors.every((f) => f.facade))}
                   className="min-h-[40px] px-3 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] type-secondary font-bold text-[var(--text-main)] cad-transition cursor-pointer"
                 >
                   {buildFloors.every((f) => f.facade) ? 'Remove all glass' : 'Glass all sides'}
@@ -544,8 +549,16 @@ export function WorkstationBuildAiTab({
                 <div className="grid grid-cols-3 gap-2 p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-strong)] cad-panel-enter">
                   {(
                     [
-                      { key: 'trees', label: 'Trees', icon: <Trees className="w-4 h-4 shrink-0" /> },
-                      { key: 'land', label: 'Land', icon: <Mountain className="w-4 h-4 shrink-0" /> },
+                      {
+                        key: 'trees',
+                        label: 'Trees',
+                        icon: <Trees className="w-4 h-4 shrink-0" />,
+                      },
+                      {
+                        key: 'land',
+                        label: 'Land',
+                        icon: <Mountain className="w-4 h-4 shrink-0" />,
+                      },
                       { key: 'sky', label: 'Sky', icon: <CloudSun className="w-4 h-4 shrink-0" /> },
                     ] as const
                   ).map((opt) => {
@@ -644,8 +657,8 @@ export function WorkstationBuildAiTab({
               Live 3D preview: {buildName}
             </span>
             <span className="px-3 py-1 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular type-secondary text-[var(--text-main)]">
-              {buildingMetrics.widthM} m × {buildingMetrics.depthM} m × {buildingMetrics.heightM} m ({gfaM2}{' '}
-              m²)
+              {buildingMetrics.widthM} m × {buildingMetrics.depthM} m × {buildingMetrics.heightM} m
+              ({gfaM2} m²)
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">

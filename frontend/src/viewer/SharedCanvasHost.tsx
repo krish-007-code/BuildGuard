@@ -28,7 +28,9 @@ export interface ViewportPaneSpec {
   styleOverride?: VisualStyle;
   onCameraOrientation?: (yaw: number, pitch: number) => void;
   onMeasureReadout?: (text: string | null) => void;
-  onMarqueeRect?: (rect: { x: number; y: number; w: number; h: number; crossing: boolean } | null) => void;
+  onMarqueeRect?: (
+    rect: { x: number; y: number; w: number; h: number; crossing: boolean } | null
+  ) => void;
 }
 
 interface PaneRuntime {
@@ -88,7 +90,11 @@ export function captureSharedViewportSnapshot(): string | null {
   return lastValidSnapshot;
 }
 
-export function applyPanePreset(paneId: string, preset: string, sceneCenterY = activeFitCenterY): void {
+export function applyPanePreset(
+  paneId: string,
+  preset: string,
+  sceneCenterY = activeFitCenterY
+): void {
   const rt = paneRegistry.get(paneId);
   if (!rt) return;
   rt.target.set(0, sceneCenterY, 0);
@@ -140,7 +146,12 @@ export function registerViewportPane(spec: ViewportPaneSpec): () => void {
     spec,
     target: new THREE.Vector3(0, activeFitCenterY, 0),
     yaw: spec.mode === 'plan' ? 0.001 : 0.72,
-    pitch: spec.mode === 'plan' ? 1.55 : spec.mode === 'section' || spec.mode === 'elevation' ? 0.04 : 0.52,
+    pitch:
+      spec.mode === 'plan'
+        ? 1.55
+        : spec.mode === 'section' || spec.mode === 'elevation'
+          ? 0.04
+          : 0.52,
     distance: activeFitDistance,
     orthoHalfH: activeFitOrthoH,
     perspCam,
@@ -216,12 +227,7 @@ interface SharedCanvasHostProps {
   hostRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function SharedCanvasHost({
-  project,
-  levels,
-  elements,
-  hostRef,
-}: SharedCanvasHostProps) {
+export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedCanvasHostProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef(useWorkstationStore.getState());
   const sceneObjectsRef = useRef<{
@@ -336,11 +342,11 @@ export function SharedCanvasHost({
 
     const clipPlanes = [
       new THREE.Plane(new THREE.Vector3(-1, 0, 0), 14), // maxX
-      new THREE.Plane(new THREE.Vector3(1, 0, 0), 14),  // -minX
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), 14), // -minX
       new THREE.Plane(new THREE.Vector3(0, -1, 0), 42), // maxY
-      new THREE.Plane(new THREE.Vector3(0, 1, 0), 1),   // -minY
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), 1), // -minY
       new THREE.Plane(new THREE.Vector3(0, 0, -1), 14), // maxZ
-      new THREE.Plane(new THREE.Vector3(0, 0, 1), 14),  // -minZ
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), 14), // -minZ
     ];
 
     sceneObjectsRef.current = {
@@ -381,13 +387,21 @@ export function SharedCanvasHost({
       const hostRect = host.getBoundingClientRect();
       const w = Math.max(1, Math.floor(hostRect.width));
       const h = Math.max(1, Math.floor(hostRect.height));
-      if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+      if (
+        canvas.width !== Math.floor(w * renderer.getPixelRatio()) ||
+        canvas.height !== Math.floor(h * renderer.getPixelRatio())
+      ) {
         renderer.setSize(w, h, false);
       }
 
       const st = stateRef.current;
       // Update sun
-      const sunInfo = computeSunPosition(st.sunDate, st.sunTimeMinutes, st.sunLatitude, st.sunLongitude);
+      const sunInfo = computeSunPosition(
+        st.sunDate,
+        st.sunTimeMinutes,
+        st.sunLatitude,
+        st.sunLongitude
+      );
       ctx.sunLight.position.copy(sunInfo.direction);
       ctx.sunLight.visible = st.sunEnabled;
       ctx.sunLight.castShadow = st.shadowsEnabled;
@@ -409,7 +423,11 @@ export function SharedCanvasHost({
         const sy = Math.max(0.5, sb.maxY - sb.minY);
         const sz = Math.max(0.5, sb.maxZ - sb.minZ);
         boxLine.scale.set(sx, sy, sz);
-        boxLine.position.set((sb.minX + sb.maxX) / 2, (sb.minY + sb.maxY) / 2, (sb.minZ + sb.maxZ) / 2);
+        boxLine.position.set(
+          (sb.minX + sb.maxX) / 2,
+          (sb.minY + sb.maxY) / 2,
+          (sb.minZ + sb.maxZ) / 2
+        );
 
         const handlePositions: [number, number, number][] = [
           [sb.maxX, (sb.minY + sb.maxY) / 2, (sb.minZ + sb.maxZ) / 2],
@@ -456,7 +474,8 @@ export function SharedCanvasHost({
 
         const effStyle: VisualStyle = rt.spec.styleOverride ?? st.visualStyle;
         const bgMode: BackgroundMode = st.backgroundMode;
-        ctx.skyDome.visible = (bgMode === 'sky' || st.surroundings.sky) && effStyle !== 'Hidden Line';
+        ctx.skyDome.visible =
+          (bgMode === 'sky' || st.surroundings.sky) && effStyle !== 'Hidden Line';
 
         if (effStyle === 'Hidden Line') {
           renderer.setClearColor(0xfaf8f2, 1);
@@ -468,7 +487,8 @@ export function SharedCanvasHost({
         renderer.clear(true, true, true);
 
         // Apply style & visibility per element
-        const isolatedSet = st.isolatedElementIds.length > 0 ? new Set(st.isolatedElementIds) : null;
+        const isolatedSet =
+          st.isolatedElementIds.length > 0 ? new Set(st.isolatedElementIds) : null;
         const hiddenSet = new Set(st.hiddenElementIds);
         const hiddenCats = new Set(st.hiddenCategories);
         const selectedSet = new Set(st.selectedElementIds);
@@ -529,9 +549,12 @@ export function SharedCanvasHost({
               mat.transparent = mat.opacity < 0.99;
             } else {
               const winOpacity = batch.category === 'Windows' ? 0.42 : 1.0;
-              mat.roughness = batch.category === 'Windows' ? 0.1 : batch.category === 'Beams' ? 0.35 : 0.72;
+              mat.roughness =
+                batch.category === 'Windows' ? 0.1 : batch.category === 'Beams' ? 0.35 : 0.72;
               mat.metalness =
-                batch.category === 'Beams' || batch.category === 'Rebar' || batch.category === 'MEP Sleeves'
+                batch.category === 'Beams' ||
+                batch.category === 'Rebar' ||
+                batch.category === 'MEP Sleeves'
                   ? 0.68
                   : 0.15;
               mat.opacity = Math.min(catAlpha, winOpacity);
@@ -652,7 +675,8 @@ export function SharedCanvasHost({
               const baseHex = customColor ?? CATEGORY_COLORS[cat] ?? 0x64748b;
               mat.color.setHex(baseHex);
               mat.roughness = cat === 'Windows' ? 0.08 : cat === 'Beams' ? 0.35 : 0.72;
-              mat.metalness = cat === 'Beams' || cat === 'Rebar' || cat === 'MEP Sleeves' ? 0.68 : 0.15;
+              mat.metalness =
+                cat === 'Beams' || cat === 'Rebar' || cat === 'MEP Sleeves' ? 0.68 : 0.15;
               const winOpacity = cat === 'Windows' ? 0.34 : 1.0;
               mat.opacity = Math.min(catAlpha, winOpacity);
               mat.transparent = mat.opacity < 0.99;
@@ -674,9 +698,15 @@ export function SharedCanvasHost({
         }
 
         ctx.edgesGroup.visible =
-          effStyle === 'Hidden Line' || effStyle === 'Consistent Colours' || effStyle === 'Realistic' || effStyle === 'Shaded';
+          effStyle === 'Hidden Line' ||
+          effStyle === 'Consistent Colours' ||
+          effStyle === 'Realistic' ||
+          effStyle === 'Shaded';
         ctx.pointCloudGroup.visible =
-          (effStyle === 'Point Cloud' || effStyle === 'Overlay' || effStyle === 'Deviation Heatmap' || rt.spec.mode === 'scan-only') &&
+          (effStyle === 'Point Cloud' ||
+            effStyle === 'Overlay' ||
+            effStyle === 'Deviation Heatmap' ||
+            rt.spec.mode === 'scan-only') &&
           rt.spec.mode !== 'bim-only';
 
         // Update camera transform for this pane
@@ -927,22 +957,35 @@ export function SharedCanvasHost({
       const edgeVerts = new Float32Array(n * 24 * 3);
       let ptr = 0;
       const pushSeg = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number) => {
-        edgeVerts[ptr++] = x1; edgeVerts[ptr++] = y1; edgeVerts[ptr++] = z1;
-        edgeVerts[ptr++] = x2; edgeVerts[ptr++] = y2; edgeVerts[ptr++] = z2;
+        edgeVerts[ptr++] = x1;
+        edgeVerts[ptr++] = y1;
+        edgeVerts[ptr++] = z1;
+        edgeVerts[ptr++] = x2;
+        edgeVerts[ptr++] = y2;
+        edgeVerts[ptr++] = z2;
       };
       batchableEls.forEach((el) => {
         const hx = el.dim_x * 0.5;
         const hy = el.dim_y * 0.5;
         const hz = el.dim_z * 0.5;
-        const x0 = el.planned_x - hx, x1 = el.planned_x + hx;
-        const y0 = el.planned_y - hy, y1 = el.planned_y + hy;
-        const z0 = el.planned_z - hz, z1 = el.planned_z + hz;
-        pushSeg(x0, y0, z0, x1, y0, z0); pushSeg(x1, y0, z0, x1, y0, z1);
-        pushSeg(x1, y0, z1, x0, y0, z1); pushSeg(x0, y0, z1, x0, y0, z0);
-        pushSeg(x0, y1, z0, x1, y1, z0); pushSeg(x1, y1, z0, x1, y1, z1);
-        pushSeg(x1, y1, z1, x0, y1, z1); pushSeg(x0, y1, z1, x0, y1, z0);
-        pushSeg(x0, y0, z0, x0, y1, z0); pushSeg(x1, y0, z0, x1, y1, z0);
-        pushSeg(x1, y0, z1, x1, y1, z1); pushSeg(x0, y0, z1, x0, y1, z1);
+        const x0 = el.planned_x - hx,
+          x1 = el.planned_x + hx;
+        const y0 = el.planned_y - hy,
+          y1 = el.planned_y + hy;
+        const z0 = el.planned_z - hz,
+          z1 = el.planned_z + hz;
+        pushSeg(x0, y0, z0, x1, y0, z0);
+        pushSeg(x1, y0, z0, x1, y0, z1);
+        pushSeg(x1, y0, z1, x0, y0, z1);
+        pushSeg(x0, y0, z1, x0, y0, z0);
+        pushSeg(x0, y1, z0, x1, y1, z0);
+        pushSeg(x1, y1, z0, x1, y1, z1);
+        pushSeg(x1, y1, z1, x0, y1, z1);
+        pushSeg(x0, y1, z1, x0, y1, z0);
+        pushSeg(x0, y0, z0, x0, y1, z0);
+        pushSeg(x1, y0, z0, x1, y1, z0);
+        pushSeg(x1, y0, z1, x1, y1, z1);
+        pushSeg(x0, y0, z1, x0, y1, z1);
       });
       const edgeGeo = new THREE.BufferGeometry();
       edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgeVerts, 3));
@@ -976,8 +1019,16 @@ export function SharedCanvasHost({
     });
 
     // Build 3D dimension callout lines (Overall W x D x H + Pillar-to-Pillar spans)
-    const dimCyanMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
-    const dimGoldMat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95 });
+    const dimCyanMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const dimGoldMat = new THREE.LineBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.95,
+    });
     const pushDimLine = (
       a: [number, number, number],
       b: [number, number, number],
@@ -1002,9 +1053,27 @@ export function SharedCanvasHost({
 
     const marginZ = bMaxZ + 1.8;
     const marginX = bMaxX + 1.8;
-    pushDimLine([bMinX, 0.2, marginZ], [bMaxX, 0.2, marginZ], `W: ${bStats.widthM} m`, dimCyanMat, '#38bdf8');
-    pushDimLine([marginX, 0.2, bMinZ], [marginX, 0.2, bMaxZ], `D: ${bStats.depthM} m`, dimCyanMat, '#38bdf8');
-    pushDimLine([marginX, bMinY, bMaxZ], [marginX, bMaxY, bMaxZ], `H: ${bStats.heightM} m`, dimCyanMat, '#38bdf8');
+    pushDimLine(
+      [bMinX, 0.2, marginZ],
+      [bMaxX, 0.2, marginZ],
+      `W: ${bStats.widthM} m`,
+      dimCyanMat,
+      '#38bdf8'
+    );
+    pushDimLine(
+      [marginX, 0.2, bMinZ],
+      [marginX, 0.2, bMaxZ],
+      `D: ${bStats.depthM} m`,
+      dimCyanMat,
+      '#38bdf8'
+    );
+    pushDimLine(
+      [marginX, bMinY, bMaxZ],
+      [marginX, bMaxY, bMaxZ],
+      `H: ${bStats.heightM} m`,
+      dimCyanMat,
+      '#38bdf8'
+    );
 
     bStats.pillarPairs.slice(0, 8).forEach((pair) => {
       pushDimLine(
@@ -1019,7 +1088,11 @@ export function SharedCanvasHost({
     // Structural Grid Axes (A-E, 1-5) + Level Datum Lines
     const plotW = Math.max(12, (project?.plot_width ?? 14) + 6);
     const plotD = Math.max(12, (project?.plot_depth ?? 12) + 6);
-    const gridMat = new THREE.LineBasicMaterial({ color: 0x78716c, transparent: true, opacity: 0.25 });
+    const gridMat = new THREE.LineBasicMaterial({
+      color: 0x78716c,
+      transparent: true,
+      opacity: 0.25,
+    });
     const axisLabels = ['A', 'B', 'C', 'D', 'E'];
     for (let i = 0; i < 5; i++) {
       const t = -0.5 + i * 0.25;
@@ -1119,10 +1192,7 @@ export function SharedCanvasHost({
       roughness: 0.88,
       metalness: 0.04,
     });
-    const walkMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 0.04, siteD * 0.36),
-      walkMat
-    );
+    const walkMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.04, siteD * 0.36), walkMat);
     walkMesh.position.set(0, -0.005, plotD * 0.41 + siteD * 0.14);
     walkMesh.receiveShadow = true;
     ctx.landGroup.add(walkMesh);
@@ -1146,14 +1216,20 @@ export function SharedCanvasHost({
       [treeRingX * 0.85, -treeRingZ * 0.55, 0.88, true],
     ];
     treePlacements.forEach(([tx, tz, sc, isConifer], idx) => {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.24 * sc, 1.9 * sc, 8), trunkMat);
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18 * sc, 0.24 * sc, 1.9 * sc, 8),
+        trunkMat
+      );
       trunk.position.set(tx, 0.92 * sc, tz);
       trunk.castShadow = true;
       trunk.receiveShadow = true;
       ctx.treesGroup.add(trunk);
 
       if (isConifer) {
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.45 * sc, 2.5 * sc, 9), idx % 2 === 0 ? leafMatA : leafMatB);
+        const c1 = new THREE.Mesh(
+          new THREE.ConeGeometry(1.45 * sc, 2.5 * sc, 9),
+          idx % 2 === 0 ? leafMatA : leafMatB
+        );
         c1.position.set(tx, 2.45 * sc, tz);
         c1.castShadow = true;
         c1.receiveShadow = true;
@@ -1162,7 +1238,10 @@ export function SharedCanvasHost({
         c2.castShadow = true;
         ctx.treesGroup.add(c1, c2);
       } else {
-        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45 * sc, 1), idx % 2 === 0 ? leafMatA : leafMatB);
+        const crown = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.45 * sc, 1),
+          idx % 2 === 0 ? leafMatA : leafMatB
+        );
         crown.position.set(tx, 2.75 * sc, tz);
         crown.castShadow = true;
         crown.receiveShadow = true;
@@ -1275,7 +1354,10 @@ export function SharedCanvasHost({
         ctx.measureGroup.add(dot);
       });
       if (pts.length >= 2) {
-        const linePts = pts.length >= 3 && stateRef.current.activeTool === 'measure-area' ? [...pts, pts[0]] : pts;
+        const linePts =
+          pts.length >= 3 && stateRef.current.activeTool === 'measure-area'
+            ? [...pts, pts[0]]
+            : pts;
         const line = new THREE.Line(
           new THREE.BufferGeometry().setFromPoints(linePts),
           new THREE.LineBasicMaterial({ color: 0xfacc15 })
@@ -1414,7 +1496,8 @@ export function SharedCanvasHost({
           const boxMax = new THREE.Vector3();
           const corners = Array.from({ length: 8 }, () => new THREE.Vector3());
           const stNow = stateRef.current;
-          const isoSet = stNow.isolatedElementIds.length > 0 ? new Set(stNow.isolatedElementIds) : null;
+          const isoSet =
+            stNow.isolatedElementIds.length > 0 ? new Set(stNow.isolatedElementIds) : null;
           const hidSet = new Set(stNow.hiddenElementIds);
           const hidCats = new Set(stNow.hiddenCategories);
 
@@ -1439,8 +1522,8 @@ export function SharedCanvasHost({
             let pMaxY = -Infinity;
             corners.forEach((c) => {
               c.project(cam);
-              const sx = rect.left + ((c.x + 1) * 0.5) * rect.width;
-              const sy = rect.top + ((1 - c.y) * 0.5) * rect.height;
+              const sx = rect.left + (c.x + 1) * 0.5 * rect.width;
+              const sy = rect.top + (1 - c.y) * 0.5 * rect.height;
               pMinX = Math.min(pMinX, sx);
               pMaxX = Math.max(pMaxX, sx);
               pMinY = Math.min(pMinY, sy);
@@ -1456,7 +1539,9 @@ export function SharedCanvasHost({
           useWorkstationStore.getState().setSelectedElementIds(matched);
           useWorkstationStore
             .getState()
-            .setStatusHint(`${isCrossing ? 'Crossing' : 'Window'} selected ${matched.length} element(s).`);
+            .setStatusHint(
+              `${isCrossing ? 'Crossing' : 'Window'} selected ${matched.length} element(s).`
+            );
         } else if (movedDist < 5 && e.button === 0) {
           pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
           pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1550,9 +1635,6 @@ export function SharedCanvasHost({
   }, [hostRef]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="pointer-events-none absolute inset-0 w-full h-full z-0"
-    />
+    <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 w-full h-full z-0" />
   );
 }

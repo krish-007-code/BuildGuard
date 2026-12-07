@@ -11,6 +11,7 @@ export interface User {
 
 export interface TokenResponse {
   access_token: string;
+  refresh_token?: string | null;
   token_type: string;
   user: User;
 }
@@ -276,7 +277,8 @@ export interface DefectOut {
   created_at: string;
 }
 
-export type PersonaRole = 'structural_engineer' | 'interior_qa' | 'project_manager' | 'safety_auditor';
+export type PersonaRole =
+  'structural_engineer' | 'interior_qa' | 'project_manager' | 'safety_auditor';
 export type SiteStage = 'foundation' | 'framing' | 'mep_fitout' | 'handover';
 export type RiskPriority = 'safety' | 'schedule' | 'cost' | 'balanced';
 export type StrictnessMode = 'strict' | 'standard' | 'lenient';

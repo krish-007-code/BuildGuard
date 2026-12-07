@@ -35,9 +35,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <h1 className="type-section-heading text-[var(--text-main)]">
               Workstation recovered from an unexpected error
             </h1>
-            <p className="type-secondary text-[var(--text-muted)]">
-              {this.state.message}
-            </p>
+            <p className="type-secondary text-[var(--text-muted)]">{this.state.message}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}

@@ -23,15 +23,59 @@ import type {
 } from './types';
 
 const TOKEN_KEY = 'bg_access_token';
-const API_BASE = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const REFRESH_KEY = 'bg_refresh_token';
+const API_BASE = (
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ??
+  ''
+).replace(/\/+$/, '');
 
 export function getStoredToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
 }
 
-export function setStoredToken(token: string | null): void {
-  if (token) sessionStorage.setItem(TOKEN_KEY, token);
-  else sessionStorage.removeItem(TOKEN_KEY);
+export function setStoredToken(token: string | null, refreshToken?: string | null): void {
+  if (token) {
+    sessionStorage.setItem(TOKEN_KEY, token);
+    if (refreshToken) sessionStorage.setItem(REFRESH_KEY, refreshToken);
+  } else {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(REFRESH_KEY);
+  }
+}
+
+export function getStoredRefreshToken(): string | null {
+  return sessionStorage.getItem(REFRESH_KEY);
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshAccessToken(): Promise<boolean> {
+  const refresh = getStoredRefreshToken();
+  if (!refresh) return false;
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    try {
+      const resp = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refresh }),
+      });
+      if (!resp.ok) {
+        setStoredToken(null);
+        return false;
+      }
+      const data = (await resp.json()) as TokenResponse;
+      setStoredToken(data.access_token, data.refresh_token);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
 }
 
 export class ApiError extends Error {
@@ -42,7 +86,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, allowRefresh = true): Promise<T> {
   const token = getStoredToken();
   const headers = new Headers(init.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -50,7 +94,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
+  const skipRefreshPaths = new Set(['/auth/login', '/auth/demo-session', '/auth/refresh']);
   const resp = await fetch(`${API_BASE}/api/v1${path}`, { ...init, headers });
+  if (
+    resp.status === 401 &&
+    allowRefresh &&
+    !skipRefreshPaths.has(path) &&
+    getStoredRefreshToken()
+  ) {
+    const refreshed = await tryRefreshAccessToken();
+    if (refreshed) {
+      return request<T>(path, init, false);
+    }
+  }
   if (!resp.ok) {
     let msg = `Request failed (${resp.status})`;
     try {
@@ -117,8 +173,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  deleteProject: (id: string) =>
-    request<void>(`/projects/${id}`, { method: 'DELETE' }),
+  deleteProject: (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' }),
 
   uploadProjectPhoto: (id: string, file: File) => {
     const fd = new FormData();
@@ -265,8 +320,7 @@ export const api = {
         : `/reviews/audit/${projectId}`
     ),
 
-  listReports: (projectId: string) =>
-    request<ReportOut[]>(`/reports/project/${projectId}`),
+  listReports: (projectId: string) => request<ReportOut[]>(`/reports/project/${projectId}`),
 
   generateReport: (projectId: string, title: string, snapshots_b64: string[]) =>
     request<ReportOut>(`/reports/generate/${projectId}`, {
@@ -283,8 +337,7 @@ export const api = {
     return resp.blob();
   },
 
-  listPhotos: (projectId: string) =>
-    request<PhotoOut[]>(`/photos/project/${projectId}`),
+  listPhotos: (projectId: string) => request<PhotoOut[]>(`/photos/project/${projectId}`),
 
   uploadInspectionPhoto: (projectId: string, title: string, locationLabel: string, file: File) => {
     const fd = new FormData();
@@ -297,8 +350,7 @@ export const api = {
     });
   },
 
-  listPhotoDefects: (photoId: string) =>
-    request<DefectOut[]>(`/defects/photo/${photoId}`),
+  listPhotoDefects: (photoId: string) => request<DefectOut[]>(`/defects/photo/${photoId}`),
 
   createDefect: (payload: {
     project_id: string;
@@ -319,8 +371,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  deleteDefect: (defectId: string) =>
-    request<void>(`/defects/${defectId}`, { method: 'DELETE' }),
+  deleteDefect: (defectId: string) => request<void>(`/defects/${defectId}`, { method: 'DELETE' }),
 
   suggestCracksOpencv: (photoId: string) =>
     request<{
@@ -380,7 +431,9 @@ export const api = {
     ),
 
   getSettings: (projectId?: string) =>
-    request<ToleranceSettings>(projectId ? `/settings?project_id=${encodeURIComponent(projectId)}` : '/settings'),
+    request<ToleranceSettings>(
+      projectId ? `/settings?project_id=${encodeURIComponent(projectId)}` : '/settings'
+    ),
 
   updateSettings: (payload: Partial<ToleranceSettings>, projectId?: string) =>
     request<ToleranceSettings>(

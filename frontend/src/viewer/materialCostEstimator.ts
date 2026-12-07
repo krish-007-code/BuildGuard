@@ -1,9 +1,5 @@
 import type { ElementItem, LevelItem, Project } from '../api/types';
-import {
-  CEMENT_GRADES,
-  IRON_GRADES,
-  type BuildingShapeType,
-} from './buildDraftUtils';
+import { CEMENT_GRADES, IRON_GRADES, type BuildingShapeType } from './buildDraftUtils';
 import { computeBuildingMeasurements } from './buildingMeasurements';
 
 export type CostCurrency = 'INR' | 'USD';
@@ -79,7 +75,10 @@ const CEMENT_BAGS_PER_M3: Record<'M25' | 'M40' | 'M60', number> = {
   M60: 9.6,
 };
 
-const TIER_MULTIPLIER: Record<FinishTier, { envelope: number; interiors: number; mep: number; label: string }> = {
+const TIER_MULTIPLIER: Record<
+  FinishTier,
+  { envelope: number; interiors: number; mep: number; label: string }
+> = {
   standard: { envelope: 0.85, interiors: 0.8, mep: 0.85, label: 'Standard' },
   commercial: { envelope: 1.0, interiors: 1.0, mep: 1.0, label: 'Commercial' },
   premium: { envelope: 1.28, interiors: 1.35, mep: 1.22, label: 'Premium' },
@@ -112,7 +111,11 @@ const RATES = {
   },
 } as const;
 
-export function formatCurrencyAmount(amount: number, currency: CostCurrency, compact = false): string {
+export function formatCurrencyAmount(
+  amount: number,
+  currency: CostCurrency,
+  compact = false
+): string {
   if (currency === 'INR') {
     if (compact) {
       if (amount >= 1e7) return `₹${(amount / 1e7).toFixed(2)} Cr`;
@@ -242,11 +245,16 @@ export function computeBuildingMaterialCost(
   const subFoundationVolM3 =
     footingVolM3 > 0.5
       ? footingVolM3
-      : effectiveFootprintM2 * (foundation === 'piles' ? 0.52 : foundation === 'raft' ? 0.42 : 0.28);
+      : effectiveFootprintM2 *
+        (foundation === 'piles' ? 0.52 : foundation === 'raft' ? 0.42 : 0.28);
 
   const concreteFactor = CEMENT_GRADES[cementGrade].factor;
-  const rawConcreteM3 = slabVolM3 + columnVolM3 + wallVolM3 * 0.45 + subFoundationVolM3 + stairFlights * 2.4;
-  const concreteM3 = Math.max(12, Number((rawConcreteM3 * (0.94 + (concreteFactor - 1) * 0.35)).toFixed(1)));
+  const rawConcreteM3 =
+    slabVolM3 + columnVolM3 + wallVolM3 * 0.45 + subFoundationVolM3 + stairFlights * 2.4;
+  const concreteM3 = Math.max(
+    12,
+    Number((rawConcreteM3 * (0.94 + (concreteFactor - 1) * 0.35)).toFixed(1))
+  );
 
   // Dry mix constituents
   const cementBags = Math.round(concreteM3 * CEMENT_BAGS_PER_M3[cementGrade]);
@@ -255,10 +263,7 @@ export function computeBuildingMaterialCost(
 
   // Steel tonnage: direct Beams + Rebar cages + embedded RCC reinforcement in slabs/columns/foundation
   const embeddedSteelKg =
-    slabVolM3 * 65 +
-    columnVolM3 * 105 +
-    subFoundationVolM3 * 80 +
-    wallVolM3 * 28;
+    slabVolM3 * 65 + columnVolM3 * 105 + subFoundationVolM3 * 80 + wallVolM3 * 28;
   const frameSteelTonnes = (beamSteelM3 + rebarSteelM3) * 7.85;
   const systemMultiplier =
     structuralSystem === 'steel' ? 1.32 : structuralSystem === 'composite' ? 1.18 : 1.0;
@@ -286,8 +291,7 @@ export function computeBuildingMaterialCost(
   const foundationExecutionCost = subFoundationVolM3 * rates.foundationM3[foundation];
   const glassCost = glassAreaM2 * rates.glassM2 * tier.envelope;
   const stairAndMasonryCost =
-    stairFlights * rates.stairFlight +
-    (gfaM2 * (currency === 'INR' ? 1450 : 58)) * tier.interiors;
+    stairFlights * rates.stairFlight + gfaM2 * (currency === 'INR' ? 1450 : 58) * tier.interiors;
   const furnitureCost = furnitureSets * rates.furnitureSet * tier.interiors;
   const paintCost = paintLitres * rates.paintLitre * tier.envelope;
   const laborMepCost =
@@ -322,7 +326,7 @@ export function computeBuildingMaterialCost(
       name: 'Sand & Crushed Aggregates',
       spec: `${sandTonnes} t M-Sand · ${aggregateTonnes} t 20mm Aggregate`,
       quantityDisplay: `${(sandTonnes + aggregateTonnes).toFixed(0)} t`,
-      unitRateDisplay: `${formatCurrencyAmount(Math.round((rates.sandTonne * 0.36 + rates.aggregateTonne * 0.64)), currency)} avg/t`,
+      unitRateDisplay: `${formatCurrencyAmount(Math.round(rates.sandTonne * 0.36 + rates.aggregateTonne * 0.64), currency)} avg/t`,
       costNumeric: sandAggCost,
       group: 'structure',
       accentColor: '#78716c',
@@ -340,7 +344,8 @@ export function computeBuildingMaterialCost(
     {
       id: 'glazing',
       name: 'Perimeter Glass & Glazing',
-      spec: glassAreaM2 > 0 ? 'Tempered curtain wall & aluminum mullions' : 'No glass facade selected',
+      spec:
+        glassAreaM2 > 0 ? 'Tempered curtain wall & aluminum mullions' : 'No glass facade selected',
       quantityDisplay: `${Math.round(glassAreaM2)} m²`,
       unitRateDisplay: `${formatCurrencyAmount(Math.round(rates.glassM2 * tier.envelope), currency)} / m²`,
       costNumeric: glassCost,
@@ -370,7 +375,10 @@ export function computeBuildingMaterialCost(
     {
       id: 'furniture',
       name: 'Interior Furniture & Fitout',
-      spec: furnitureSets > 0 ? `${furnitureSets} interior module(s) installed` : 'No furniture included',
+      spec:
+        furnitureSets > 0
+          ? `${furnitureSets} interior module(s) installed`
+          : 'No furniture included',
       quantityDisplay: `${furnitureSets} sets`,
       unitRateDisplay: `${formatCurrencyAmount(Math.round(rates.furnitureSet * tier.interiors), currency)} / set`,
       costNumeric: furnitureCost,
@@ -394,7 +402,8 @@ export function computeBuildingMaterialCost(
     .map((item) => ({
       ...item,
       costFormatted: formatCurrencyAmount(item.costNumeric, currency),
-      sharePct: totalCostNumeric > 0 ? Number(((item.costNumeric / totalCostNumeric) * 100).toFixed(1)) : 0,
+      sharePct:
+        totalCostNumeric > 0 ? Number(((item.costNumeric / totalCostNumeric) * 100).toFixed(1)) : 0,
     }))
     .sort((a, b) => b.costNumeric - a.costNumeric);
 

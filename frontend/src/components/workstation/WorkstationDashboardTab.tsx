@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Calculator,
   Download,
@@ -75,7 +76,7 @@ interface WorkstationDashboardTabProps {
   onSelectElementAndCompare: (elementId: string) => void;
 }
 
-export function WorkstationDashboardTab({
+export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
   activeProject,
   levels,
   elements,
@@ -117,9 +118,7 @@ export function WorkstationDashboardTab({
       {/* Overview Title & Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="type-page-title text-[var(--text-main)]">
-            Construction Overview
-          </h1>
+          <h1 className="type-page-title text-[var(--text-main)]">Construction Overview</h1>
           <p className="type-secondary text-[var(--text-muted)] mt-1">
             {activeProject.name}
             {activeProject.is_demo ? ' · Demo data' : ''}
@@ -207,9 +206,7 @@ export function WorkstationDashboardTab({
 
         <div className="stitch-card p-4 flex items-center justify-between gap-3 h-full">
           <div className="min-w-0 flex flex-col justify-between gap-2">
-            <div className="type-secondary text-[var(--text-muted)]">
-              Alignment error (RMSE)
-            </div>
+            <div className="type-secondary text-[var(--text-muted)]">Alignment error (RMSE)</div>
             <div className="type-card-number text-[var(--text-main)] truncate">
               {latestRun?.inlier_rmse_m !== null && latestRun?.inlier_rmse_m !== undefined
                 ? `${(latestRun.inlier_rmse_m * 1000).toFixed(1)} mm`
@@ -241,8 +238,8 @@ export function WorkstationDashboardTab({
                 Live 3D structural twin
               </h2>
               <div className="type-secondary cad-tabular text-[var(--text-muted)]">
-                {buildingMetrics.widthM} m × {buildingMetrics.depthM} m × {buildingMetrics.heightM} m ·{' '}
-                {scanPtsLabel} · ±{rmseMm.toFixed(1)} mm
+                {buildingMetrics.widthM} m × {buildingMetrics.depthM} m × {buildingMetrics.heightM}{' '}
+                m · {scanPtsLabel} · ±{rmseMm.toFixed(1)} mm
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -517,4 +514,4 @@ export function WorkstationDashboardTab({
       </div>
     </div>
   );
-}
+});

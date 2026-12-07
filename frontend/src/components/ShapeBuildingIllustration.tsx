@@ -221,13 +221,38 @@ export function ShapeBuildingIllustration({
   const renderLShape = () => (
     <g>
       <ellipse cx="160" cy="134" rx="82" ry="15" fill="#DED8C8" />
-      <polygon points="104,126 104,54 156,42 156,118" fill={wallLight} stroke={slabStroke} strokeWidth="1.1" />
-      <polygon points="156,118 156,42 184,54 184,126" fill={wallDark} stroke={slabStroke} strokeWidth="1.1" />
-      <polygon points="104,54 156,42 184,54 132,66" fill="#FAF7EE" stroke={slabStroke} strokeWidth="1.1" />
+      <polygon
+        points="104,126 104,54 156,42 156,118"
+        fill={wallLight}
+        stroke={slabStroke}
+        strokeWidth="1.1"
+      />
+      <polygon
+        points="156,118 156,42 184,54 184,126"
+        fill={wallDark}
+        stroke={slabStroke}
+        strokeWidth="1.1"
+      />
+      <polygon
+        points="104,54 156,42 184,54 132,66"
+        fill="#FAF7EE"
+        stroke={slabStroke}
+        strokeWidth="1.1"
+      />
       <polygon points="112,72 148,64 148,84 112,92" fill={glassFill} fillOpacity="0.74" />
       <polygon points="112,100 148,92 148,112 112,120" fill={glassFill} fillOpacity="0.74" />
-      <polygon points="152,126 152,82 216,90 216,130" fill={wallMid} stroke={slabStroke} strokeWidth="1.1" />
-      <polygon points="152,82 178,74 234,82 216,90" fill="#FAF7EE" stroke={slabStroke} strokeWidth="1.1" />
+      <polygon
+        points="152,126 152,82 216,90 216,130"
+        fill={wallMid}
+        stroke={slabStroke}
+        strokeWidth="1.1"
+      />
+      <polygon
+        points="152,82 178,74 234,82 216,90"
+        fill="#FAF7EE"
+        stroke={slabStroke}
+        strokeWidth="1.1"
+      />
       <polygon points="162,94 206,100 206,120 162,114" fill={glassFill} fillOpacity="0.78" />
     </g>
   );
@@ -238,16 +263,59 @@ export function ShapeBuildingIllustration({
     return (
       <g>
         <ellipse cx="160" cy="134" rx="86" ry="16" fill="#DED8C8" />
-        <rect x="128" y={isT ? 46 : 64} width="64" height="58" rx="2" fill={wallMid} stroke={slabStroke} strokeWidth="1" />
-        <rect x="136" y={isT ? 56 : 74} width="48" height="18" fill={glassFill} fillOpacity="0.72" />
-        <rect x="92" y="54" width="38" height="72" rx="2" fill={wallLight} stroke={slabStroke} strokeWidth="1.1" />
+        <rect
+          x="128"
+          y={isT ? 46 : 64}
+          width="64"
+          height="58"
+          rx="2"
+          fill={wallMid}
+          stroke={slabStroke}
+          strokeWidth="1"
+        />
+        <rect
+          x="136"
+          y={isT ? 56 : 74}
+          width="48"
+          height="18"
+          fill={glassFill}
+          fillOpacity="0.72"
+        />
+        <rect
+          x="92"
+          y="54"
+          width="38"
+          height="72"
+          rx="2"
+          fill={wallLight}
+          stroke={slabStroke}
+          strokeWidth="1.1"
+        />
         <rect x="98" y="64" width="26" height="14" fill={glassFill} fillOpacity="0.75" />
         <rect x="98" y="88" width="26" height="14" fill={glassFill} fillOpacity="0.75" />
-        <rect x="190" y={isH ? 54 : 62} width="38" height={isH ? 72 : 64} rx="2" fill={wallDark} stroke={slabStroke} strokeWidth="1.1" />
+        <rect
+          x="190"
+          y={isH ? 54 : 62}
+          width="38"
+          height={isH ? 72 : 64}
+          rx="2"
+          fill={wallDark}
+          stroke={slabStroke}
+          strokeWidth="1.1"
+        />
         <rect x="196" y="72" width="26" height="14" fill={glassFill} fillOpacity="0.82" />
         <rect x="196" y="96" width="26" height="14" fill={glassFill} fillOpacity="0.82" />
         {isT && (
-          <rect x="142" y="78" width="36" height="52" rx="2" fill="#FAF7EE" stroke={slabStroke} strokeWidth="1.1" />
+          <rect
+            x="142"
+            y="78"
+            width="36"
+            height="52"
+            rx="2"
+            fill="#FAF7EE"
+            stroke={slabStroke}
+            strokeWidth="1.1"
+          />
         )}
       </g>
     );
@@ -310,16 +378,26 @@ export function ShapeBuildingIllustration({
   else if (norm.includes('hex')) artwork = renderHexagon();
   else if (norm.includes('cyl')) artwork = renderCylinder();
   else if (norm.includes('l-')) artwork = renderLShape();
-  else if (norm.includes('u-') || norm.includes('h-') || norm.includes('t-')) artwork = renderUOrHOrTShape();
+  else if (norm.includes('u-') || norm.includes('h-') || norm.includes('t-'))
+    artwork = renderUOrHOrTShape();
 
   const formattedShape = norm.charAt(0).toUpperCase() + norm.slice(1);
 
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-[var(--bg-surface)]">
-      <svg viewBox="0 0 320 156" className="w-full h-full select-none" aria-label={`${formattedShape} house illustration`}>
+      <svg
+        viewBox="0 0 320 156"
+        className="w-full h-full select-none"
+        aria-label={`${formattedShape} house illustration`}
+      >
         <defs>
           <pattern id={`grid-${norm}`} width="20" height="20" patternUnits="userSpaceOnUse">
-            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(20, 20, 18, 0.055)" strokeWidth="0.7" />
+            <path
+              d="M 20 0 L 0 0 0 20"
+              fill="none"
+              stroke="rgba(20, 20, 18, 0.055)"
+              strokeWidth="0.7"
+            />
           </pattern>
         </defs>
         <rect width="320" height="156" fill={`url(#grid-${norm})`} />

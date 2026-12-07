@@ -24,7 +24,7 @@ export function computeSunPosition(
     Math.floor((date.getTime() - startOfYear.getTime()) / 86400000) + 1
   );
 
-  const declRad = (23.44 * Math.PI) / 180 * Math.sin(((2 * Math.PI) / 365) * (dayOfYear - 81));
+  const declRad = ((23.44 * Math.PI) / 180) * Math.sin(((2 * Math.PI) / 365) * (dayOfYear - 81));
   const latRad = (latitudeDeg * Math.PI) / 180;
 
   const localHours = timeMinutes / 60;

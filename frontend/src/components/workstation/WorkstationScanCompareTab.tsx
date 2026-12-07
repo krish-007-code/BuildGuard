@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Calculator, CheckCircle2, Cpu, Layers, Maximize2, Ruler } from 'lucide-react';
 import type { DeviationOut, ElementItem, LevelItem, Project, ReviewOut } from '../../api/types';
 import type { VisualStyle } from '../../stores/useWorkstationStore';
@@ -39,7 +40,7 @@ interface WorkstationScanCompareTabProps {
   onDownloadPdf: () => void;
 }
 
-export function WorkstationScanCompareTab({
+export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab({
   activeProject,
   levels,
   elements,
@@ -226,8 +227,7 @@ export function WorkstationScanCompareTab({
                   </span>
                   <span className="type-secondary cad-tabular text-[var(--text-muted)]">
                     W {buildingMetrics.widthM}m × D {buildingMetrics.depthM}m × H{' '}
-                    {buildingMetrics.heightM}m · Range{' '}
-                    {buildingMetrics.minPillarSpacingM ?? '—'}–
+                    {buildingMetrics.heightM}m · Range {buildingMetrics.minPillarSpacingM ?? '—'}–
                     {buildingMetrics.maxPillarSpacingM ?? '—'} m
                   </span>
                 </div>
@@ -415,4 +415,4 @@ export function WorkstationScanCompareTab({
       )}
     </div>
   );
-}
+});

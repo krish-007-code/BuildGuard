@@ -36,7 +36,9 @@ export function Modals({
   const [ifcFile, setIfcFile] = useState<File | null>(null);
   const [scanFile, setScanFile] = useState<File | null>(null);
   const [manualBimPts, setManualBimPts] = useState('[-5, 1.75, -4], [5, 1.75, -4], [0, 3.25, 4]');
-  const [manualScanPts, setManualScanPts] = useState('[-4.9, 1.83, -3.9], [5.1, 1.83, -4.5], [0.59, 3.33, 3.77]');
+  const [manualScanPts, setManualScanPts] = useState(
+    '[-4.9, 1.83, -3.9], [5.1, 1.83, -4.5], [0.59, 3.33, 3.77]'
+  );
   const [manualRefine, setManualRefine] = useState(true);
 
   const [name, setName] = useState('');
@@ -64,7 +66,8 @@ export function Modals({
         name: name.trim(),
         location: location.trim(),
         client: client.trim() || 'Internal Engineering',
-        category: createModalMode === 'scratch' ? 'Scratch Ground-Up Build' : 'Commercial High-Rise',
+        category:
+          createModalMode === 'scratch' ? 'Scratch Ground-Up Build' : 'Commercial High-Rise',
         type_tag: createModalMode === 'scratch' ? 'Scratch' : 'Superstructure',
         footprint_shape: shape,
         foundation_type: foundation,
@@ -159,7 +162,8 @@ export function Modals({
               </button>
             </div>
             <p className="type-secondary text-[var(--text-muted)]">
-              Parses building storeys, structural elements, and properties via IfcOpenShell and displays them in the 3D engine.
+              Parses building storeys, structural elements, and properties via IfcOpenShell and
+              displays them in the 3D engine.
             </p>
             <input
               aria-label="IFC file"
@@ -261,10 +265,13 @@ export function Modals({
               </button>
             </div>
             <p className="type-secondary text-[var(--text-muted)]">
-              Provide 3 corresponding [X, Y, Z] meter pairs on BIM and Scan when automatic FPFH+RANSAC needs manual seeding.
+              Provide 3 corresponding [X, Y, Z] meter pairs on BIM and Scan when automatic
+              FPFH+RANSAC needs manual seeding.
             </p>
             <div>
-              <label className="block type-secondary text-[var(--text-muted)] mb-1">3 BIM points ([x,y,z], ...)</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                3 BIM points ([x,y,z], ...)
+              </label>
               <input
                 aria-label="3 BIM points"
                 value={manualBimPts}
@@ -273,7 +280,9 @@ export function Modals({
               />
             </div>
             <div>
-              <label className="block type-secondary text-[var(--text-muted)] mb-1">3 scan points ([x,y,z], ...)</label>
+              <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                3 scan points ([x,y,z], ...)
+              </label>
               <input
                 aria-label="3 scan points"
                 value={manualScanPts}
@@ -315,7 +324,11 @@ export function Modals({
           <form
             role="dialog"
             aria-modal="true"
-            aria-label={createModalMode === 'scratch' ? 'Build a building from scratch' : 'Create new BIM project'}
+            aria-label={
+              createModalMode === 'scratch'
+                ? 'Build a building from scratch'
+                : 'Create new BIM project'
+            }
             onSubmit={submitProject}
             className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-lg p-4 space-y-3"
           >
@@ -337,7 +350,9 @@ export function Modals({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Project name *</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Project name *
+                </label>
                 <input
                   aria-label="Project name"
                   required
@@ -348,7 +363,9 @@ export function Modals({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Location</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Location
+                </label>
                 <input
                   aria-label="Location"
                   value={location}
@@ -361,7 +378,9 @@ export function Modals({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Footprint</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Footprint
+                </label>
                 <select
                   aria-label="Footprint"
                   value={shape}
@@ -375,7 +394,9 @@ export function Modals({
                 </select>
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Foundation</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Foundation
+                </label>
                 <select
                   aria-label="Foundation type"
                   value={foundation}
@@ -414,7 +435,9 @@ export function Modals({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Width (m)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Width (m)
+                </label>
                 <input
                   aria-label="Width in meters"
                   type="number"
@@ -426,7 +449,9 @@ export function Modals({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Depth (m)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Depth (m)
+                </label>
                 <input
                   aria-label="Depth in meters"
                   type="number"
@@ -438,7 +463,9 @@ export function Modals({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Initial floors</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Initial floors
+                </label>
                 <input
                   aria-label="Initial floors"
                   type="number"
@@ -496,7 +523,9 @@ export function Modals({
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Match ≤ (mm)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Match ≤ (mm)
+                </label>
                 <input
                   aria-label="Match threshold millimeters"
                   type="number"
@@ -507,7 +536,9 @@ export function Modals({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Minor ≤ (mm)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Minor ≤ (mm)
+                </label>
                 <input
                   aria-label="Minor threshold millimeters"
                   type="number"
@@ -518,7 +549,9 @@ export function Modals({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Min coverage ratio</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Min coverage ratio
+                </label>
                 <input
                   aria-label="Minimum coverage ratio"
                   type="number"
@@ -531,7 +564,9 @@ export function Modals({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Max noise σ (mm)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Max noise σ (mm)
+                </label>
                 <input
                   aria-label="Maximum noise sigma millimeters"
                   type="number"

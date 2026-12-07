@@ -8,11 +8,7 @@ import {
   type ElevationDir,
   type VisualStyle,
 } from '../stores/useWorkstationStore';
-import {
-  applyPanePreset,
-  clearPaneMeasurement,
-  registerViewportPane,
-} from './SharedCanvasHost';
+import { applyPanePreset, clearPaneMeasurement, registerViewportPane } from './SharedCanvasHost';
 import { ViewCube } from './ViewCube';
 
 const VISUAL_STYLES: VisualStyle[] = [
@@ -211,7 +207,9 @@ export function ThreeViewportPane({
         {/* Measurement Readout Pill */}
         {!minimal && (activeTool !== 'select' || measureText) && (
           <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 bg-[var(--bg-panel)] border border-[var(--accent-border)] rounded-[8px] type-secondary cad-tabular">
-            <span>{measureText ?? `${activeTool} active — click geometry (vertex, edge, face)`}</span>
+            <span>
+              {measureText ?? `${activeTool} active — click geometry (vertex, edge, face)`}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -230,7 +228,9 @@ export function ThreeViewportPane({
         {sectionBoxEnabled && (
           <div className="cad-panel-enter absolute bottom-2 left-2 z-20 w-72 bg-[var(--bg-panel)] border border-[var(--border-strong)] rounded-[12px] p-3 type-secondary space-y-2">
             <div className="font-bold flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <span className="type-secondary font-bold text-[var(--text-main)]">Section box faces (m)</span>
+              <span className="type-secondary font-bold text-[var(--text-main)]">
+                Section box faces (m)
+              </span>
               <span className="type-secondary text-[var(--accent)]">Drag 3D / Sliders</span>
             </div>
             {(
@@ -251,12 +251,12 @@ export function ThreeViewportPane({
                   max={hi}
                   step={0.5}
                   value={sectionBox[k]}
-                  onChange={(e) =>
-                    setSectionBox({ ...sectionBox, [k]: Number(e.target.value) })
-                  }
+                  onChange={(e) => setSectionBox({ ...sectionBox, [k]: Number(e.target.value) })}
                   className="flex-1 cad-slider"
                 />
-                <span className="w-12 text-right cad-tabular type-secondary">{sectionBox[k].toFixed(1)}</span>
+                <span className="w-12 text-right cad-tabular type-secondary">
+                  {sectionBox[k].toFixed(1)}
+                </span>
               </div>
             ))}
           </div>
@@ -266,7 +266,9 @@ export function ThreeViewportPane({
         {!minimal && sunPopoverOpen && (
           <div className="cad-panel-enter absolute bottom-2 right-2 z-30 w-72 bg-[var(--bg-panel)] border border-[var(--border-strong)] rounded-[12px] p-3 type-secondary space-y-2">
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <span className="type-secondary font-bold text-[var(--text-main)]">Sun &amp; location</span>
+              <span className="type-secondary font-bold text-[var(--text-main)]">
+                Sun &amp; location
+              </span>
               <button
                 type="button"
                 onClick={() => setSunPopoverOpen(false)}
@@ -287,7 +289,9 @@ export function ThreeViewportPane({
             <div>
               <div className="flex justify-between mb-1">
                 <span className="type-secondary text-[var(--text-muted)]">Local time</span>
-                <span className="font-bold cad-tabular">{sunHrs}:{sunMins}</span>
+                <span className="font-bold cad-tabular">
+                  {sunHrs}:{sunMins}
+                </span>
               </div>
               <input
                 type="range"
@@ -301,7 +305,9 @@ export function ThreeViewportPane({
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Lat (°)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Lat (°)
+                </label>
                 <input
                   type="number"
                   step="0.5"
@@ -311,7 +317,9 @@ export function ThreeViewportPane({
                 />
               </div>
               <div>
-                <label className="block type-secondary text-[var(--text-muted)] mb-1">Lon (°)</label>
+                <label className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Lon (°)
+                </label>
                 <input
                   type="number"
                   step="0.5"
@@ -328,7 +336,9 @@ export function ThreeViewportPane({
         {visibilityPopoverOpen && (
           <div className="cad-panel-enter absolute bottom-2 right-2 z-30 w-72 bg-[var(--bg-panel)] border border-[var(--border-strong)] rounded-[12px] p-3 type-secondary space-y-2 max-h-72 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <span className="type-secondary font-bold text-[var(--text-main)]">Categories &amp; transparency</span>
+              <span className="type-secondary font-bold text-[var(--text-main)]">
+                Categories &amp; transparency
+              </span>
               <button
                 type="button"
                 onClick={() => setVisibilityPopoverOpen(false)}
@@ -385,150 +395,158 @@ export function ThreeViewportPane({
 
       {/* Bottom View Control Bar */}
       {!minimal && (
-      <div className="p-2 bg-[var(--bg-chrome)] border-t border-[var(--border-thin)] flex flex-wrap items-center justify-between gap-2 type-secondary shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="View Scale"
-            value={viewScale}
-            onChange={(e) => setViewScale(e.target.value)}
-            className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] cad-tabular type-secondary focus:outline-none focus:border-[var(--accent-border)]"
-          >
-            {['1:50', '1:100', '1:200', '1:500'].map((sc) => (
-              <option key={sc} value={sc}>{sc}</option>
-            ))}
-          </select>
+        <div className="p-2 bg-[var(--bg-chrome)] border-t border-[var(--border-thin)] flex flex-wrap items-center justify-between gap-2 type-secondary shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="View Scale"
+              value={viewScale}
+              onChange={(e) => setViewScale(e.target.value)}
+              className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] cad-tabular type-secondary focus:outline-none focus:border-[var(--accent-border)]"
+            >
+              {['1:50', '1:100', '1:200', '1:500'].map((sc) => (
+                <option key={sc} value={sc}>
+                  {sc}
+                </option>
+              ))}
+            </select>
 
-          <select
-            aria-label="Detail Level"
-            value={detailLevel}
-            onChange={(e) => setDetailLevel(e.target.value as DetailLevel)}
-            className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary focus:outline-none focus:border-[var(--accent-border)]"
-          >
-            {['Coarse', 'Medium', 'Fine'].map((dl) => (
-              <option key={dl} value={dl}>{dl}</option>
-            ))}
-          </select>
+            <select
+              aria-label="Detail Level"
+              value={detailLevel}
+              onChange={(e) => setDetailLevel(e.target.value as DetailLevel)}
+              className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary focus:outline-none focus:border-[var(--accent-border)]"
+            >
+              {['Coarse', 'Medium', 'Fine'].map((dl) => (
+                <option key={dl} value={dl}>
+                  {dl}
+                </option>
+              ))}
+            </select>
 
-          <select
-            aria-label="Visual Style"
-            value={styleOverride ?? visualStyle}
-            disabled={Boolean(styleOverride)}
-            onChange={(e) => setVisualStyle(e.target.value as VisualStyle)}
-            className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary disabled:opacity-60 focus:outline-none focus:border-[var(--accent-border)]"
-          >
-            {VISUAL_STYLES.map((vs) => (
-              <option key={vs} value={vs}>{vs}</option>
-            ))}
-          </select>
+            <select
+              aria-label="Visual Style"
+              value={styleOverride ?? visualStyle}
+              disabled={Boolean(styleOverride)}
+              onChange={(e) => setVisualStyle(e.target.value as VisualStyle)}
+              className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary disabled:opacity-60 focus:outline-none focus:border-[var(--accent-border)]"
+            >
+              {VISUAL_STYLES.map((vs) => (
+                <option key={vs} value={vs}>
+                  {vs}
+                </option>
+              ))}
+            </select>
 
-          <select
-            aria-label="Background Mode"
-            value={backgroundMode}
-            onChange={(e) => setBackgroundMode(e.target.value as BackgroundMode)}
-            className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary focus:outline-none focus:border-[var(--accent-border)]"
-          >
-            <option value="plain">Plain</option>
-            <option value="gradient">Tinted</option>
-            <option value="sky">Sky</option>
-          </select>
+            <select
+              aria-label="Background Mode"
+              value={backgroundMode}
+              onChange={(e) => setBackgroundMode(e.target.value as BackgroundMode)}
+              className="min-h-[40px] px-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary focus:outline-none focus:border-[var(--accent-border)]"
+            >
+              <option value="plain">Plain</option>
+              <option value="gradient">Tinted</option>
+              <option value="sky">Sky</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleProjection}
+              className="min-h-[40px] px-3 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] type-secondary cad-transition cursor-pointer"
+              title="Toggle perspective or orthographic"
+            >
+              {projection === 'perspective' ? 'Persp' : 'Ortho'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!sunEnabled) toggleSun();
+                setSunPopoverOpen(!sunPopoverOpen);
+              }}
+              className={`min-h-[40px] px-3 rounded-[8px] border flex items-center gap-1 cad-transition cursor-pointer type-secondary ${
+                sunEnabled
+                  ? 'bg-[var(--accent-bg)] border-[var(--accent-bg)] text-[var(--accent-fg)] font-bold'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+              title="Sun & location"
+            >
+              <Sun className="w-4 h-4" />
+              <span>Sun</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleShadows}
+              className={`min-h-[40px] px-3 rounded-[8px] border cad-transition cursor-pointer type-secondary ${
+                shadowsEnabled
+                  ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-main)] font-bold'
+                  : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              Shadows
+            </button>
+            <button
+              type="button"
+              onClick={toggleGridAndLevels}
+              className={`min-h-[40px] min-w-[40px] px-2 rounded-[8px] border flex items-center justify-center cad-transition cursor-pointer ${
+                showGridAndLevels
+                  ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-main)]'
+                  : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+              title="Toggle grid and levels"
+            >
+              <Grid3x3 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibilityPopoverOpen(!visibilityPopoverOpen)}
+              className={`min-h-[40px] px-3 rounded-[8px] border type-secondary font-bold cad-transition cursor-pointer ${
+                visibilityPopoverOpen
+                  ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-thin)] hover:border-[var(--border-strong)]'
+              }`}
+              title="Category visibility and transparency"
+            >
+              Layers
+            </button>
+            <button
+              type="button"
+              disabled={selectedElementIds.length === 0}
+              onClick={isolateSelected}
+              className={`min-h-[40px] min-w-[40px] px-2 rounded-[8px] border flex items-center justify-center cad-transition cursor-pointer disabled:opacity-40 ${
+                isolatedElementIds.length > 0
+                  ? 'border-[var(--amber-accent)] text-[var(--amber-accent)] bg-[var(--amber-soft)]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-muted)]'
+              }`}
+              title="Isolate selected"
+            >
+              <Focus className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={selectedElementIds.length === 0}
+              onClick={hideSelected}
+              className="min-h-[40px] min-w-[40px] px-2 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center cad-transition cursor-pointer disabled:opacity-40"
+              title="Hide selected"
+            >
+              <EyeOff className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={revealAllHidden}
+              className={`min-h-[40px] min-w-[40px] px-2 rounded-[8px] border flex items-center justify-center cad-transition cursor-pointer ${
+                hiddenElementIds.length > 0 ||
+                isolatedElementIds.length > 0 ||
+                hiddenCategories.length > 0
+                  ? 'border-[var(--accent-border)] text-[var(--accent)] bg-[var(--accent-soft)]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-muted)]'
+              }`}
+              title="Reveal all hidden"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleProjection}
-            className="min-h-[40px] px-3 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] type-secondary cad-transition cursor-pointer"
-            title="Toggle perspective or orthographic"
-          >
-            {projection === 'perspective' ? 'Persp' : 'Ortho'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!sunEnabled) toggleSun();
-              setSunPopoverOpen(!sunPopoverOpen);
-            }}
-            className={`min-h-[40px] px-3 rounded-[8px] border flex items-center gap-1 cad-transition cursor-pointer type-secondary ${
-              sunEnabled
-                ? 'bg-[var(--accent-bg)] border-[var(--accent-bg)] text-[var(--accent-fg)] font-bold'
-                : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
-            }`}
-            title="Sun & location"
-          >
-            <Sun className="w-4 h-4" />
-            <span>Sun</span>
-          </button>
-          <button
-            type="button"
-            onClick={toggleShadows}
-            className={`min-h-[40px] px-3 rounded-[8px] border cad-transition cursor-pointer type-secondary ${
-              shadowsEnabled
-                ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-main)] font-bold'
-                : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
-            }`}
-          >
-            Shadows
-          </button>
-          <button
-            type="button"
-            onClick={toggleGridAndLevels}
-            className={`min-h-[40px] min-w-[40px] px-2 rounded-[8px] border flex items-center justify-center cad-transition cursor-pointer ${
-              showGridAndLevels
-                ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-main)]'
-                : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
-            }`}
-            title="Toggle grid and levels"
-          >
-            <Grid3x3 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setVisibilityPopoverOpen(!visibilityPopoverOpen)}
-            className={`min-h-[40px] px-3 rounded-[8px] border type-secondary font-bold cad-transition cursor-pointer ${
-              visibilityPopoverOpen
-                ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
-                : 'bg-[var(--bg-surface)] border-[var(--border-thin)] hover:border-[var(--border-strong)]'
-            }`}
-            title="Category visibility and transparency"
-          >
-            Layers
-          </button>
-          <button
-            type="button"
-            disabled={selectedElementIds.length === 0}
-            onClick={isolateSelected}
-            className={`min-h-[40px] min-w-[40px] px-2 rounded-[8px] border flex items-center justify-center cad-transition cursor-pointer disabled:opacity-40 ${
-              isolatedElementIds.length > 0
-                ? 'border-[var(--amber-accent)] text-[var(--amber-accent)] bg-[var(--amber-soft)]'
-                : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-muted)]'
-            }`}
-            title="Isolate selected"
-          >
-            <Focus className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            disabled={selectedElementIds.length === 0}
-            onClick={hideSelected}
-            className="min-h-[40px] min-w-[40px] px-2 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center cad-transition cursor-pointer disabled:opacity-40"
-            title="Hide selected"
-          >
-            <EyeOff className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={revealAllHidden}
-            className={`min-h-[40px] min-w-[40px] px-2 rounded-[8px] border flex items-center justify-center cad-transition cursor-pointer ${
-              hiddenElementIds.length > 0 || isolatedElementIds.length > 0 || hiddenCategories.length > 0
-                ? 'border-[var(--accent-border)] text-[var(--accent)] bg-[var(--accent-soft)]'
-                : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-muted)]'
-            }`}
-            title="Reveal all hidden"
-          >
-            <Eye className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
       )}
     </div>
   );

@@ -1,11 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  AtSign,
-  CheckCircle2,
-  FileText,
-} from 'lucide-react';
+import { Activity, AlertTriangle, AtSign, CheckCircle2, FileText } from 'lucide-react';
 import type {
   AlignmentRunOut,
   AuditEntryOut,
@@ -15,13 +9,7 @@ import type {
 } from '../api/types';
 
 /* ── Forest Green Architectural SVG Donut Ring ──────────────── */
-export function DonutProgressWidget({
-  percent,
-  size = 60,
-}: {
-  percent: number;
-  size?: number;
-}) {
+export function DonutProgressWidget({ percent, size = 60 }: { percent: number; size?: number }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const strokeWidth = 6.5;
   const r = (size - strokeWidth) / 2;
@@ -62,13 +50,7 @@ export function DonutProgressWidget({
 }
 
 /* ── Pentagon Radar Coverage Polygon Gauge ──────────────────── */
-export function RadarCoverageWidget({
-  percent,
-  size = 56,
-}: {
-  percent: number;
-  size?: number;
-}) {
+export function RadarCoverageWidget({ percent, size = 56 }: { percent: number; size?: number }) {
   const clamped = Math.max(15, Math.min(100, Math.round(percent)));
   const cx = size / 2;
   const cy = size / 2;
@@ -85,9 +67,7 @@ export function RadarCoverageWidget({
     return pts.join(' ');
   };
 
-  const baseWeights = [0.85, 0.92, 0.72, 0.68, 0.88].map(
-    (w) => 0.35 + ((clamped / 100) * 0.65) * w
-  );
+  const baseWeights = [0.85, 0.92, 0.72, 0.68, 0.88].map((w) => 0.35 + (clamped / 100) * 0.65 * w);
 
   return (
     <svg
@@ -148,9 +128,7 @@ export function BudgetUtilizationCard({
       </div>
 
       <div className="w-full flex flex-wrap items-baseline justify-between gap-2">
-        <span className="type-card-number text-[var(--text-main)]">
-          {clamped}%
-        </span>
+        <span className="type-card-number text-[var(--text-main)]">{clamped}%</span>
         <span className="type-secondary cad-tabular text-[var(--text-muted)]">
           {spentCompact} est.
         </span>
@@ -218,16 +196,13 @@ export function ProjectAnalyticsChart({
 
   const areaPath = `${actualPath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
 
-  const focusCoord =
-    hoverIdx !== null ? coords[hoverIdx] : coords[coords.length - 1];
+  const focusCoord = hoverIdx !== null ? coords[hoverIdx] : coords[coords.length - 1];
 
   return (
     <div className="stitch-card p-4 flex flex-col justify-between h-full">
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div>
-          <h3 className="type-section-heading text-[var(--text-main)]">
-            {title}
-          </h3>
+          <h3 className="type-section-heading text-[var(--text-main)]">{title}</h3>
           <p className="type-secondary text-[var(--text-muted)] mt-1">{subtitle}</p>
         </div>
         <div className="flex items-center gap-4 type-secondary text-[var(--text-muted)]">
@@ -329,15 +304,10 @@ export function ProjectAnalyticsChart({
 
           {/* Active node percentage pill */}
           {focusCoord && (
-            <g transform={`translate(${Math.min(W - 56, Math.max(padL + 20, focusCoord.x))}, ${Math.max(20, focusCoord.yActual - 20)})`}>
-              <rect
-                x="-24"
-                y="-13"
-                width="48"
-                height="24"
-                rx="8"
-                fill="var(--accent-bg)"
-              />
+            <g
+              transform={`translate(${Math.min(W - 56, Math.max(padL + 20, focusCoord.x))}, ${Math.max(20, focusCoord.yActual - 20)})`}
+            >
+              <rect x="-24" y="-13" width="48" height="24" rx="8" fill="var(--accent-bg)" />
               <text
                 x="0"
                 y="4"
@@ -425,9 +395,7 @@ export function RecentActivityFeed({
       });
     }
 
-    const worstFlagged = deviations.find(
-      (d) => d.status === 'critical' || d.status === 'minor'
-    );
+    const worstFlagged = deviations.find((d) => d.status === 'critical' || d.status === 'minor');
     if (worstFlagged) {
       out.push({
         id: `warn-${worstFlagged.id}`,
@@ -508,9 +476,7 @@ export function RecentActivityFeed({
   return (
     <div className="stitch-card p-4 flex flex-col justify-between h-full">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h3 className="type-section-heading text-[var(--text-main)]">
-          Recent activity
-        </h3>
+        <h3 className="type-section-heading text-[var(--text-main)]">Recent activity</h3>
         <button
           type="button"
           onClick={onViewAll}
@@ -524,10 +490,7 @@ export function RecentActivityFeed({
         {items.map((item) => {
           const st = iconStyle[item.kind] ?? iconStyle.audit;
           return (
-            <div
-              key={item.id}
-              className="flex items-center justify-between gap-3 py-2"
-            >
+            <div key={item.id} className="flex items-center justify-between gap-3 py-2">
               <div className="flex items-center gap-3 min-w-0">
                 <span
                   className={`h-8 w-8 rounded-[8px] border flex items-center justify-center shrink-0 ${st.bg}`}

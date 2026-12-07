@@ -1,10 +1,7 @@
 import { useRef } from 'react';
 import { X } from 'lucide-react';
 import type { DeviationOut, ElementItem, Project, ProjectTree } from '../api/types';
-import {
-  useWorkstationStore,
-  type ViewportTabId,
-} from '../stores/useWorkstationStore';
+import { useWorkstationStore, type ViewportTabId } from '../stores/useWorkstationStore';
 import { SharedCanvasHost } from '../viewer/SharedCanvasHost';
 import { ThreeViewportPane } from '../viewer/ThreeViewportPane';
 import { BuildAiView } from './BuildAiView';
@@ -156,23 +153,12 @@ export function ViewportHost({
     }
 
     if (vpId === 'defects') {
-      return (
-        <DefectVisionView
-          project={activeProject}
-          onOpenAiInspector={onOpenAiInspector}
-        />
-      );
+      return <DefectVisionView project={activeProject} onOpenAiInspector={onOpenAiInspector} />;
     }
     if (vpId === 'build-ai') {
       return <BuildAiView project={activeProject} />;
     }
-    return (
-      <ReportsView
-        project={activeProject}
-        elements={elements}
-        deviations={deviations}
-      />
-    );
+    return <ReportsView project={activeProject} elements={elements} deviations={deviations} />;
   }
 
   return (
@@ -191,7 +177,11 @@ export function ViewportHost({
                     : 'bg-[var(--bg-surface)] border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
-                <button type="button" onClick={() => openViewport(vp)} className="cursor-pointer whitespace-nowrap min-h-[38px]">
+                <button
+                  type="button"
+                  onClick={() => openViewport(vp)}
+                  className="cursor-pointer whitespace-nowrap min-h-[38px]"
+                >
                   {TAB_LABELS[vp]}
                 </button>
                 {openViewports.length > 1 && (

@@ -14,12 +14,7 @@ interface DashboardViewProps {
   deviations: DeviationOut[];
 }
 
-export function DashboardView({
-  project,
-  levels,
-  elements,
-  deviations,
-}: DashboardViewProps) {
+export function DashboardView({ project, levels, elements, deviations }: DashboardViewProps) {
   const { openViewport, selectedElementIds, setSelectedElementIds } = useWorkstationStore();
   const [showCostPanel, setShowCostPanel] = useState(false);
 
@@ -102,15 +97,28 @@ export function DashboardView({
 
       {/* Status KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-stretch">
-        <KpiCard label="Match (<=5mm)" value={counts.match ?? 0} tone="text-emerald-800 dark:text-emerald-300" />
-        <KpiCard label="Minor (>5..25)" value={counts.minor ?? 0} tone="text-[var(--amber-accent)]" />
-        <KpiCard label="Critical (>25)" value={counts.critical ?? 0} tone="text-rose-800 dark:text-rose-300" />
+        <KpiCard
+          label="Match (<=5mm)"
+          value={counts.match ?? 0}
+          tone="text-emerald-800 dark:text-emerald-300"
+        />
+        <KpiCard
+          label="Minor (>5..25)"
+          value={counts.minor ?? 0}
+          tone="text-[var(--amber-accent)]"
+        />
+        <KpiCard
+          label="Critical (>25)"
+          value={counts.critical ?? 0}
+          tone="text-rose-800 dark:text-rose-300"
+        />
         <KpiCard label="Missing" value={counts.missing ?? 0} tone="text-[var(--accent)]" />
         <KpiCard label="Uncertain" value={counts.uncertain ?? 0} tone="text-[var(--text-muted)]" />
         <KpiCard
           label="Alignment RMSE"
           value={
-            dash?.latest_alignment?.rmse_mm !== null && dash?.latest_alignment?.rmse_mm !== undefined
+            dash?.latest_alignment?.rmse_mm !== null &&
+            dash?.latest_alignment?.rmse_mm !== undefined
               ? `${dash.latest_alignment.rmse_mm} mm`
               : 'Not run'
           }
@@ -142,7 +150,9 @@ export function DashboardView({
         <div className="lg:col-span-7 stitch-card p-4 flex flex-col h-80">
           <div className="font-bold type-section-heading border-b border-[var(--border-thin)] pb-2 mb-3 flex justify-between">
             <span>Per-level progress ({dash?.level_progress.length ?? levels.length} levels)</span>
-            <span className="type-secondary font-normal text-[var(--text-muted)]">Match vs flagged</span>
+            <span className="type-secondary font-normal text-[var(--text-muted)]">
+              Match vs flagged
+            </span>
           </div>
           <div className="flex-1 overflow-y-auto space-y-2">
             {(dash?.level_progress ?? []).map((lp) => {
@@ -161,9 +171,14 @@ export function DashboardView({
                       </span>
                     </span>
                     <span className="cad-tabular">
-                      <span className="text-emerald-800 dark:text-emerald-300 font-bold">{lp.match_count} match</span> ·{' '}
-                      <span className="text-[var(--amber-accent)] font-bold">{lp.flagged_count} flagged</span> /{' '}
-                      {lp.element_count}
+                      <span className="text-emerald-800 dark:text-emerald-300 font-bold">
+                        {lp.match_count} match
+                      </span>{' '}
+                      ·{' '}
+                      <span className="text-[var(--amber-accent)] font-bold">
+                        {lp.flagged_count} flagged
+                      </span>{' '}
+                      / {lp.element_count}
                     </span>
                   </div>
                   <div className="h-2 bg-[var(--bg-surface)] rounded-[8px] overflow-hidden">
@@ -184,7 +199,9 @@ export function DashboardView({
         <div className="stitch-card p-4 space-y-2">
           <div className="type-section-heading border-b border-[var(--border-thin)] pb-2 flex justify-between">
             <span>Elements ({elements.length})</span>
-            <span className="type-secondary font-normal text-[var(--text-muted)]">Click to inspect</span>
+            <span className="type-secondary font-normal text-[var(--text-muted)]">
+              Click to inspect
+            </span>
           </div>
           <div className="max-h-60 overflow-y-auto divide-y divide-[var(--border-thin)]">
             {elements.slice(0, 80).map((el) => {
@@ -219,7 +236,8 @@ export function DashboardView({
           <div className="max-h-60 overflow-y-auto space-y-2">
             {(dash?.recent_reviews ?? []).length === 0 ? (
               <div className="type-secondary text-[var(--text-muted)] py-4 text-center">
-                No reviews recorded yet. Select an element and submit Pending, Flagged, or Verified in Properties.
+                No reviews recorded yet. Select an element and submit Pending, Flagged, or Verified
+                in Properties.
               </div>
             ) : (
               dash?.recent_reviews.map((rv) => (
@@ -228,12 +246,16 @@ export function DashboardView({
                   className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="type-body font-bold truncate">{rv.element_name || rv.element_id}</span>
+                    <span className="type-body font-bold truncate">
+                      {rv.element_name || rv.element_id}
+                    </span>
                     <span className="px-2 py-1 type-secondary font-bold bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px]">
                       {rv.status}
                     </span>
                   </div>
-                  <div className="type-secondary text-[var(--text-muted)]">{rv.comment || 'No comment'}</div>
+                  <div className="type-secondary text-[var(--text-muted)]">
+                    {rv.comment || 'No comment'}
+                  </div>
                   <div className="type-secondary text-[var(--text-muted)]">
                     By {rv.reviewer_name} · {new Date(rv.updated_at).toLocaleString()}
                   </div>

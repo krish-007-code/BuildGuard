@@ -15,10 +15,7 @@ const _line = new THREE.Line3();
 /**
  * Resolves exact Vertex, Edge, or Face snap points on a BVH-raycast intersection.
  */
-export function snapIntersectionPoint(
-  hit: THREE.Intersection,
-  mode: SnapMode
-): SnapResult {
+export function snapIntersectionPoint(hit: THREE.Intersection, mode: SnapMode): SnapResult {
   const mesh = hit.object as THREE.Mesh;
   const hitWorld = hit.point.clone();
 

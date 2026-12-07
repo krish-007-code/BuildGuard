@@ -27,9 +27,17 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   const [notes, setNotes] = useState('');
 
   const [drawStart, setDrawStart] = useState<{ x: number; y: number } | null>(null);
-  const [draftBox, setDraftBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [draftBox, setDraftBox] = useState<{ x: number; y: number; w: number; h: number } | null>(
+    null
+  );
   const [cvSuggestions, setCvSuggestions] = useState<
-    Array<{ bbox_x_pct: number; bbox_y_pct: number; bbox_w_pct: number; bbox_h_pct: number; label: string }>
+    Array<{
+      bbox_x_pct: number;
+      bbox_y_pct: number;
+      bbox_w_pct: number;
+      bbox_h_pct: number;
+      label: string;
+    }>
   >([]);
   const [cvWarning, setCvWarning] = useState<string | null>(null);
   const [photoBlob, setPhotoBlob] = useState<{ photoId: string; url: string } | null>(null);
@@ -90,7 +98,13 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   });
 
   const createBoxMut = useMutation({
-    mutationFn: (box: { x: number; y: number; w: number; h: number; src: 'manual' | 'opencv_experimental' }) =>
+    mutationFn: (box: {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      src: 'manual' | 'opencv_experimental';
+    }) =>
       api.createDefect({
         project_id: project.id,
         photo_id: activePhoto!.id,
@@ -248,7 +262,8 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
             DefectVision — Photo surface annotation
           </h2>
           <p className="type-secondary text-[var(--text-muted)] mt-1">
-            Upload site photos and draw bounding boxes manually. Boxes belong strictly to the photo they were drawn on.
+            Upload site photos and draw bounding boxes manually. Boxes belong strictly to the photo
+            they were drawn on.
           </p>
         </div>
 
@@ -266,10 +281,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
         {/* Left: Photo Upload & Gallery */}
         <div className="lg:col-span-4 space-y-4">
           {canEdit && (
-            <form
-              onSubmit={handleUploadSubmit}
-              className="stitch-card p-4 space-y-3"
-            >
+            <form onSubmit={handleUploadSubmit} className="stitch-card p-4 space-y-3">
               <div className="type-section-heading flex items-center gap-2 text-[var(--text-main)]">
                 <Upload className="w-4 h-4 text-[var(--accent)]" />
                 <span>Upload site photo</span>
@@ -337,7 +349,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                       : 'border-[var(--border-thin)] bg-[var(--bg-app)] hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  <div className="type-body font-bold truncate text-[var(--text-main)]">{p.title}</div>
+                  <div className="type-body font-bold truncate text-[var(--text-main)]">
+                    {p.title}
+                  </div>
                   <div className="type-secondary cad-tabular text-[var(--text-muted)]">
                     {p.location_label} · {p.width_px} × {p.height_px} px
                   </div>
@@ -357,7 +371,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="type-section-heading text-[var(--text-main)]">{activePhoto.title}</span>
+                  <span className="type-section-heading text-[var(--text-main)]">
+                    {activePhoto.title}
+                  </span>
                   <span className="ml-2 type-secondary text-[var(--text-muted)]">
                     Drag on image to draw a manual defect box
                   </span>
@@ -474,7 +490,12 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               {draftBox && canEdit && (
                 <div className="cad-panel-enter p-3 bg-[var(--bg-surface)] border border-[var(--accent-border)] rounded-[12px] grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
                   <div>
-                    <label htmlFor="dv-defect-title" className="block type-secondary text-[var(--text-muted)] mb-1">Title</label>
+                    <label
+                      htmlFor="dv-defect-title"
+                      className="block type-secondary text-[var(--text-muted)] mb-1"
+                    >
+                      Title
+                    </label>
                     <input
                       id="dv-defect-title"
                       value={defectTitle}
@@ -483,7 +504,12 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     />
                   </div>
                   <div>
-                    <label htmlFor="dv-defect-type" className="block type-secondary text-[var(--text-muted)] mb-1">Type</label>
+                    <label
+                      htmlFor="dv-defect-type"
+                      className="block type-secondary text-[var(--text-muted)] mb-1"
+                    >
+                      Type
+                    </label>
                     <select
                       id="dv-defect-type"
                       value={defectType}
@@ -498,11 +524,20 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="dv-defect-severity" className="block type-secondary text-[var(--text-muted)] mb-1">Severity</label>
+                    <label
+                      htmlFor="dv-defect-severity"
+                      className="block type-secondary text-[var(--text-muted)] mb-1"
+                    >
+                      Severity
+                    </label>
                     <select
                       id="dv-defect-severity"
                       value={severity}
-                      onChange={(e) => setSeverity(e.target.value as 'critical' | 'minor' | 'missing' | 'uncertain')}
+                      onChange={(e) =>
+                        setSeverity(
+                          e.target.value as 'critical' | 'minor' | 'missing' | 'uncertain'
+                        )
+                      }
                       className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                     >
                       <option value="minor">Minor</option>
@@ -512,7 +547,12 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="dv-defect-metric" className="block type-secondary text-[var(--text-muted)] mb-1">Metric / Notes</label>
+                    <label
+                      htmlFor="dv-defect-metric"
+                      className="block type-secondary text-[var(--text-muted)] mb-1"
+                    >
+                      Metric / Notes
+                    </label>
                     <input
                       id="dv-defect-metric"
                       value={metricLabel}
@@ -555,9 +595,12 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex items-center justify-between gap-2"
                   >
                     <div>
-                      <span className="type-body font-bold text-[var(--text-main)]">{df.title}</span>
+                      <span className="type-body font-bold text-[var(--text-main)]">
+                        {df.title}
+                      </span>
                       <span className="ml-2 type-secondary text-[var(--text-muted)]">
-                        {df.defect_type} · {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} · {df.source}
+                        {df.defect_type} ·{' '}
+                        {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} · {df.source}
                       </span>
                     </div>
                     {canEdit && (

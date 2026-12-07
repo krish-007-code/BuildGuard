@@ -39,8 +39,7 @@ export function WorkstationProjectsTab({
             onClick={onOpenNewProjectModal}
             className="min-h-[40px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body px-4 py-2 rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
           >
-            <FolderPlus className="w-4 h-4" />
-            + New project &amp; photo
+            <FolderPlus className="w-4 h-4" />+ New project &amp; photo
           </button>
         )}
       </div>

@@ -11,7 +11,8 @@
     "lint": "node scripts/check.mjs lint",
     "test": "node scripts/check.mjs test",
     "check": "node scripts/check.mjs all",
-    "format": "npm --prefix frontend exec -- prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "format": "npm --prefix frontend run format",
+    "format:check": "npm --prefix frontend run format:check",
     "test:e2e": "node frontend/e2e/e2e-audit.mjs"
   }
 }

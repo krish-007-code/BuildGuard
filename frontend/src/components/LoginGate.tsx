@@ -25,10 +25,12 @@ export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: bool
         setStatusNote('Server is still warming up… retrying connection.');
       }
       const res = await api.demoSession();
-      setStoredToken(res.access_token);
+      setStoredToken(res.access_token, res.refresh_token);
       setUser(res.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Unable to launch ${WORKSPACE_ENTRY_NAME} right now`);
+      setError(
+        err instanceof Error ? err.message : `Unable to launch ${WORKSPACE_ENTRY_NAME} right now`
+      );
     } finally {
       window.clearTimeout(wakeTimer);
       setStatusNote(null);
