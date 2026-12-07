@@ -32,7 +32,10 @@ jobs:
       - name: Typecheck (Mypy)
         run: mypy app
       - name: Verify Alembic Migrations Match Models
-        run: alembic check
+        run: |
+          alembic upgrade head
+          alembic check
+          rm -f buildguard.db
       - name: Run Unit & Integration Tests (80% Coverage Gate)
         env:
           JWT_SECRET_KEY: ci-test-only-ephemeral-secret-32chars
@@ -89,6 +92,6 @@ jobs:
         run: |
           node scripts/dev.mjs &
           DEV_PID=$!
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
-          npx --prefix frontend playwright test e2e/a11y-axe.spec.ts e2e/button-audit.spec.ts --workers=1 --reporter=list
+          for i in $(seq 1 45); do curl -sf http://127.0.0.1:8000/health >/dev/null && curl -sf http://127.0.0.1:5173 >/dev/null && break; sleep 1; done
+          (cd frontend && npx playwright test e2e/a11y-axe.spec.ts e2e/button-audit.spec.ts --workers=1 --reporter=list)
           kill $DEV_PID || true
