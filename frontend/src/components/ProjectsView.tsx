@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { AuthorizedImage } from './AuthorizedImage';
 import { ShapeBuildingIllustration } from './StitchWidgets';
 
 interface ProjectsViewProps {
@@ -138,7 +139,7 @@ export function ProjectsView({
               <div>
                 <div className="h-36 bg-[var(--bg-surface)] border-b border-[var(--border-thin)] relative flex items-end p-3 overflow-hidden">
                   {proj.photo_path ? (
-                    <img
+                    <AuthorizedImage
                       src={proj.photo_path}
                       alt={proj.name}
                       className="absolute inset-0 w-full h-full object-cover"

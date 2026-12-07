@@ -1,5 +1,6 @@
 import { FolderPlus, Trash2 } from 'lucide-react';
 import type { Project } from '../../api/types';
+import { AuthorizedImage } from '../AuthorizedImage';
 import { ShapeBuildingIllustration } from '../ShapeBuildingIllustration';
 
 interface WorkstationProjectsTabProps {
@@ -58,7 +59,7 @@ export function WorkstationProjectsTab({
                 <div className="relative h-44 bg-[var(--bg-surface)] flex items-center justify-center border-b border-[var(--border-thin)] overflow-hidden">
                   {p.photo_path ? (
                     <>
-                      <img
+                      <AuthorizedImage
                         src={p.photo_path}
                         alt={p.name}
                         className="w-full h-full object-contain"
@@ -67,7 +68,7 @@ export function WorkstationProjectsTab({
                         <button
                           type="button"
                           onClick={() => void onDeletePhoto(p.id)}
-                          className="min-h-[40px] absolute bottom-2 right-2 px-3 py-1 rounded-[8px] type-secondary font-bold bg-[var(--bg-panel)] hover:bg-rose-50 text-rose-800 border border-rose-700/30 flex items-center gap-1 cad-transition cursor-pointer"
+                          className="min-h-[40px] absolute bottom-2 right-2 px-3 py-1 rounded-[8px] type-secondary font-bold bg-[var(--bg-panel)] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-700/30 flex items-center gap-1 cad-transition cursor-pointer"
                           title="Remove uploaded photo and show shape model"
                         >
                           <Trash2 className="w-4 h-4" /> Remove photo
@@ -125,7 +126,7 @@ export function WorkstationProjectsTab({
                     type="button"
                     aria-label={`Delete ${p.name}`}
                     onClick={() => onDeleteProject(p.id)}
-                    className="min-h-[40px] min-w-[40px] p-2 rounded-[8px] hover:bg-rose-50 text-rose-800 flex items-center justify-center cad-transition cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] p-2 rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cad-transition cursor-pointer"
                     title="Delete project"
                   >
                     <Trash2 className="w-4 h-4" />

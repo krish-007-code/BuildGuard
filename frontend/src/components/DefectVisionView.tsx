@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Cpu, Download, Trash2, Upload } from 'lucide-react';
 import { api } from '../api/client';
@@ -32,6 +32,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     Array<{ bbox_x_pct: number; bbox_y_pct: number; bbox_w_pct: number; bbox_h_pct: number; label: string }>
   >([]);
   const [cvWarning, setCvWarning] = useState<string | null>(null);
+  const [photoBlob, setPhotoBlob] = useState<{ photoId: string; url: string } | null>(null);
 
   const imgBoxRef = useRef<HTMLDivElement | null>(null);
 
@@ -41,6 +42,34 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   });
   const photos = photosQuery.data ?? [];
   const activePhoto = photos.find((p) => p.id === selectedPhotoId) ?? photos[0] ?? null;
+  const photoObjectUrl =
+    photoBlob && activePhoto && photoBlob.photoId === activePhoto.id ? photoBlob.url : null;
+
+  useEffect(() => {
+    if (!activePhoto?.id || !activePhoto?.image_url) {
+      return;
+    }
+    const targetId = activePhoto.id;
+    const ac = new AbortController();
+    let createdUrl: string | null = null;
+    api
+      .fetchAuthorizedBlobUrl(activePhoto.image_url, ac.signal)
+      .then((url) => {
+        if (!ac.signal.aborted) {
+          createdUrl = url;
+          setPhotoBlob({ photoId: targetId, url });
+        } else {
+          URL.revokeObjectURL(url);
+        }
+      })
+      .catch(() => {
+        // Keep photoObjectUrl null on error
+      });
+    return () => {
+      ac.abort();
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [activePhoto?.id, activePhoto?.image_url]);
 
   const defectsQuery = useQuery({
     queryKey: ['photo-defects', activePhoto?.id],
@@ -97,8 +126,19 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     setCvSuggestions(res.suggestions);
   }
 
-  function handleDownloadAnnotated() {
+  async function handleDownloadAnnotated() {
     if (!activePhoto) return;
+    let srcUrl = photoObjectUrl;
+    let tempCreated = false;
+    if (!srcUrl) {
+      try {
+        srcUrl = await api.fetchAuthorizedBlobUrl(activePhoto.image_url);
+        tempCreated = true;
+      } catch {
+        notify('Unable to load inspection photo for export.');
+        return;
+      }
+    }
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -127,8 +167,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       a.download = `${activePhoto.title.replace(/\s+/g, '_')}_annotated.png`;
       a.click();
       notify('Downloaded annotated inspection image.');
+      if (tempCreated && srcUrl) URL.revokeObjectURL(srcUrl);
     };
-    img.src = activePhoto.image_url;
+    img.src = srcUrl;
   }
 
   function handleLoadSampleCrackPhoto() {
@@ -234,18 +275,21 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 <span>Upload site photo</span>
               </div>
               <input
+                aria-label="Photo title"
                 value={photoTitle}
                 onChange={(e) => setPhotoTitle(e.target.value)}
                 placeholder="Photo title"
                 className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               />
               <input
+                aria-label="Zone or Level"
                 value={photoLoc}
                 onChange={(e) => setPhotoLoc(e.target.value)}
                 placeholder="Zone / Level"
                 className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               />
               <input
+                aria-label="Site inspection photo file"
                 type="file"
                 accept=".png,.jpg,.jpeg,.webp"
                 required
@@ -366,12 +410,18 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 onMouseUp={() => setDrawStart(null)}
                 className="relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden select-none cursor-crosshair"
               >
-                <img
-                  src={activePhoto.image_url}
-                  alt={activePhoto.title}
-                  draggable={false}
-                  className="w-full h-full object-contain pointer-events-none"
-                />
+                {photoObjectUrl ? (
+                  <img
+                    src={photoObjectUrl}
+                    alt={activePhoto.title}
+                    draggable={false}
+                    className="w-full h-full object-contain pointer-events-none"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center type-secondary text-[var(--text-muted)]">
+                    Loading inspection photo...
+                  </div>
+                )}
 
                 {defects.map((df) => (
                   <div
@@ -424,16 +474,18 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               {draftBox && canEdit && (
                 <div className="cad-panel-enter p-3 bg-[var(--bg-surface)] border border-[var(--accent-border)] rounded-[12px] grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
                   <div>
-                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Title</label>
+                    <label htmlFor="dv-defect-title" className="block type-secondary text-[var(--text-muted)] mb-1">Title</label>
                     <input
+                      id="dv-defect-title"
                       value={defectTitle}
                       onChange={(e) => setDefectTitle(e.target.value)}
                       className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
                     />
                   </div>
                   <div>
-                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Type</label>
+                    <label htmlFor="dv-defect-type" className="block type-secondary text-[var(--text-muted)] mb-1">Type</label>
                     <select
+                      id="dv-defect-type"
                       value={defectType}
                       onChange={(e) => setDefectType(e.target.value)}
                       className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
@@ -446,8 +498,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </select>
                   </div>
                   <div>
-                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Severity</label>
+                    <label htmlFor="dv-defect-severity" className="block type-secondary text-[var(--text-muted)] mb-1">Severity</label>
                     <select
+                      id="dv-defect-severity"
                       value={severity}
                       onChange={(e) => setSeverity(e.target.value as 'critical' | 'minor' | 'missing' | 'uncertain')}
                       className="w-full min-h-[40px] px-2 py-1 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
@@ -459,8 +512,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </select>
                   </div>
                   <div>
-                    <label className="block type-secondary text-[var(--text-muted)] mb-1">Metric / Notes</label>
+                    <label htmlFor="dv-defect-metric" className="block type-secondary text-[var(--text-muted)] mb-1">Metric / Notes</label>
                     <input
+                      id="dv-defect-metric"
                       value={metricLabel}
                       onChange={(e) => setMetricLabel(e.target.value)}
                       placeholder="0.4 mm"
@@ -477,6 +531,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </button>
                     <button
                       type="button"
+                      aria-label="Discard draft box"
                       onClick={() => {
                         setDraftBox(null);
                         setNotes('');
@@ -508,8 +563,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     {canEdit && (
                       <button
                         type="button"
+                        aria-label={`Delete box ${df.title}`}
                         onClick={() => deleteBoxMut.mutate(df.id)}
-                        className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-rose-50 text-rose-800 flex items-center justify-center cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cursor-pointer"
                         title="Delete box"
                       >
                         <Trash2 className="w-4 h-4" />

@@ -142,14 +142,19 @@ export function WorkstationBuildAiTab({
           <button
             type="button"
             onClick={onResetFloors}
-            className="min-h-[40px] px-3 rounded-[8px] bg-transparent hover:bg-rose-50 border border-[var(--border-thin)] hover:border-rose-700/40 text-rose-800 type-secondary font-bold cad-transition shrink-0 cursor-pointer"
+            className="min-h-[40px] px-3 rounded-[8px] bg-transparent hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-[var(--border-thin)] hover:border-rose-700/40 text-rose-800 dark:text-rose-300 type-secondary font-bold cad-transition shrink-0 cursor-pointer"
           >
             Reset 1F
           </button>
         </div>
 
         {/* Scrollable Middle Workbench Controls */}
-        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[var(--border-thin)]">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Building specification controls"
+          className="flex-1 min-h-0 overflow-y-auto divide-y divide-[var(--border-thin)]"
+        >
           {/* Band 2: Structural & Material Specs */}
           <div className="p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -666,7 +671,12 @@ export function WorkstationBuildAiTab({
           />
         </div>
         {showMeasurementsPanel && (
-          <div className="shrink-0 max-h-40 overflow-y-auto cad-panel-enter bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px] p-3 space-y-2">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Pillar-to-pillar distances"
+            className="shrink-0 max-h-40 overflow-y-auto cad-panel-enter bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px] p-3 space-y-2"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="type-body text-[var(--text-main)] font-bold flex items-center gap-2">
                 <Ruler className="w-4 h-4" /> Pillar-to-pillar distances

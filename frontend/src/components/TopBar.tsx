@@ -151,6 +151,7 @@ export function TopBar({
 
           <button
             type="button"
+            aria-label="Fit 3D view"
             onClick={() => triggerCameraPreset('Iso')}
             className="min-h-[40px] min-w-[40px] px-3 flex items-center justify-center bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] cad-transition cursor-pointer"
             title="Fit 3D view"
@@ -160,6 +161,7 @@ export function TopBar({
 
           <button
             type="button"
+            aria-label="Reset docked panel layout"
             onClick={resetPanelLayout}
             className="min-h-[40px] min-w-[40px] px-3 flex items-center justify-center hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] cad-transition cursor-pointer"
             title="Reset docked panel layout"
@@ -232,7 +234,7 @@ export function TopBar({
               qc.clear();
               setUser(null);
             }}
-            className="min-h-[40px] min-w-[40px] px-3 flex items-center justify-center bg-[var(--bg-panel)] hover:bg-rose-50 hover:text-rose-800 border border-[var(--border-thin)] rounded-[8px] cursor-pointer"
+            className="min-h-[40px] min-w-[40px] px-3 flex items-center justify-center bg-[var(--bg-panel)] hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-800 dark:hover:text-rose-300 border border-[var(--border-thin)] rounded-[8px] cursor-pointer"
             title="Sign Out"
           >
             <LogOut className="w-4 h-4" />

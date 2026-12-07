@@ -362,7 +362,7 @@ export function WorkstationScanCompareTab({
                         type="button"
                         disabled={!canEdit || reviewPending}
                         onClick={() => onSubmitReview('Verified')}
-                        className="min-h-[40px] px-2 rounded-[8px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-700/30 type-secondary font-bold flex items-center justify-center gap-1 cad-transition cursor-pointer disabled:opacity-45"
+                        className="min-h-[40px] px-2 rounded-[8px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/75 dark:hover:bg-emerald-900 dark:text-emerald-200 border border-emerald-700/30 dark:border-emerald-700/50 type-secondary font-bold flex items-center justify-center gap-1 cad-transition cursor-pointer disabled:opacity-45"
                       >
                         <CheckCircle2 className="w-4 h-4" /> Verify
                       </button>
@@ -370,7 +370,7 @@ export function WorkstationScanCompareTab({
                         type="button"
                         disabled={!canEdit || reviewPending}
                         onClick={() => onSubmitReview('Flagged')}
-                        className="min-h-[40px] px-2 rounded-[8px] bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-700/30 type-secondary font-bold cad-transition cursor-pointer disabled:opacity-45"
+                        className="min-h-[40px] px-2 rounded-[8px] bg-rose-50 hover:bg-rose-100 text-rose-800 dark:bg-rose-950/75 dark:hover:bg-rose-900 dark:text-rose-200 border border-rose-700/30 dark:border-rose-700/50 type-secondary font-bold cad-transition cursor-pointer disabled:opacity-45"
                       >
                         Flag
                       </button>

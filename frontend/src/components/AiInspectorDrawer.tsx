@@ -33,7 +33,7 @@ interface AiInspectorDrawerProps {
 }
 
 const VERDICT_BADGE: Record<'Verified' | 'Flagged' | 'Pending', string> = {
-  Verified: 'bg-emerald-50 text-emerald-800 border-emerald-700/30',
+  Verified: 'bg-emerald-50 text-emerald-800 border-emerald-700/30 dark:bg-emerald-950/75 dark:text-emerald-200 dark:border-emerald-700/50',
   Flagged: 'bg-[var(--amber-soft)] text-[var(--amber-accent)] border-[var(--amber-border)]',
   Pending: 'bg-[var(--bg-panel)] text-[var(--text-main)] border-[var(--border-thin)]',
 };
@@ -323,7 +323,7 @@ export function AiInspectorDrawer({
             {diagMut.isError && (
               <div
                 role="alert"
-                className="p-4 rounded-[12px] border border-rose-700/40 bg-rose-50 text-rose-800 type-secondary"
+                className="p-4 rounded-[12px] border border-rose-700/40 bg-rose-50 text-rose-800 dark:bg-rose-950/75 dark:text-rose-200 type-secondary"
               >
                 Unable to complete AI inspection right now. Please try again.
               </div>
@@ -451,7 +451,12 @@ export function AiInspectorDrawer({
                       </span>
                       <span className="type-secondary text-[var(--text-muted)]">Saved to PDF report</span>
                     </div>
-                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    <div
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Floor-by-floor verification list"
+                      className="space-y-2 max-h-64 overflow-y-auto pr-1"
+                    >
                       {floors.map((fl) => {
                         const isOpen = Boolean(expandedFloors[fl.floor_code]);
                         return (
@@ -491,7 +496,12 @@ export function AiInspectorDrawer({
                               </div>
                             </button>
                             {isOpen && (
-                              <div className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)] max-h-52 overflow-y-auto">
+                              <div
+                                tabIndex={0}
+                                role="region"
+                                aria-label={`${fl.floor_label} items`}
+                                className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)] max-h-52 overflow-y-auto"
+                              >
                                 {fl.items.map((it) => (
                                   <div key={it.element_id} className="px-3 py-2 flex items-start justify-between gap-2">
                                     <div className="min-w-0">

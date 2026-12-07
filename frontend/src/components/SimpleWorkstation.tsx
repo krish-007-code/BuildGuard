@@ -632,7 +632,7 @@ export function SimpleWorkstation({
                   qc.clear();
                   setUser(null);
                 }}
-                className="min-h-[40px] px-3 rounded-[8px] bg-[var(--bg-panel)] hover:bg-rose-50 hover:text-rose-800 hover:border-rose-700/40 border border-[var(--border-thin)] flex items-center gap-2 type-secondary font-bold cad-transition cursor-pointer"
+                className="min-h-[40px] px-3 rounded-[8px] bg-[var(--bg-panel)] hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-800 dark:hover:text-rose-300 hover:border-rose-700/40 border border-[var(--border-thin)] flex items-center gap-2 type-secondary font-bold cad-transition cursor-pointer"
                 title={`Signed in as ${user?.full_name} (${user?.role}) — Sign Out`}
               >
                 <LogOut className="w-4 h-4" />

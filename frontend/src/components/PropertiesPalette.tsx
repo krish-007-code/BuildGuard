@@ -208,6 +208,7 @@ export function PropertiesPalette({
                 <div className="p-3 space-y-2 type-secondary">
                   <textarea
                     rows={2}
+                    aria-label="Review note"
                     placeholder="Add review note..."
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
@@ -219,7 +220,7 @@ export function PropertiesPalette({
                       type="button"
                       disabled={!canEdit || reviewMut.isPending}
                       onClick={() => reviewMut.mutate('Verified')}
-                      className="min-h-[40px] px-2 py-1 rounded-[8px] bg-emerald-50 text-emerald-800 border border-emerald-700/30 font-bold type-secondary cursor-pointer disabled:opacity-45"
+                      className="min-h-[40px] px-2 py-1 rounded-[8px] bg-emerald-50 text-emerald-800 dark:bg-emerald-950/75 dark:text-emerald-200 border border-emerald-700/30 dark:border-emerald-700/50 font-bold type-secondary cursor-pointer disabled:opacity-45"
                     >
                       Verify
                     </button>
@@ -227,7 +228,7 @@ export function PropertiesPalette({
                       type="button"
                       disabled={!canEdit || reviewMut.isPending}
                       onClick={() => reviewMut.mutate('Flagged')}
-                      className="min-h-[40px] px-2 py-1 rounded-[8px] bg-rose-50 text-rose-800 border border-rose-700/30 font-bold type-secondary cursor-pointer disabled:opacity-45"
+                      className="min-h-[40px] px-2 py-1 rounded-[8px] bg-rose-50 text-rose-800 dark:bg-rose-950/75 dark:text-rose-200 border border-rose-700/30 dark:border-rose-700/50 font-bold type-secondary cursor-pointer disabled:opacity-45"
                     >
                       Flag
                     </button>
@@ -250,7 +251,12 @@ export function PropertiesPalette({
                       AI Inspector
                     </button>
                   )}
-                  <div className="space-y-1 max-h-32 overflow-y-auto pt-2 border-t border-[var(--border-thin)]">
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Element review and audit history"
+                    className="space-y-1 max-h-32 overflow-y-auto pt-2 border-t border-[var(--border-thin)]"
+                  >
                     {(reviewsQuery.data ?? []).map((rv) => (
                       <div key={rv.id} className="type-secondary text-[var(--text-muted)]">
                         <span className="font-bold text-[var(--text-main)]">

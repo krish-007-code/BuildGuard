@@ -141,6 +141,9 @@ export function Modals({
       {ifcUploadModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Import IFC BIM model"
             onSubmit={submitIfc}
             className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-md p-4 space-y-3"
           >
@@ -148,6 +151,7 @@ export function Modals({
               <h3 className="type-section-heading">Import IFC BIM model (.ifc)</h3>
               <button
                 type="button"
+                aria-label="Close IFC upload dialog"
                 onClick={() => setIfcUploadModalOpen(false)}
                 className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
@@ -158,6 +162,7 @@ export function Modals({
               Parses building storeys, structural elements, and properties via IfcOpenShell and displays them in the 3D engine.
             </p>
             <input
+              aria-label="IFC file"
               type="file"
               accept=".ifc"
               required
@@ -187,6 +192,9 @@ export function Modals({
       {scanUploadModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Upload 3D scan"
             onSubmit={submitScan}
             className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-md p-4 space-y-3"
           >
@@ -194,6 +202,7 @@ export function Modals({
               <h3 className="type-section-heading">Upload 3D scan</h3>
               <button
                 type="button"
+                aria-label="Close scan upload dialog"
                 onClick={() => setScanUploadModalOpen(false)}
                 className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
@@ -204,6 +213,7 @@ export function Modals({
               Builds a spatial multi-LOD octree and estimates scan surface noise.
             </p>
             <input
+              aria-label="Point cloud scan file"
               type="file"
               accept=".ply,.pcd,.las,.laz"
               required
@@ -233,6 +243,9 @@ export function Modals({
       {manualAlignModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Manual 3-point alignment"
             onSubmit={submitManualAlign}
             className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-lg p-4 space-y-3"
           >
@@ -240,6 +253,7 @@ export function Modals({
               <h3 className="type-section-heading">Manual 3-point alignment</h3>
               <button
                 type="button"
+                aria-label="Close manual alignment dialog"
                 onClick={() => setManualAlignModalOpen(false)}
                 className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
@@ -252,6 +266,7 @@ export function Modals({
             <div>
               <label className="block type-secondary text-[var(--text-muted)] mb-1">3 BIM points ([x,y,z], ...)</label>
               <input
+                aria-label="3 BIM points"
                 value={manualBimPts}
                 onChange={(e) => setManualBimPts(e.target.value)}
                 className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
@@ -260,6 +275,7 @@ export function Modals({
             <div>
               <label className="block type-secondary text-[var(--text-muted)] mb-1">3 scan points ([x,y,z], ...)</label>
               <input
+                aria-label="3 scan points"
                 value={manualScanPts}
                 onChange={(e) => setManualScanPts(e.target.value)}
                 className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
@@ -297,6 +313,9 @@ export function Modals({
       {createModalMode && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label={createModalMode === 'scratch' ? 'Build a building from scratch' : 'Create new BIM project'}
             onSubmit={submitProject}
             className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-lg p-4 space-y-3"
           >
@@ -308,6 +327,7 @@ export function Modals({
               </h3>
               <button
                 type="button"
+                aria-label="Close project creation dialog"
                 onClick={() => setCreateModalMode(null)}
                 className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
@@ -319,6 +339,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Project name *</label>
                 <input
+                  aria-label="Project name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -329,6 +350,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Location</label>
                 <input
+                  aria-label="Location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Pune, Maharashtra"
@@ -341,6 +363,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Footprint</label>
                 <select
+                  aria-label="Footprint"
                   value={shape}
                   onChange={(e) => setShape(e.target.value)}
                   className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
@@ -354,6 +377,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Foundation</label>
                 <select
+                  aria-label="Foundation type"
                   value={foundation}
                   onChange={(e) => setFoundation(e.target.value)}
                   className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
@@ -366,6 +390,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Frame</label>
                 <select
+                  aria-label="Structural frame"
                   value={system}
                   onChange={(e) => setSystem(e.target.value)}
                   className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
@@ -381,6 +406,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Client</label>
                 <input
+                  aria-label="Client"
                   value={client}
                   onChange={(e) => setClient(e.target.value)}
                   placeholder="Client org"
@@ -390,6 +416,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Width (m)</label>
                 <input
+                  aria-label="Width in meters"
                   type="number"
                   min={4}
                   max={100}
@@ -401,6 +428,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Depth (m)</label>
                 <input
+                  aria-label="Depth in meters"
                   type="number"
                   min={4}
                   max={100}
@@ -412,6 +440,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Initial floors</label>
                 <input
+                  aria-label="Initial floors"
                   type="number"
                   min={0}
                   max={50}
@@ -445,6 +474,9 @@ export function Modals({
       {settingsModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Deviation threshold settings"
             onSubmit={submitSettings}
             className="bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] w-full max-w-md p-4 space-y-3"
           >
@@ -452,6 +484,7 @@ export function Modals({
               <h3 className="type-section-heading">Deviation threshold settings</h3>
               <button
                 type="button"
+                aria-label="Close settings dialog"
                 onClick={() => setSettingsModalOpen(false)}
                 className="min-h-[40px] min-w-[40px] hover:bg-[var(--bg-hover)] rounded-[8px] flex items-center justify-center cursor-pointer"
               >
@@ -465,6 +498,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Match ≤ (mm)</label>
                 <input
+                  aria-label="Match threshold millimeters"
                   type="number"
                   step="0.5"
                   value={matchMm}
@@ -475,6 +509,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Minor ≤ (mm)</label>
                 <input
+                  aria-label="Minor threshold millimeters"
                   type="number"
                   step="0.5"
                   value={minorMm}
@@ -485,6 +520,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Min coverage ratio</label>
                 <input
+                  aria-label="Minimum coverage ratio"
                   type="number"
                   step="0.05"
                   min={0}
@@ -497,6 +533,7 @@ export function Modals({
               <div>
                 <label className="block type-secondary text-[var(--text-muted)] mb-1">Max noise σ (mm)</label>
                 <input
+                  aria-label="Maximum noise sigma millimeters"
                   type="number"
                   step="1"
                   value={maxNoise}

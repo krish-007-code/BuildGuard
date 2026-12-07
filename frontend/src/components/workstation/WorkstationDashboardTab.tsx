@@ -24,6 +24,7 @@ import type { BuildingMeasurementsSummary } from '../../viewer/buildingMeasureme
 import type { BuildingCostAnalysis } from '../../viewer/materialCostEstimator';
 import { applyPanePreset, zoomPane } from '../../viewer/SharedCanvasHost';
 import { ThreeViewportPane } from '../../viewer/ThreeViewportPane';
+import { AuthorizedImage } from '../AuthorizedImage';
 import { ShapeBuildingIllustration } from '../ShapeBuildingIllustration';
 import {
   BudgetUtilizationCard,
@@ -422,7 +423,7 @@ export function WorkstationDashboardTab({
                       type="button"
                       aria-label="Remove Photo"
                       onClick={() => void onDeletePhoto(activeProject.id)}
-                      className="min-h-[40px] bg-[var(--bg-surface)] hover:bg-rose-50 text-rose-800 border border-[var(--border-thin)] hover:border-rose-700/40 font-bold type-secondary px-3 py-2 rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
+                      className="min-h-[40px] bg-[var(--bg-surface)] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-[var(--border-thin)] hover:border-rose-700/40 font-bold type-secondary px-3 py-2 rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                       <span>Remove</span>
@@ -434,7 +435,7 @@ export function WorkstationDashboardTab({
 
             <div className="bg-[var(--bg-surface)] rounded-[12px] border border-[var(--border-thin)] overflow-hidden flex items-center justify-center h-40">
               {activeProject.photo_path ? (
-                <img
+                <AuthorizedImage
                   src={activeProject.photo_path}
                   alt={activeProject.name}
                   className="w-full h-full object-contain"
@@ -459,7 +460,12 @@ export function WorkstationDashboardTab({
               </span>
             </div>
             <div className="relative flex-1 min-h-[260px]">
-              <div className="lg:absolute lg:inset-0 max-h-72 lg:max-h-none space-y-2 overflow-y-auto pr-1">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Building components list"
+                className="lg:absolute lg:inset-0 max-h-72 lg:max-h-none space-y-2 overflow-y-auto pr-1"
+              >
                 {elements.slice(0, 60).map((el) => {
                   const dev = deviations.find((d) => d.element_id === el.id);
                   const st = dev?.status ?? 'match';
