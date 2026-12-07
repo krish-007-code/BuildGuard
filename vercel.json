@@ -13,7 +13,7 @@
       "destination": "https://buildguard-ai-9ppr.onrender.com/health"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|health|robots\\.txt|assets/).*)",
       "destination": "/index.html"
     }
   ]
