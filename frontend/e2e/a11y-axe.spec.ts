@@ -17,8 +17,7 @@ interface AxeReportEntry {
 test('Real-browser WCAG AA & color-contrast audit across views in Light & Dark themes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Skip intro video' }).waitFor({ state: 'visible', timeout: 10000 });
-  await page.getByRole('button', { name: 'Skip intro video' }).click();
+  await page.getByRole('dialog', { name: 'BuildGuard AI intro splash' }).waitFor({ state: 'hidden', timeout: 15000 });
   await page.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 8000 });
 
   const results: AxeReportEntry[] = [];

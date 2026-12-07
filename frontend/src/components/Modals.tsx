@@ -40,6 +40,7 @@ export function Modals({
     '[-4.9, 1.83, -3.9], [5.1, 1.83, -4.5], [0.59, 3.33, 3.77]'
   );
   const [manualRefine, setManualRefine] = useState(true);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -103,11 +104,22 @@ export function Modals({
   async function submitIfc(e: FormEvent) {
     e.preventDefault();
     if (!ifcFile) return;
+    setUploadError(null);
+    if (!ifcFile.name.toLowerCase().endsWith('.ifc')) {
+      setUploadError('Invalid file format: please choose a .ifc STEP model.');
+      return;
+    }
+    if (ifcFile.size <= 0 || ifcFile.size > 250 * 1024 * 1024) {
+      setUploadError('IFC file size must be between 1 byte and 250 MB.');
+      return;
+    }
     setSaving(true);
     try {
       await onUploadIfc(ifcFile);
       setIfcFile(null);
       setIfcUploadModalOpen(false);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Unable to upload or parse IFC file.');
     } finally {
       setSaving(false);
     }
@@ -116,11 +128,23 @@ export function Modals({
   async function submitScan(e: FormEvent) {
     e.preventDefault();
     if (!scanFile) return;
+    setUploadError(null);
+    const lower = scanFile.name.toLowerCase();
+    if (!['.ply', '.pcd', '.las', '.laz'].some((ext) => lower.endsWith(ext))) {
+      setUploadError('Unsupported scan format. Allowed: .ply, .pcd, .las, .laz');
+      return;
+    }
+    if (scanFile.size <= 0 || scanFile.size > 250 * 1024 * 1024) {
+      setUploadError('Point cloud file must be between 1 byte and 250 MB.');
+      return;
+    }
     setSaving(true);
     try {
       await onUploadScan(scanFile);
       setScanFile(null);
       setScanUploadModalOpen(false);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Unable to upload or index scan.');
     } finally {
       setSaving(false);
     }
@@ -170,9 +194,20 @@ export function Modals({
               type="file"
               accept=".ifc"
               required
-              onChange={(e) => setIfcFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                setUploadError(null);
+                setIfcFile(e.target.files?.[0] ?? null);
+              }}
               className="w-full min-h-[40px] type-secondary border border-[var(--border-thin)] rounded-[8px] p-2 bg-[var(--bg-app)]"
             />
+            {uploadError && (
+              <div
+                role="alert"
+                className="p-2 rounded-[8px] border border-rose-700/40 bg-rose-50 dark:bg-rose-950/75 text-rose-800 dark:text-rose-200 type-secondary"
+              >
+                {uploadError}
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
                 type="button"
@@ -221,9 +256,20 @@ export function Modals({
               type="file"
               accept=".ply,.pcd,.las,.laz"
               required
-              onChange={(e) => setScanFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                setUploadError(null);
+                setScanFile(e.target.files?.[0] ?? null);
+              }}
               className="w-full min-h-[40px] type-secondary border border-[var(--border-thin)] rounded-[8px] p-2 bg-[var(--bg-app)]"
             />
+            {uploadError && (
+              <div
+                role="alert"
+                className="p-2 rounded-[8px] border border-rose-700/40 bg-rose-50 dark:bg-rose-950/75 text-rose-800 dark:text-rose-200 type-secondary"
+              >
+                {uploadError}
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
                 type="button"

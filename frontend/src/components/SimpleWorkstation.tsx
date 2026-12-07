@@ -882,6 +882,7 @@ export function SimpleWorkstation({
                     onChangeReviewComment={setReviewComment}
                     onSubmitReview={(status) => reviewMut.mutate(status)}
                     onDownloadPdf={() => pdfDownloadMut.mutate()}
+                    onLoadBenchmark={_onLoadBenchmark}
                   />
                 )}
 

@@ -234,6 +234,15 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   function handleUploadSubmit(e: FormEvent) {
     e.preventDefault();
     if (!photoFile) return;
+    const lower = photoFile.name.toLowerCase();
+    if (!['.png', '.jpg', '.jpeg', '.webp'].some((ext) => lower.endsWith(ext))) {
+      notify('Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp');
+      return;
+    }
+    if (photoFile.size <= 0 || photoFile.size > 25 * 1024 * 1024) {
+      notify('Site inspection photo must be between 1 byte and 25 MB.');
+      return;
+    }
     uploadMut.mutate();
   }
 

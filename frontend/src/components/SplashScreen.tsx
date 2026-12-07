@@ -87,15 +87,6 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
           <span className="type-section-heading text-white">BuildGuard AI</span>
         </div>
 
-        <button
-          type="button"
-          onClick={triggerExit}
-          aria-label="Skip intro video"
-          className="fixed top-4 right-4 z-20 min-h-[40px] px-4 py-2 rounded-[8px] type-body font-bold text-[#141513] bg-[#FFFFFF] hover:bg-[#F7CE1E] border border-[#E2DFD6] cursor-pointer cad-transition"
-        >
-          Skip
-        </button>
-
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 px-5 py-2 rounded-[12px] bg-[#141513]/85 border border-[#34352F]">
           <p className="type-body font-bold text-[#F7CE1E] text-center whitespace-nowrap">
             &ldquo;Built once in a lifetime.&rdquo;

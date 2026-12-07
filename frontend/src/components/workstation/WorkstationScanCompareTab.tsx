@@ -38,6 +38,7 @@ interface WorkstationScanCompareTabProps {
   onChangeReviewComment: (comment: string) => void;
   onSubmitReview: (status: 'Pending' | 'Flagged' | 'Verified') => void;
   onDownloadPdf: () => void;
+  onLoadBenchmark?: () => Promise<void> | void;
 }
 
 export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab({
@@ -71,6 +72,7 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
   onChangeReviewComment,
   onSubmitReview,
   onDownloadPdf,
+  onLoadBenchmark,
 }: WorkstationScanCompareTabProps) {
   return (
     <div className="space-y-4 cad-panel-enter">
@@ -133,6 +135,16 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
             <Cpu className="w-4 h-4" />
             AI Inspector
           </button>
+          {canEdit && onLoadBenchmark && (
+            <button
+              type="button"
+              onClick={() => void onLoadBenchmark()}
+              className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] text-[var(--text-main)] font-bold type-secondary cad-transition cursor-pointer"
+              title="Load bundled 5-floor sample BIM model and LiDAR scan"
+            >
+              Sample 5F Scan
+            </button>
+          )}
         </div>
       </div>
 

@@ -82,7 +82,7 @@ flowchart TD
 ```text
 buildguard-workstation/
 ├── .github/workflows/ci.yml              # Automated backend & frontend CI pipeline
-├── .env.example                          # Documented environment template (no real secrets)
+├── env.example                           # Documented environment template (no real secrets)
 ├── LICENSE                               # MIT License
 ├── package.json                          # Unified root scripts (dev, lint, typecheck, test, build, check)
 ├── scripts/
@@ -133,7 +133,7 @@ buildguard-workstation/
 
 ### 1. Quick-Start Local Setup (< 5 Commands)
 ```bash
-cp .env.example .env
+cp env.example .env
 python -m venv backend/.venv && backend/.venv/Scripts/python -m pip install -r backend/requirements.txt   # macOS/Linux: backend/.venv/bin/pip
 backend/.venv/Scripts/python -m alembic -c backend/alembic.ini upgrade head
 npm --prefix frontend install && npm run dev

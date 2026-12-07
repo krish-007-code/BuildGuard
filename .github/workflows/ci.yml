@@ -90,5 +90,5 @@ jobs:
           node scripts/dev.mjs &
           DEV_PID=$!
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
-          npx --prefix frontend playwright test e2e/a11y-axe.spec.ts e2e/button-audit.spec.ts --reporter=list
+          npx --prefix frontend playwright test e2e/a11y-axe.spec.ts e2e/button-audit.spec.ts --workers=1 --reporter=list
           kill $DEV_PID || true

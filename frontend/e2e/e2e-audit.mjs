@@ -44,9 +44,9 @@ await mobilePage.getByRole('button', { name: /Start your construction/i }).waitF
 console.log('MOBILE_SPLASH_AUTO_TRANSITION: true');
 await mobileCtx.close();
 
-// 1. Desktop launch: verify Splash Skip button reveals Start Page, then Start your construction enters app
+// 1. Desktop launch: verify Splash auto-completes without Skip button and reveals Start Page
 await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-await page.getByRole('button', { name: 'Skip intro video' }).waitFor({ state: 'visible', timeout: 10000 });
+await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'visible', timeout: 10000 });
 const splashVideoFull = await page.evaluate(() => {
   const v = document.querySelector('video');
   if (!v) return false;
@@ -54,8 +54,7 @@ const splashVideoFull = await page.evaluate(() => {
   return r.width >= window.innerWidth - 2 && r.height >= window.innerHeight - 2;
 });
 console.log('SPLASH_VIDEO_FULLSCREEN:', splashVideoFull);
-await page.getByRole('button', { name: 'Skip intro video' }).click();
-await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 5000 });
+await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 15000 });
 await page.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 5000 });
 await page.waitForTimeout(300);
 await page.screenshot({ path: resolve(outDir, 'a0_start_page.png') });
