@@ -3,9 +3,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
@@ -58,14 +58,19 @@ class AuditEntryOut(BaseModel):
 @router.get("/project/{project_id}", response_model=list[ReviewOut])
 def list_project_reviews(
     project_id: str,
+    response: Response,
     element_id: str | None = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=2000),
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[ReviewOut]:
     stmt = select(Review).where(Review.project_id == project_id)
     if element_id:
         stmt = stmt.where(Review.element_id == element_id)
-    rows = list(db.scalars(stmt.order_by(Review.updated_at.desc())))
+    total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
+    response.headers["X-Total-Count"] = str(total)
+    rows = list(db.scalars(stmt.order_by(Review.updated_at.desc()).offset(skip).limit(limit)))
 
     user_map = {u.id: u.full_name for u in db.scalars(select(User))}
     el_map = {e.id: e.name for e in db.scalars(select(Element).where(Element.project_id == project_id))}

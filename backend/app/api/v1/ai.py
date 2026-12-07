@@ -30,6 +30,7 @@ _CACHE_TTL_SEC = 20.0
 _CACHE_MAX_ENTRIES = 64
 _AI_CACHE: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
 _LLM_TIMEOUT_SEC = 10.0
+_LLM_RETRY_DELAYS_SEC = (0.35,)
 _LLM_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="bg-llm")
 
 
@@ -128,6 +129,21 @@ def _call_gemini_structured(facts: dict[str, Any], user_question: str | None) ->
     resp = fut.result(timeout=_LLM_TIMEOUT_SEC)
     raw_text = (resp.text or "").strip()
     return LlmStructuredResponse.model_validate_json(raw_text)
+
+
+def _call_gemini_with_retry(facts: dict[str, Any], user_question: str | None) -> LlmStructuredResponse:
+    """Call Gemini with bounded backoff retry on transient failures before falling back."""
+    last_exc: Exception | None = None
+    attempts = 1 + len(_LLM_RETRY_DELAYS_SEC)
+    for idx in range(attempts):
+        try:
+            return _call_gemini_structured(facts, user_question)
+        except Exception as exc:
+            last_exc = exc
+            if idx < len(_LLM_RETRY_DELAYS_SEC):
+                time.sleep(_LLM_RETRY_DELAYS_SEC[idx])
+    assert last_exc is not None
+    raise last_exc
 
 
 @router.post("/diagnose", response_model=dict[str, Any])
@@ -316,7 +332,7 @@ def diagnose_findings(
 
     if settings.GEMINI_API_KEY.strip():
         try:
-            structured = _call_gemini_structured(facts, payload.question)
+            structured = _call_gemini_with_retry(facts, payload.question)
             mode = "gemini"
             badge = "Gemini AI (Grounded & Schema-Validated)"
             explanation = f"{structured.summary} Priority: {structured.priority_focus}"

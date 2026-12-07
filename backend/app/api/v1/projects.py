@@ -3,7 +3,8 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
@@ -39,11 +40,13 @@ router = APIRouter(prefix="/projects", tags=["Projects"])
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
-def _serialize_project(db: Session, project: Project) -> ProjectOut:
-    level_count = db.scalar(select(func.count(Level.id)).where(Level.project_id == project.id)) or 0
-    element_count = db.scalar(select(func.count(Element.id)).where(Element.project_id == project.id)) or 0
-    scan_count = db.scalar(select(func.count(Scan.id)).where(Scan.project_id == project.id)) or 0
-    bim_count = db.scalar(select(func.count(BimModel.id)).where(BimModel.project_id == project.id)) or 0
+def _serialize_project_with_counts(
+    project: Project,
+    level_count: int,
+    element_count: int,
+    scan_count: int,
+    bim_count: int,
+) -> ProjectOut:
     return ProjectOut(
         id=project.id,
         name=project.name,
@@ -73,13 +76,51 @@ def _serialize_project(db: Session, project: Project) -> ProjectOut:
     )
 
 
+def _serialize_project(db: Session, project: Project) -> ProjectOut:
+    level_count = db.scalar(select(func.count(Level.id)).where(Level.project_id == project.id)) or 0
+    element_count = db.scalar(select(func.count(Element.id)).where(Element.project_id == project.id)) or 0
+    scan_count = db.scalar(select(func.count(Scan.id)).where(Scan.project_id == project.id)) or 0
+    bim_count = db.scalar(select(func.count(BimModel.id)).where(BimModel.project_id == project.id)) or 0
+    return _serialize_project_with_counts(project, level_count, element_count, scan_count, bim_count)
+
+
+def _grouped_counts(db: Session, model: type[Any], project_ids: list[str]) -> dict[str, int]:
+    if not project_ids:
+        return {}
+    rows = db.execute(
+        select(model.project_id, func.count(model.id))
+        .where(model.project_id.in_(project_ids))
+        .group_by(model.project_id)
+    ).all()
+    return {str(row[0]): int(row[1]) for row in rows}
+
+
 @router.get("", response_model=list[ProjectOut])
 def list_projects(
+    response: Response,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[ProjectOut]:
-    rows = list(db.scalars(select(Project).order_by(Project.created_at.desc())))
-    return [_serialize_project(db, row) for row in rows]
+    total = int(db.scalar(select(func.count(Project.id))) or 0)
+    response.headers["X-Total-Count"] = str(total)
+    rows = list(db.scalars(select(Project).order_by(Project.created_at.desc()).offset(skip).limit(limit)))
+    pids = [r.id for r in rows]
+    lvl_counts = _grouped_counts(db, Level, pids)
+    el_counts = _grouped_counts(db, Element, pids)
+    scan_counts = _grouped_counts(db, Scan, pids)
+    bim_counts = _grouped_counts(db, BimModel, pids)
+    return [
+        _serialize_project_with_counts(
+            row,
+            lvl_counts.get(row.id, 0),
+            el_counts.get(row.id, 0),
+            scan_counts.get(row.id, 0),
+            bim_counts.get(row.id, 0),
+        )
+        for row in rows
+    ]
 
 
 @router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
@@ -234,9 +275,12 @@ async def upload_project_photo(
             detail=f"Image size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB",
         )
 
-    try:
-        with Image.open(BytesIO(raw)) as img:
+    def _verify_image_sync(payload_bytes: bytes) -> None:
+        with Image.open(BytesIO(payload_bytes)) as img:
             img.verify()
+
+    try:
+        await run_in_threadpool(_verify_image_sync, raw)
     except (UnidentifiedImageError, OSError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Corrupt image file") from exc
 
@@ -366,8 +410,11 @@ def get_project_browser_tree(
 @router.get("/{project_id}/elements", response_model=list[ElementOut])
 def list_project_elements(
     project_id: str,
+    response: Response,
     level_id: str | None = None,
     category: str | None = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=2000, ge=1, le=5000),
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[ElementOut]:
@@ -376,7 +423,9 @@ def list_project_elements(
         stmt = stmt.where(Element.level_id == level_id)
     if category:
         stmt = stmt.where(Element.category == category)
-    rows = list(db.scalars(stmt.order_by(Element.name.asc())))
+    total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
+    response.headers["X-Total-Count"] = str(total)
+    rows = list(db.scalars(stmt.order_by(Element.name.asc()).offset(skip).limit(limit)))
     return [ElementOut.model_validate(row) for row in rows]
 
 
