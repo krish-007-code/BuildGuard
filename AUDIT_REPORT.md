@@ -2,7 +2,7 @@
 
 - **Repository:** `https://github.com/krish-007-code/BuildGuard` (`main`)
 - **Frontend Deployment Target:** `https://buildguard7.vercel.app`
-- **Backend Container Target:** `https://buildguard-ai-9ppr.onrender.com`
+- **Backend Container Target:** `https://buildguard-ai-vuub.onrender.com`
 - **Audit Scope:** 3D Geometry & Rendering, Backend API & Auth, Concurrency & CPU Offloading, Real-Browser WCAG AA Accessibility, Interactive Control Verification, Dependency Security, and CI/Documentation.
 
 ---

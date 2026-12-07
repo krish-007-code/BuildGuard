@@ -3,7 +3,7 @@
 A full-stack **BIM-to-Scan Quality Assurance & 3D Digital Twin Workstation** pairing a **React 19 + TypeScript + Three.js** WebGL2 workstation (`frontend/`) with a **Python FastAPI + Open3D + IfcOpenShell + ReportLab** geometry, alignment, and context-aware decision engine (`backend/`).
 
 - **Live Frontend (Vercel):** https://buildguard7.vercel.app
-- **Full-Stack Container & API (Render):** https://buildguard-ai-9ppr.onrender.com
+- **Full-Stack Container & API (Render):** https://buildguard-ai-vuub.onrender.com
 - **License:** [MIT](./LICENSE)
 
 ---

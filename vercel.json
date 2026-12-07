@@ -6,11 +6,11 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://buildguard-ai-9ppr.onrender.com/api/$1"
+      "destination": "https://buildguard-ai-vuub.onrender.com/api/$1"
     },
     {
       "source": "/health",
-      "destination": "https://buildguard-ai-9ppr.onrender.com/health"
+      "destination": "https://buildguard-ai-vuub.onrender.com/health"
     },
     {
       "source": "/((?!api/|health|robots\\.txt|assets/).*)",
