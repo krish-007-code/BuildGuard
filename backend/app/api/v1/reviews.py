@@ -4,11 +4,12 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
+from app.api.v1.ai import clear_ai_cache
 from app.core.database import get_db
 from app.models.entities import AuditLog, Deviation, Element, Project, Review, User
 from app.services.audit import record_audit
@@ -19,9 +20,11 @@ ReviewStatus = Literal["Pending", "Flagged", "Verified"]
 
 
 class ReviewCreate(BaseModel):
-    project_id: str
-    element_id: str
-    deviation_id: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    project_id: str = Field(min_length=1, max_length=64)
+    element_id: str = Field(min_length=1, max_length=64)
+    deviation_id: str | None = Field(default=None, max_length=64)
     status: ReviewStatus
     comment: str = Field(default="", max_length=2000)
 
@@ -115,6 +118,7 @@ def submit_review(
     )
     db.commit()
     db.refresh(review)
+    clear_ai_cache(proj.id)
 
     item = ReviewOut.model_validate(review)
     item.reviewer_name = current_user.full_name

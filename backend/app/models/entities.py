@@ -68,9 +68,15 @@ class Project(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
-    levels: Mapped[list[Level]] = relationship(back_populates="project", cascade="all, delete-orphan")
-    bim_models: Mapped[list[BimModel]] = relationship(back_populates="project", cascade="all, delete-orphan")
-    scans: Mapped[list[Scan]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    levels: Mapped[list[Level]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", passive_deletes=True
+    )
+    bim_models: Mapped[list[BimModel]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", passive_deletes=True
+    )
+    scans: Mapped[list[Scan]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class BimModel(Base):
@@ -238,6 +244,7 @@ class Deviation(Base):
 
 class Review(Base):
     __tablename__ = "reviews"
+    __table_args__ = (Index("ix_reviews_project_element", "project_id", "element_id"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     project_id: Mapped[str] = mapped_column(

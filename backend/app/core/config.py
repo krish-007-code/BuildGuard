@@ -1,11 +1,15 @@
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
+_DEFAULT_DEV_SECRET = "dev-only-change-before-production-buildguard-ai"
 
 
 class Settings(BaseSettings):
+    """Typed application settings loaded from environment / .env with startup checks."""
+
     model_config = SettingsConfigDict(
         env_file=str(ROOT_DIR / ".env"),
         env_file_encoding="utf-8",
@@ -16,12 +20,35 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     DATABASE_URL: str = f"sqlite:///{(ROOT_DIR / 'storage' / 'buildguard.db').as_posix()}"
     STORAGE_DIR: str = str(ROOT_DIR / "storage")
-    JWT_SECRET_KEY: str = "dev-only-change-before-production-buildguard-ai"
+    JWT_SECRET_KEY: str = _DEFAULT_DEV_SECRET
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 720
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     MAX_UPLOAD_MB: int = 250
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_PER_MIN: int = 120
     GEMINI_API_KEY: str = ""
+
+    @field_validator("JWT_EXPIRE_MINUTES")
+    @classmethod
+    def _validate_expire(cls, value: int) -> int:
+        if value < 5 or value > 43200:
+            raise ValueError("JWT_EXPIRE_MINUTES must be between 5 and 43200")
+        return value
+
+    @field_validator("JWT_SECRET_KEY")
+    @classmethod
+    def _validate_secret_len(cls, value: str) -> str:
+        if len(value.strip()) < 16:
+            raise ValueError("JWT_SECRET_KEY must be at least 16 characters")
+        return value.strip()
+
+    def validate_runtime(self) -> None:
+        """Fail fast in production if default insecure dev JWT secret is still active."""
+        if self.APP_ENV.lower() == "production" and self.JWT_SECRET_KEY == _DEFAULT_DEV_SECRET:
+            raise RuntimeError(
+                "Invalid production configuration: JWT_SECRET_KEY must be set to a strong unique secret."
+            )
 
     @property
     def cors_origin_list(self) -> list[str]:

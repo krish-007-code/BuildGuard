@@ -49,9 +49,7 @@ def list_project_scans(
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[ScanOut]:
-    rows = list(
-        db.scalars(select(Scan).where(Scan.project_id == project_id).order_by(Scan.created_at.desc()))
-    )
+    rows = list(db.scalars(select(Scan).where(Scan.project_id == project_id).order_by(Scan.created_at.desc())))
     return [ScanOut.model_validate(r) for r in rows]
 
 

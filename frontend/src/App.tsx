@@ -1,18 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getStoredToken, setStoredToken } from './api/client';
 import type { ProjectCreateInput, ToleranceSettings } from './api/types';
-import { AiInspectorDrawer } from './components/AiInspectorDrawer';
 import { LoginGate } from './components/LoginGate';
-import { Modals } from './components/Modals';
-import { ProjectBrowser } from './components/ProjectBrowser';
-import { PropertiesPalette } from './components/PropertiesPalette';
 import { SimpleWorkstation } from './components/SimpleWorkstation';
 import { SplashScreen } from './components/SplashScreen';
-import { TopBar } from './components/TopBar';
-import { ViewportHost } from './components/ViewportHost';
 import { useWorkstationStore } from './stores/useWorkstationStore';
 import { generateBuildPreviewElements } from './viewer/buildDraftUtils';
+
+const AiInspectorDrawer = lazy(() =>
+  import('./components/AiInspectorDrawer').then((m) => ({ default: m.AiInspectorDrawer }))
+);
+const Modals = lazy(() =>
+  import('./components/Modals').then((m) => ({ default: m.Modals }))
+);
+const TopBar = lazy(() =>
+  import('./components/TopBar').then((m) => ({ default: m.TopBar }))
+);
+const ProjectBrowser = lazy(() =>
+  import('./components/ProjectBrowser').then((m) => ({ default: m.ProjectBrowser }))
+);
+const ViewportHost = lazy(() =>
+  import('./components/ViewportHost').then((m) => ({ default: m.ViewportHost }))
+);
+const PropertiesPalette = lazy(() =>
+  import('./components/PropertiesPalette').then((m) => ({ default: m.PropertiesPalette }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -477,7 +490,13 @@ function WorkstationShell() {
           onOpenAiInspector={() => setAiDrawerOpen(true)}
         />
       ) : (
-        <>
+        <Suspense
+          fallback={
+            <div role="status" aria-busy="true" className="p-6 type-body text-[var(--text-muted)]">
+              Loading CAD Pro workstation...
+            </div>
+          }
+        >
           <TopBar
             projects={projects}
             activeProject={activeProject}
@@ -539,54 +558,62 @@ function WorkstationShell() {
               <span>FPS: {measuredFps !== null ? `${measuredFps}` : '--'}</span>
             </div>
           </footer>
-        </>
+        </Suspense>
       )}
 
-      <Modals
-        onCreateProject={async (input) => {
-          await createProjectMut.mutateAsync(input);
-        }}
-        settings={settingsQuery.data}
-        onUpdateSettings={async (payload) => {
-          await updateSettingsMut.mutateAsync(payload);
-        }}
-        onUploadIfc={async (file) => {
-          await uploadIfcMut.mutateAsync(file);
-        }}
-        onUploadScan={async (file) => {
-          await uploadScanMut.mutateAsync(file);
-        }}
-        onRunManualAlign={async (bim_points, scan_points, refine_icp) => {
-          if (!activeProject || !latestScan) {
-            notify('Upload a scan first.');
-            return;
-          }
-          const res = await api.runManualAlignment({
-            project_id: activeProject.id,
-            scan_id: latestScan.id,
-            bim_points,
-            scan_points,
-            refine_icp,
-          });
-          await api.computeDeviations(res.id);
-          qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject.id] });
-          qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
-          setVisualStyle('Deviation Heatmap');
-          notify(`Manual 3-pt alignment finished (fitness ${res.fitness?.toFixed(3)}).`);
-        }}
-      />
-
-      {activeProject && (
-        <AiInspectorDrawer
-          open={aiDrawerOpen}
-          onClose={() => setAiDrawerOpen(false)}
-          project={activeProject}
-          selectedElement={selectedElement}
+      <Suspense fallback={null}>
+        <Modals
+          onCreateProject={async (input) => {
+            await createProjectMut.mutateAsync(input);
+          }}
+          settings={settingsQuery.data}
+          onUpdateSettings={async (payload) => {
+            await updateSettingsMut.mutateAsync(payload);
+          }}
+          onUploadIfc={async (file) => {
+            await uploadIfcMut.mutateAsync(file);
+          }}
+          onUploadScan={async (file) => {
+            await uploadScanMut.mutateAsync(file);
+          }}
+          onRunManualAlign={async (bim_points, scan_points, refine_icp) => {
+            if (!activeProject || !latestScan) {
+              notify('Upload a scan first.');
+              return;
+            }
+            const res = await api.runManualAlignment({
+              project_id: activeProject.id,
+              scan_id: latestScan.id,
+              bim_points,
+              scan_points,
+              refine_icp,
+            });
+            await api.computeDeviations(res.id);
+            qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject.id] });
+            qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
+            setVisualStyle('Deviation Heatmap');
+            notify(`Manual 3-pt alignment finished (fitness ${res.fitness?.toFixed(3)}).`);
+          }}
         />
+      </Suspense>
+
+      {activeProject && aiDrawerOpen && (
+        <Suspense fallback={null}>
+          <AiInspectorDrawer
+            open={aiDrawerOpen}
+            onClose={() => setAiDrawerOpen(false)}
+            project={activeProject}
+            selectedElement={selectedElement}
+          />
+        </Suspense>
       )}
 
       {toastMessage && (
-        <div className="cad-panel-enter fixed bottom-6 right-4 z-50 px-4 py-3 bg-[var(--bg-panel)] border border-[var(--border-strong)] border-l-4 border-l-[var(--accent)] rounded-[12px] type-secondary font-bold">
+        <div
+          role="status"
+          aria-live="polite"
+          className="cad-panel-enter fixed bottom-6 right-4 z-50 px-4 py-3 bg-[var(--bg-panel)] border border-[var(--border-strong)] border-l-4 border-l-[var(--accent)] rounded-[12px] type-secondary font-bold"
+        >
           {toastMessage}
         </div>
       )}

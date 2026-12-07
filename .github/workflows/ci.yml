@@ -1,0 +1,61 @@
+name: BuildGuard AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Lint, Typecheck, Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff mypy pytest pytest-cov
+      - name: Lint (Ruff)
+        run: ruff check app tests
+      - name: Format Check (Ruff)
+        run: ruff format --check app tests
+      - name: Typecheck (Mypy)
+        run: mypy app
+      - name: Run Unit & Integration Tests
+        env:
+          JWT_SECRET_KEY: ci-test-only-ephemeral-secret
+        run: pytest -q --cov=app --cov-report=term-missing
+
+  frontend:
+    name: Frontend (Lint, Typecheck, Tests, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Typecheck (TypeScript)
+        run: npm run typecheck
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Run Unit & A11y Tests
+        run: npm run test
+      - name: Production Build
+        run: npm run build

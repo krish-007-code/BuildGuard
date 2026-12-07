@@ -1,20 +1,25 @@
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.api.v1.router import api_v1_router
 from app.core.config import ROOT_DIR, settings
 from app.core.database import Base, SessionLocal, engine
+from app.core.security_middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from app.services.seed import seed_initial_data
+
+logger = logging.getLogger("buildguard.app")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    settings.validate_runtime()
     _ = settings.storage_path
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
@@ -29,13 +34,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=settings.cors_origin_list != ["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Return generic client errors while logging full trace server-side only."""
+    logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
 
 app.include_router(api_v1_router)
 
@@ -69,10 +84,6 @@ def serve_spa_frontend(full_path: str) -> FileResponse:
         raise HTTPException(status_code=404, detail="Frontend build directory not present")
 
     candidate = (FRONTEND_DIST_DIR / full_path).resolve()
-    if (
-        full_path
-        and FRONTEND_DIST_DIR in candidate.parents
-        and candidate.is_file()
-    ):
+    if full_path and FRONTEND_DIST_DIR in candidate.parents and candidate.is_file():
         return FileResponse(candidate)
     return FileResponse(FRONTEND_DIST_DIR / "index.html")

@@ -13,6 +13,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     Image as RLImage,
+)
+from reportlab.platypus import (
     PageBreak,
     Paragraph,
     SimpleDocTemplate,
@@ -151,9 +153,7 @@ def build_audit_pdf(
             styles["Normal"],
         )
     )
-    story.append(
-        Paragraph(f"<b>Reviewer:</b> {escape(reviewer_name)} | <b>Generated:</b> {now_str}", styles["Normal"])
-    )
+    story.append(Paragraph(f"<b>Reviewer:</b> {escape(reviewer_name)} | <b>Generated:</b> {now_str}", styles["Normal"]))
     story.append(Spacer(1, 4 * mm))
 
     rmse_txt = (
@@ -161,11 +161,7 @@ def build_audit_pdf(
         if latest_run and latest_run.fitness is not None and latest_run.inlier_rmse_m is not None
         else "Not scanned"
     )
-    floor_span_label = (
-        f"{b['floor_count']} Floors (L1–L{b['floor_count']})"
-        if b["floor_count"] > 0
-        else "0 Floors"
-    )
+    floor_span_label = f"{b['floor_count']} Floors (L1–L{b['floor_count']})" if b["floor_count"] > 0 else "0 Floors"
 
     spec_rows = [
         ["Constructed Building Spec", "Value", "Engineering & Inspection Metric", "Value"],
@@ -317,12 +313,14 @@ def build_audit_pdf(
             [
                 [
                     Paragraph(
-                        f"<b>{escape(fl['floor_label'])}</b> — Height {fl['height_m']}m (Elev {fl['elevation_m']}m) | "
-                        f"Items: {fl['total_items']} ({fl['furniture_count']} Furniture, {fl['structural_count']} Structural)",
+                        f"<b>{escape(fl['floor_label'])}</b> — Height {fl['height_m']}m "
+                        f"(Elev {fl['elevation_m']}m) | Items: {fl['total_items']} "
+                        f"({fl['furniture_count']} Furniture, {fl['structural_count']} Structural)",
                         cell_bold,
                     ),
                     Paragraph(
-                        f"<b>{fl['verified_count']} Verified · {fl['flagged_count']} Flagged · {fl['pending_count']} Pending</b>",
+                        f"<b>{fl['verified_count']} Verified · {fl['flagged_count']} Flagged · "
+                        f"{fl['pending_count']} Pending</b>",
                         cell_bold,
                     ),
                 ]

@@ -276,6 +276,44 @@ export interface DefectOut {
   created_at: string;
 }
 
+export type PersonaRole = 'structural_engineer' | 'interior_qa' | 'project_manager' | 'safety_auditor';
+export type SiteStage = 'foundation' | 'framing' | 'mep_fitout' | 'handover';
+export type RiskPriority = 'safety' | 'schedule' | 'cost' | 'balanced';
+export type StrictnessMode = 'strict' | 'standard' | 'lenient';
+
+export interface InspectionUserContext {
+  persona: PersonaRole;
+  site_stage: SiteStage;
+  priority_risk: RiskPriority;
+  strictness: StrictnessMode;
+  site_location?: string;
+  weather_note?: string;
+  constraints?: {
+    custom_match_mm?: number | null;
+    custom_minor_mm?: number | null;
+    min_coverage_pct?: number;
+    escalate_pending?: boolean;
+  };
+}
+
+export interface DecisionFactor {
+  factor: string;
+  weight: number;
+  impact: string;
+}
+
+export interface RankedDecision {
+  rank: number;
+  code: string;
+  title: string;
+  target: string;
+  verdict: 'Verified' | 'Flagged' | 'Pending';
+  score: number;
+  why: string;
+  next_action: string;
+  factors: DecisionFactor[];
+}
+
 export interface AiFloorItemReport {
   element_id: string;
   name: string;
@@ -311,9 +349,18 @@ export interface AiFloorReport {
 
 export interface AiDiagnoseOut {
   mode: 'gemini' | 'rule_based';
+  fallback_used?: boolean;
+  cache_hit?: boolean;
   badge: string;
   decision?: 'Verified' | 'Flagged' | 'Pending';
   decision_reason?: string;
+  context_summary?: string;
+  effective_tolerances?: {
+    match_mm: number;
+    minor_mm: number;
+  };
+  guardrail_notes?: string[];
+  ranked_decisions?: RankedDecision[];
   verdict_counts?: {
     Verified: number;
     Flagged: number;

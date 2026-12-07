@@ -140,10 +140,7 @@ def list_latest_project_deviations(
         run_id = latest_run.id
 
     rows = list(db.scalars(select(Deviation).where(Deviation.alignment_run_id == run_id)))
-    el_map = {
-        e.id: e
-        for e in db.scalars(select(Element).where(Element.project_id == project_id))
-    }
+    el_map = {e.id: e for e in db.scalars(select(Element).where(Element.project_id == project_id))}
     out: list[DeviationOut] = []
     for row in rows:
         el = el_map.get(row.element_id)

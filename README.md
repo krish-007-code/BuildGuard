@@ -1,141 +1,200 @@
-# BuildGuard AI — BIM × LiDAR Structural Twin & Quality Inspection Workstation
+# BuildGuard AI — Context-Aware BIM × LiDAR Inspection Workstation
 
-Desktop- and mobile-ready BIM-to-scan quality inspection workstation pairing a **React 19 + TypeScript + Three.js** WebGL2 CAD/BIM client (`frontend/`) with a **Python FastAPI + Open3D + IfcOpenShell** geometry & deviation engine (`backend/`).
+A full-stack **BIM-to-Scan Quality Assurance & 3D Digital Twin Workstation** pairing a **React 19 + TypeScript + Three.js** WebGL2 workstation (`frontend/`) with a **Python FastAPI + Open3D + IfcOpenShell + ReportLab** geometry, alignment, and context-aware decision engine (`backend/`).
 
-- **Live Web App (Vercel):** https://buildguard7.vercel.app
+- **Live Frontend (Vercel):** https://buildguard7.vercel.app
 - **Full-Stack Container & API (Render):** https://buildguard-ai-9ppr.onrender.com
+- **License:** [MIT](./LICENSE)
 
 ---
 
-## Repository Structure
+## 1. Chosen Vertical
 
+**Vertical:** Construction Quality Assurance, Structural Engineering & Interior Fitout Inspection (AEC Digital Twins).
+
+### Primary Personas
+1. **Structural Engineer (`structural_engineer`):** Prioritizes primary load-bearing frames (`Columns`, `Beams`, `Slabs`, `Rebar`, `Shear Walls`) during framing and slab pours under millimeter tolerance rules.
+2. **Interior QA Engineer (`interior_qa`):** Focuses on multi-floor `Furniture` presets, glazing (`Windows`), partitions (`Walls`), and stair fitment (`Stairs`) prior to handover.
+3. **Project Manager (`project_manager`):** Balances schedule blockers, `Pending` inspection bottlenecks, MEP sleeves, and parametric Bill-of-Quantities (BOQ) cost exposure.
+4. **Safety Auditor (`safety_auditor`):** Enforces conservative structural safety checks across critical/minor scan deviations and DefectVision surface anomalies.
+
+### Problem Solved
+Field construction inspections fail silently when BIM schedules, raw LiDAR deviations, site photos, and floor-by-floor interior/structural checklists live in fragmented tools. BuildGuard AI unifies parametric 3D construction design (`Build AI`), LiDAR point-cloud registration (`Scan & Compare`), crack bounding-box inspection (`DefectVision`), floor-by-floor AI audit (`L1, L2, L3...`), and executive PDF reporting (`ReportLab`) inside one accessible workstation that runs **100% offline with zero API key**.
+
+---
+
+## 2. Approach & Logic
+
+### Expectation Alignment Map
+| Challenge Expectation | Concrete Code Implementation |
+| :--- | :--- |
+| **(a) Smart, dynamic assistant** | `backend/app/api/v1/ai.py` + `frontend/src/components/AiInspectorDrawer.tsx` inspect every building floor (`L1..Ln`), structural element, and interior furniture item on demand, streaming contextual explanations and persisting review verdicts. |
+| **(b) Logical decisions based on user context** | `backend/app/schemas/ai.py` (`InspectionUserContext`) + `backend/app/services/decision_engine.py` (`evaluate_construction_context`) dynamically compute tolerance limits, rank issues via named persona/stage/risk weights, emit conflict guardrails, and output `"Why"` factor breakdowns + concrete next actions. |
+| **(c) Practical real-world usability** | `Build AI` 8-shape parametric builder, real `.ifc` promotion (`build_designs.py`), live INR/USD BOQ estimator (`materialCostEstimator.ts`), site photo crack detector (`DefectVisionView.tsx`), multi-page audit PDF export (`pdf_report.py`), seeded demo projects, and zero-key fallback. |
+| **(d) Clean, maintainable architecture** | Modular React tabs under `frontend/src/components/workstation/`, lazy-loaded views, strict TypeScript (`tsc --noEmit`), FastAPI routers + pure service layer, Ruff + Mypy compliance, centralized exception handling, and CI workflow (`.github/workflows/ci.yml`). |
+
+### System Architecture
+
+```mermaid
+flowchart LR
+  UI["React 19 + Three.js Workstation<br/>(Simple UI & CAD Pro Sync)"] -->|REST / WS + AbortController| API["FastAPI API v1<br/>SecurityHeaders + RateLimit"]
+  API --> AUTH["Argon2id + HS256 JWT"]
+  API --> GEO["Open3D FPFH/ICP + cKDTree<br/>IfcOpenShell + Floor Inspector"]
+  API --> ENGINE["Pure Decision Engine<br/>(decision_engine.py)"]
+  ENGINE -->|"Facts JSON (Ground Truth)"| LLM{"GEMINI_API_KEY<br/>Configured?"}
+  LLM -->|Yes: Strict Schema + 10s Timeout| GEM["Gemini Structured Output<br/>(LlmStructuredResponse)"]
+  LLM -->|No / Error / Timeout| FB["Deterministic Rule Engine Fallback<br/>(Clearly Labeled Badge)"]
+  API --> DB[("SQLite / PostgreSQL<br/>SQLAlchemy + Alembic")]
+  API --> PDF["ReportLab Audit PDF<br/>Floor-by-Floor L1..Ln + Furniture"]
+```
+
+### Decision Engine Flow
+
+```mermaid
+flowchart TD
+  CTX["InspectionUserContext<br/>persona, site_stage, priority_risk,<br/>strictness, location, constraints"] --> TOL["resolve_tolerances()<br/>strict: 3/15mm | standard: 5/25mm | lenient: 10/35mm"]
+  TOL --> GUARD{"Conflicting Context?<br/>e.g. safety + lenient"}
+  GUARD -->|Yes| NOTE["Attach Conflict Guardrail Note<br/>Retain Critical Escalation"]
+  GUARD -->|No| FLOOR["Evaluate L1..Ln Items & Deflections"]
+  NOTE --> FLOOR
+  FLOOR --> EMPTY{"0 BIM Elements?"}
+  EMPTY -->|Yes| GUIDANCE["Return EMPTY_MODEL Guidance<br/>Open Build AI or Upload .ifc"]
+  EMPTY -->|No| SCORE["Weighted Ranking:<br/>BASE_SEVERITY × PERSONA_WEIGHT<br/>× STAGE_BOOST × RISK_MULTIPLIER"]
+  SCORE --> OUT["Top Ranked Decisions:<br/>Verdict, Score, Why Factors, Next Action"]
+```
+
+### Context Model & Deterministic Fallback
+- **Typed Context (`InspectionUserContext`):** Accepts `persona`, `site_stage`, `priority_risk`, `strictness`, `site_location`, `weather_note`, and `constraints` (`custom_match_mm`, `custom_minor_mm`, `min_coverage_pct`, `escalate_pending`).
+- **Engine as Ground Truth:** Every score, deviation status (`match` / `minor` / `critical` / `missing` / `uncertain`), and floor verdict (`Verified` / `Flagged` / `Pending`) is computed deterministically in Python (`app/services/decision_engine.py`) using named constant tables (`STRICTNESS_THRESHOLDS`, `PERSONA_CATEGORY_WEIGHTS`, `STAGE_CATEGORY_BOOST`, `RISK_MULTIPLIERS`). Different personas/stages/tolerances visibly change scores, re-rank priorities, and flip boundary verdicts.
+- **Optional LLM Role (`GEMINI_API_KEY`):** When configured, `<ground_truth_json>` is passed alongside strictly delimited `<engineer_query>` text with a `10s` thread-pool timeout and Pydantic `LlmStructuredResponse` validation (`extra="forbid"`). Missing keys, timeouts, or upstream failures immediately return the clearly badged deterministic engine result without interrupting the workflow.
+
+---
+
+## 3. How the Solution Works
+
+1. **Launch Screen (`SplashScreen` + `LoginGate`):** Opens with *"Built once in a lifetime."* canvas intro (`Skip` supported) into the one-click **`Start your construction`** workspace entry (`Enter` supported) backed by a pre-seeded engineering demo account.
+2. **Dashboard & Multi-Project Twins:** Displays 4 KPI cards (Active Building, Deviations Flagged, Alignment RMSE, Budget Utilization), live interactive 3D twin with camera presets (`3D`, `Top`, `Side`, `Front`) + heatmap toggle + pillar span overlay, site photo manager, component drill-down, and Planned-vs-Actual progress chart.
+3. **Build AI Studio:** Configure 8 building shapes (`rectangle`, `l-shape`, `u-shape`, `t-shape`, `h-shape`, `hexagon`, `y-wing`, `cylinder`), foundation (`raft` / `piles` / `footings`), concrete mix (`M25` / `M40` / `M60`), steel grade (`Fe500D` / `Fe550` / `ISMB`), parametric plot/height/pillar sliders, floor-by-floor (`L1..Ln`) structural/glass/furniture layers, custom paint colors, and surroundings (`Trees`, `Land`, `Sky`). **Build & Open 3D View** exports a real `.ifc` file and synthetic matched LiDAR scan.
+4. **AI Inspector Drawer:** Change `Role focus`, `Construction stage`, `Risk priority`, or `Tolerance mode` to re-rank floor items dynamically with `"Why"` factor pills, guardrail notes, optional natural-language Q&A, floor accordion (`L1..Ln`), and one-click **Inspect Floors & Download Audit PDF**.
+5. **DefectVision & PDF Audit Reports:** Draw manual crack bounding boxes or run OpenCV edge detection on uploaded site photos, export annotated evidence PNGs, and generate ReportLab multi-page inspection PDFs listing every floor (`L1`, `L2`, `L3`...) with structural items, furniture presets, and statuses (`Verified`, `Flagged`, `Pending`).
+
+### Repository Structure
 ```text
 buildguard-workstation/
-├── backend/                     # Python FastAPI REST/WS API & 3D geometry backend
-│   ├── alembic/                 # Database migrations (15-table PostgreSQL/SQLite schema)
-│   ├── app/
-│   │   ├── api/v1/              # Auth, projects, IFC models, scans, alignment, deviations, reviews, defects, reports, build_designs, AI
-│   │   ├── core/                # Environment config, DB engine, Argon2/JWT security, WebSocket manager
-│   │   ├── models/              # SQLAlchemy ORM models
-│   │   └── services/            # IFC parser, spatial octree builder, Open3D FPFH/ICP aligner, cKDTree deviation engine, ReportLab PDF, OpenCV helper
-│   ├── scripts/                 # Standalone demo benchmark generator
-│   ├── tests/                   # Automated pytest benchmark & workflow suite
-│   ├── alembic.ini
-│   ├── pyproject.toml
-│   ├── requirements.txt
-│   └── schema.sql
-├── frontend/                    # React + TypeScript + Tailwind + Three.js workstation
-│   ├── e2e/                     # Portable Playwright end-to-end visual & functional audit script
-│   ├── public/                  # Intro construction splash video & Web-IFC WASM assets
-│   └── src/
-│       ├── api/                 # Typed REST + WebSocket client
-│       ├── components/          # SplashScreen, LoginGate, SimpleWorkstation, MaterialCostPanel, BuildAiView, DefectVisionView, ReportsView, CAD Pro panels
-│       ├── stores/              # Zustand workstation & Build AI draft state
-│       └── viewer/              # SharedCanvasHost, ThreeViewportPane, buildDraftUtils, buildingMeasurements, materialCostEstimator, BVH/snap tools
+├── .github/workflows/ci.yml              # Automated backend & frontend CI pipeline
+├── .env.example                          # Documented environment template (no real secrets)
+├── LICENSE                               # MIT License
+├── package.json                          # Unified root scripts (dev, lint, typecheck, test, build, check)
 ├── scripts/
-│   └── dev.mjs                  # Single-command launcher for backend (uvicorn) + frontend (vite)
-├── .dockerignore
-├── .env.example                 # Template environment configuration
-├── .gitignore
-├── .vercelignore
-├── Dockerfile                   # Multi-stage Node + Python 3.12 container build
-├── package.json                 # Root workspace helper scripts
-├── render.yaml                  # 1-click Render Docker Blueprint
-├── vercel.json                  # Vercel Edge build + /api proxy rewrites
-└── README.md
+│   ├── dev.mjs                           # Single-command backend + frontend launcher
+│   └── check.mjs                         # Cross-platform runner for lint, typecheck, test & build
+├── backend/
+│   ├── alembic/                          # Schema migrations
+│   ├── app/
+│   │   ├── api/v1/                       # Versioned routers (ai, auth, build_designs, projects, reports, reviews...)
+│   │   ├── core/                         # Config validation, database session, Argon2/JWT security, middleware
+│   │   ├── models/                       # SQLAlchemy ORM entities + indexes + passive_deletes
+│   │   ├── schemas/                      # Strict Pydantic v2 schemas (extra="forbid")
+│   │   └── services/                     # decision_engine.py, floor_inspector.py, alignment_service.py, pdf_report.py, seed.py
+│   ├── requirements.txt                  # Pinned Python dependencies
+│   └── tests/                            # Pytest unit, security, LLM-mock, fallback & PDF tests
+└── frontend/
+    ├── src/
+    │   ├── api/                          # Typed API client with AbortSignal support
+    │   ├── components/
+    │   │   ├── workstation/              # Split Dashboard, Projects, Build AI, Scan & Compare tab modules
+    │   │   ├── AiInspectorDrawer.tsx     # Context-aware accessible AI drawer
+    │   │   ├── DefectVisionView.tsx      # Lazy-loaded photo defect annotation & OpenCV view
+    │   │   ├── MaterialCostPanel.tsx     # Lazy-loaded INR/USD BOQ & CSV export modal
+    │   │   └── ReportsView.tsx           # Lazy-loaded floor-by-floor & PDF report generator
+    │   ├── stores/                       # Zustand workspace + Build AI state
+    │   ├── styles/index.css              # Design tokens, focus-visible rings, reduced-motion, skip-link
+    │   ├── viewer/                       # Single shared WebGL2 renderer, ThreeViewportPane, BVH/snaps, estimators
+    │   └── __tests__/                    # Vitest + Testing Library + axe-core accessibility & domain tests
+    └── vite.config.ts                    # Vite 8 build + Rolldown manual vendor chunking
 ```
 
 ---
 
-## Key Capabilities
+## 4. Assumptions Made
 
-- **Animated Intro Splash & Start Screen:** Charcoal & drafting-gold intro canvas playing foundation-to-house animation (*"Built once in a lifetime."*) with corner **Skip** support, auto-transitioning to a one-click **`Start your construction`** launch page (`Enter` key supported).
-- **Build AI Parametric 3D Studio:** Configure 8 building shapes (`Rectangle`, `L-Shape`, `U-Shape`, `T-Shape`, `H-Shape`, `Hexagonal`, `Y-Wing`, `Cylinder`), foundations, cement mix (`M25`/`M40`/`M60`), steel/iron grade (`Fe-500D`/`Fe-550`/`ISMB`), all-sides glass, interior steps, furniture presets, and custom paint finishes with real-time 3D preview, fullscreen presentation mode (**View Fullscreen**), pillar span measurements, and `.ifc` promotion + matched scan generation.
-- **Material Analysis & Construction Cost Prediction:** Parametric Bill of Quantities (cement bags, aggregates, steel tonnage, glazing area, interior steps, coating, furniture, labor/MEP) with **INR (`₹`) / USD (`$`)** and **Standard / Commercial / Premium** finish switchers plus 1-click CSV BOQ export.
-- **Scan & Compare / CAD Pro Sync:** Seamless `Overlay`, `Split`, `Heatmap`, `BIM`, `3D Scan`, and `Wireframe` inspection modes synced between **Simple UI** and **CAD Pro** (`{3D} Structural Twin`, Section Box, Plan/Elevation/Section views, Vertex/Edge/Face snapping).
-- **DefectVision & PDF Reports:** Manual bounding-box crack annotation + experimental OpenCV edge detection on inspection photos, annotated PNG download, and ReportLab multi-page PDF audit reports with live 3D snapshots.
+- **Single-Node SQLite Default:** Local development uses SQLite (`storage/buildguard.db`) managed by Alembic migrations so evaluators can clone and run with zero external database setup; `DATABASE_URL` accepts PostgreSQL in production.
+- **Seeded Fictional Benchmark Projects:** Six fictional sample projects (`Meridian Civic Tower`, `Aurelia Y-Wing Spire`, `Solstice Cylindrical Exchange`, `Kairo Sovereign Pavilion`, `Veyra Hexagonal Atrium`, `Nyx Twin-Wing Terminal`) are automatically seeded via `seed_initial_data` on FastAPI lifespan startup so the workstation is immediately usable with no API key.
+- **Tolerance Defaults:** Standard profile inherits `5.0 mm` match / `25.0 mm` minor tolerances unless overridden by `strict` (`3.0 / 15.0 mm`), `lenient` (`10.0 / 35.0 mm`), or project Settings.
+- **Parametric BOQ Estimation:** Material quantities (`concreteM3`, `steelTonnes`, glazing, interior furnishings) use deterministic unit-rate heuristics in `materialCostEstimator.ts` intended for comparative design feedback rather than certified tender pricing.
 
 ---
 
-## Quick Start
+## 5. Setup & Run
 
 ### Prerequisites
-- **Python**: `3.11` or `3.12`
-- **Node.js**: `20+`
+- **Python:** `3.12` (or `3.11+`)
+- **Node.js:** `20+` (`npm`)
 
-### 1. Environment Setup
+### 1. Environment Configuration
 ```bash
 cp .env.example .env
+# Optional: set GEMINI_API_KEY=... in .env to enable Gemini structured explanations.
+# Leave GEMINI_API_KEY blank to run 100% offline with the deterministic decision engine.
 ```
 
-### 2. Install Backend (`backend/`)
+### 2. Install Dependencies
 ```bash
+# Backend virtualenv
 cd backend
 python -m venv .venv
-# Windows:
-.venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\alembic upgrade head
-# macOS/Linux:
+# Windows PowerShell:
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
+# macOS / Linux:
 # .venv/bin/pip install -r requirements.txt && .venv/bin/alembic upgrade head
 cd ..
-```
 
-### 3. Install Frontend (`frontend/`)
-```bash
+# Frontend dependencies
 cd frontend
 npm install
 cd ..
 ```
 
-### 4. Run Full Stack
+### 3. One-Command Full-Stack Start
 ```bash
 npm run dev
 ```
-- **Frontend Workstation:** http://localhost:5173/
-- **Backend API & Docs:** http://127.0.0.1:8000/docs
+- **Web App:** http://localhost:5173/
+- **API Health Endpoint:** http://127.0.0.1:8000/health
+- **Interactive OpenAPI Docs:** http://127.0.0.1:8000/docs
 
----
-
-## Default Seeded Demo Accounts (`DEMO DATA`)
-
+### 4. Seeded Accounts (Demo Data)
 | Role | Email | Password |
 | :--- | :--- | :--- |
 | **Admin** | `admin@buildguard.local` | `AdminPass123!` |
 | **Engineer** | `engineer@buildguard.local` | `EngineerPass123!` |
 | **Viewer** | `viewer@buildguard.local` | `ViewerPass123!` |
 
-All seeded projects (`Meridian Civic Tower`, `Aurelia Y-Wing Spire`, `Solstice Cylindrical Exchange`, `Kairo Sovereign Pavilion`, `Veyra Hexagonal Atrium`, and `Nyx Twin-Wing Terminal`) use strictly fictional data labelled `DEMO DATA`.
-
----
-
-## Running Checks & Tests
-
+### 5. Verified Lint, Type-Check, Test & Build Commands
+Run from repository root:
 ```bash
-# Backend checks
-cd backend
-.venv\Scripts\ruff check app scripts tests
-.venv\Scripts\mypy --no-sqlite-cache --follow-imports=silent app
-.venv\Scripts\pytest
-
-# Frontend checks (from root)
-npm run typecheck
-npm run lint
-npm run test
-npm run build
+npm run lint        # Backend ruff check + Frontend eslint
+npm run typecheck   # Backend mypy + Frontend tsc --noEmit
+npm run test        # Backend pytest + Frontend vitest + axe-core accessibility
+npm run build       # TypeScript project build + Vite production bundle
+npm run check       # Runs all four stages sequentially
 ```
 
 ---
 
-## One-Click Cloud Deployment
+## 6. Security, Efficiency & Accessibility Highlights
 
-### Option A: Deploy Full Stack (Frontend + Python Backend) Free on Render
-This repository includes a multi-stage `Dockerfile` and `render.yaml` Blueprint that packages React/Three.js (`frontend/dist`) and FastAPI + Open3D + IfcOpenShell (`backend/`) into one single-origin web service:
-
-1. Open the 1-Click Render Deploy link:
-   - **https://render.com/deploy?repo=https://github.com/krish-007-code/BuildGuard**
-2. Sign in with GitHub and click **Apply** — Render automatically builds the `Dockerfile`, runs Alembic migrations + seeding, and gives you a live public `https://...onrender.com` URL.
-
-### Option B: Split Deploy (Vercel Frontend + Render Backend)
-- `vercel.json` (root) and `frontend/vercel.json` configure Vite (`frontend/dist`) on **Vercel** and automatically proxy `/api/*` and `/health` requests to your Render Python backend (`https://buildguard-ai-9ppr.onrender.com`), with zero CORS configuration required.
-
+- **Security (`backend/app/core/security_middleware.py`, `schemas/`, `config.py`):**
+  - Startup validation fails fast in `APP_ENV=production` if `JWT_SECRET_KEY` still uses the default development secret.
+  - Strict Pydantic v2 schemas (`ConfigDict(extra="forbid")`), field length caps, and control-character stripping reject unvalidated/unknown keys with HTTP `422`.
+  - Prompt-injection boundaries wrap user text in `<engineer_query>` data delimiters and enforce `LlmStructuredResponse` JSON schema parsing while keeping `decision_engine.py` authoritative.
+  - Response hardening adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, restrictive `Content-Security-Policy`, `10 MB` JSON size guard, per-IP sliding-window rate limiting (`120 req/min`), and generic client HTTP `500` responses without stack traces.
+- **Efficiency (`backend/app/api/v1/ai.py`, `frontend/vite.config.ts`, `SimpleWorkstation.tsx`, `App.tsx`):**
+  - Bounded `OrderedDict` LRU/TTL cache (`20s` TTL, max `64` entries) prevents redundant repeated context evaluations/LLM calls.
+  - `AbortController` cancels superseded in-flight AI diagnosis requests when switching context selectors rapidly.
+  - Heavy secondary panels (`DefectVisionView`, `ReportsView`, `MaterialCostPanel`, `AiInspectorDrawer`, `Modals`, CAD Pro panels) are code-split with `React.lazy` + `Suspense` and Rolldown `manualChunks` (`three-vendor`, `query-vendor`, `icons-vendor`).
+  - Removed `~4.4 MB` of dead WASM binaries and unused `@thatopen/*` / `web-ifc` packages.
+- **Accessibility (`frontend/src/styles/index.css`, `SimpleWorkstation.tsx`, `ThreeViewportPane.tsx`, `AiInspectorDrawer.tsx`):**
+  - Semantic landmarks (`<header>`, `<nav aria-label="Primary Navigation">`, `<aside>`, `<main id="main-content">`), skip-to-content link, active `aria-current="page"`, `:focus-visible` outlines, `prefers-reduced-motion` support, `aria-live="polite"` status banners, `aria-busy` indicators, accessible labels on all form inputs, keyboard `1`–`4` camera presets + `sr-only` text descriptions on Three.js 3D viewports, and automated `axe-core` audit coverage in Vitest.

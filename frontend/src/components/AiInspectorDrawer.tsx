@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -9,10 +9,19 @@ import {
   Download,
   FileText,
   Layers,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
-import type { ElementItem, Project } from '../api/types';
+import type {
+  ElementItem,
+  InspectionUserContext,
+  PersonaRole,
+  Project,
+  RiskPriority,
+  SiteStage,
+  StrictnessMode,
+} from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { captureSharedViewportSnapshot } from '../viewer/SharedCanvasHost';
 
@@ -29,6 +38,13 @@ const VERDICT_BADGE: Record<'Verified' | 'Flagged' | 'Pending', string> = {
   Pending: 'bg-[var(--bg-panel)] text-[var(--text-main)] border-[var(--border-thin)]',
 };
 
+const DEFAULT_CONTEXT: InspectionUserContext = {
+  persona: 'structural_engineer',
+  site_stage: 'framing',
+  priority_risk: 'balanced',
+  strictness: 'standard',
+};
+
 export function AiInspectorDrawer({
   open,
   onClose,
@@ -41,15 +57,31 @@ export function AiInspectorDrawer({
   const [question, setQuestion] = useState('');
   const [downloadedTitle, setDownloadedTitle] = useState<string | null>(null);
   const [expandedFloors, setExpandedFloors] = useState<Record<string, boolean>>({});
+  const [context, setContext] = useState<InspectionUserContext>(DEFAULT_CONTEXT);
+  const abortRef = useRef<AbortController | null>(null);
 
   const diagMut = useMutation({
-    mutationFn: (qOverride?: string) =>
-      api.diagnoseAi(
+    mutationFn: ({
+      qOverride,
+      ctxOverride,
+      runAudit = true,
+    }: {
+      qOverride?: string;
+      ctxOverride?: InspectionUserContext;
+      runAudit?: boolean;
+    }) => {
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      return api.diagnoseAi(
         project.id,
         selectedElement?.id ?? null,
         (qOverride ?? question).trim() || undefined,
-        true
-      ),
+        runAudit,
+        ctxOverride ?? context,
+        ctrl.signal
+      );
+    },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['reviews', project.id] });
       qc.invalidateQueries({ queryKey: ['element-reviews', project.id, selectedElement?.id] });
@@ -101,16 +133,33 @@ export function AiInspectorDrawer({
     },
   });
 
-  // Automatically inspect all floors (L1, L2, L3...) & persist verdicts when opened
   useEffect(() => {
     if (!open) return;
     setDownloadedTitle(null);
     setExpandedFloors({});
-    diagMut.mutate('');
+    diagMut.mutate({ qOverride: '', runAudit: true });
+    return () => {
+      abortRef.current?.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, project.id, selectedElement?.id]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
+
+  const updateContext = (patch: Partial<InspectionUserContext>) => {
+    const next = { ...context, ...patch };
+    setContext(next);
+    diagMut.mutate({ ctxOverride: next, runAudit: false });
+  };
 
   const decision = diagMut.data?.decision ?? 'Pending';
   const verdictStyles =
@@ -132,10 +181,11 @@ export function AiInspectorDrawer({
           label: 'Pending',
         };
 
-  const counts = diagMut.data?.summary_counts;
   const verdictCounts = diagMut.data?.verdict_counts;
   const floors = diagMut.data?.floor_reports ?? [];
   const bDetails = diagMut.data?.building_details;
+  const ranked = diagMut.data?.ranked_decisions ?? [];
+  const guardrails = diagMut.data?.guardrail_notes ?? [];
 
   return (
     <div
@@ -144,17 +194,23 @@ export function AiInspectorDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col justify-between gap-4 overflow-y-auto cad-panel-enter">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ai-inspector-title"
+        aria-busy={diagMut.isPending}
+        className="w-full max-w-lg bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col justify-between gap-4 overflow-y-auto cad-panel-enter"
+      >
         <div className="space-y-4">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-3 gap-2">
             <div>
-              <h3 className="type-section-heading flex items-center gap-2 text-[var(--text-main)]">
-                <Cpu className="w-5 h-5 text-[var(--accent)]" />
-                AI construction inspector
-              </h3>
+              <h2 id="ai-inspector-title" className="type-section-heading flex items-center gap-2 text-[var(--text-main)]">
+                <Cpu className="w-5 h-5 text-[var(--accent)]" aria-hidden="true" />
+                <span>AI construction inspector</span>
+              </h2>
               <p className="type-secondary text-[var(--text-muted)] mt-1">
-                Inspects every floor (L1, L2, L3...), furniture, and structural item, then saves verdicts to PDF.
+                Context-aware engine inspects each floor (L1, L2, L3...), furniture, and structural item.
               </p>
             </div>
             <button
@@ -169,9 +225,7 @@ export function AiInspectorDrawer({
 
           {/* Active Inspection Target */}
           <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px]">
-            <div className="type-secondary text-[var(--text-muted)]">
-              Inspecting selected building
-            </div>
+            <div className="type-secondary text-[var(--text-muted)]">Inspecting selected building</div>
             <div className="type-body font-bold text-[var(--text-main)] mt-1">
               {bDetails ? bDetails.building_name : project.name}
             </div>
@@ -182,223 +236,333 @@ export function AiInspectorDrawer({
             </div>
           </div>
 
-          {/* Automatic Verdict Card: Verified / Pending / Flagged */}
-          {diagMut.isPending ? (
-            <div className="p-4 rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-thin)] type-secondary text-[var(--text-muted)] flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-[var(--accent)] shrink-0" />
-              <span>Inspecting each floor (L1, L2, L3...), furniture, and scan tolerances...</span>
-            </div>
-          ) : diagMut.data ? (
-            <div className="space-y-3">
-              <div className={`p-4 rounded-[12px] border space-y-3 ${verdictStyles.wrap}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 type-section-heading">
-                    {verdictStyles.icon}
-                    <span>Decision: {verdictStyles.label}</span>
-                  </div>
-                  <span className="type-secondary font-bold">
-                    {diagMut.data.mode === 'gemini' ? 'Gemini AI' : 'Floor audit'}
-                  </span>
-                </div>
-                {diagMut.data.decision_reason && (
-                  <p className="type-secondary text-[var(--text-main)]">
-                    {diagMut.data.decision_reason}
-                  </p>
-                )}
-
-                {verdictCounts && (
-                  <div className="grid grid-cols-3 gap-2 text-center type-secondary">
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Verified</div>
-                      <div className="font-bold text-emerald-800 dark:text-emerald-300">
-                        {verdictCounts.Verified}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Flagged</div>
-                      <div className="font-bold text-rose-800 dark:text-rose-300">
-                        {verdictCounts.Flagged}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Pending</div>
-                      <div className="font-bold text-[var(--amber-accent)]">
-                        {verdictCounts.Pending}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {counts && (
-                  <div className="grid grid-cols-5 gap-2 pt-1 text-center type-secondary">
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Match</div>
-                      <div className="font-bold text-emerald-800 dark:text-emerald-300">
-                        {counts.match ?? 0}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Minor</div>
-                      <div className="font-bold text-[var(--amber-accent)]">
-                        {counts.minor ?? 0}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Crit</div>
-                      <div className="font-bold text-rose-800 dark:text-rose-300">
-                        {counts.critical ?? 0}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Miss</div>
-                      <div className="font-bold text-[var(--text-main)]">
-                        {counts.missing ?? 0}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
-                      <div className="text-[var(--text-muted)]">Uncert</div>
-                      <div className="font-bold text-[var(--text-muted)]">
-                        {counts.uncertain ?? 0}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {canEdit && selectedElement && (
-                  <button
-                    type="button"
-                    disabled={applyVerdictMut.isPending}
-                    onClick={() => applyVerdictMut.mutate(decision)}
-                    className="w-full mt-1 min-h-[40px] px-4 py-2 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] type-body font-bold cad-transition cursor-pointer disabled:opacity-50"
-                  >
-                    {applyVerdictMut.isPending
-                      ? 'Saving decision...'
-                      : `Save "${decision}" decision to log`}
-                  </button>
-                )}
+          {/* Interactive User Context Selector (Role, Stage, Risk, Strictness) */}
+          <fieldset className="p-4 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px] space-y-3">
+            <legend className="type-secondary font-bold text-[var(--text-main)] px-1 flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+              <span>Inspection context</span>
+            </legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="ai-ctx-persona" className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Role focus
+                </label>
+                <select
+                  id="ai-ctx-persona"
+                  value={context.persona}
+                  onChange={(e) => updateContext({ persona: e.target.value as PersonaRole })}
+                  className="w-full min-h-[40px] px-3 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary text-[var(--text-main)]"
+                >
+                  <option value="structural_engineer">Structural Engineer</option>
+                  <option value="interior_qa">Interior &amp; Furniture QA</option>
+                  <option value="project_manager">Project Manager</option>
+                  <option value="safety_auditor">Safety Auditor</option>
+                </select>
               </div>
+              <div>
+                <label htmlFor="ai-ctx-stage" className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Site stage
+                </label>
+                <select
+                  id="ai-ctx-stage"
+                  value={context.site_stage}
+                  onChange={(e) => updateContext({ site_stage: e.target.value as SiteStage })}
+                  className="w-full min-h-[40px] px-3 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary text-[var(--text-main)]"
+                >
+                  <option value="foundation">Foundation</option>
+                  <option value="framing">Framing &amp; Core</option>
+                  <option value="mep_fitout">MEP &amp; Fit-out</option>
+                  <option value="handover">Handover</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="ai-ctx-risk" className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Risk priority
+                </label>
+                <select
+                  id="ai-ctx-risk"
+                  value={context.priority_risk}
+                  onChange={(e) => updateContext({ priority_risk: e.target.value as RiskPriority })}
+                  className="w-full min-h-[40px] px-3 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary text-[var(--text-main)]"
+                >
+                  <option value="balanced">Balanced</option>
+                  <option value="safety">Safety First</option>
+                  <option value="schedule">Schedule Unblock</option>
+                  <option value="cost">Cost Impact</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="ai-ctx-strict" className="block type-secondary text-[var(--text-muted)] mb-1">
+                  Tolerance mode
+                </label>
+                <select
+                  id="ai-ctx-strict"
+                  value={context.strictness}
+                  onChange={(e) => updateContext({ strictness: e.target.value as StrictnessMode })}
+                  className="w-full min-h-[40px] px-3 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary text-[var(--text-main)]"
+                >
+                  <option value="standard">Standard (5mm)</option>
+                  <option value="strict">Strict (3mm)</option>
+                  <option value="lenient">Lenient (10mm)</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
 
-              {/* Floor-by-Floor Verification Breakdown (L1, L2, L3...) */}
-              {floors.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="type-body font-bold text-[var(--text-main)] flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-[var(--accent)]" />
-                      Floor-by-floor verification ({floors.length})
-                    </span>
-                    <span className="type-secondary text-[var(--text-muted)]">Saved to PDF report</span>
-                  </div>
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                    {floors.map((fl) => {
-                      const isOpen = Boolean(expandedFloors[fl.floor_code]);
-                      return (
-                        <div
-                          key={fl.floor_code}
-                          className="rounded-[12px] border border-[var(--border-thin)] bg-[var(--bg-surface)] overflow-hidden"
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedFloors((prev) => ({
-                                ...prev,
-                                [fl.floor_code]: !prev[fl.floor_code],
-                              }))
-                            }
-                            className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-hover)] cad-transition cursor-pointer"
-                          >
-                            <div className="min-w-0">
-                              <div className="type-secondary font-bold text-[var(--text-main)] truncate">
-                                {fl.floor_label}
-                              </div>
-                              <div className="type-secondary text-[var(--text-muted)]">
-                                {fl.total_items} items ({fl.furniture_count} furniture) · {fl.verified_count}V / {fl.flagged_count}F / {fl.pending_count}P
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className={`px-2 py-1 rounded-[8px] border type-secondary font-bold ${VERDICT_BADGE[fl.status]}`}>
-                                {fl.status}
-                              </span>
-                              <ChevronDown
-                                className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${
-                                  isOpen ? 'rotate-180' : ''
-                                }`}
-                              />
-                            </div>
-                          </button>
-                          {isOpen && (
-                            <div className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)] max-h-52 overflow-y-auto">
-                              {fl.items.map((it) => (
-                                <div key={it.element_id} className="px-3 py-2 flex items-start justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <div className="type-secondary font-bold text-[var(--text-main)] truncate">
-                                      {it.name}
-                                      {it.category === 'Furniture' ? ' · Furniture' : ` · ${it.category}`}
-                                    </div>
-                                    <div className="type-secondary text-[var(--text-muted)]">
-                                      {it.note}
-                                    </div>
-                                  </div>
-                                  <span
-                                    className={`px-2 py-1 rounded-[8px] border type-secondary font-bold shrink-0 ${VERDICT_BADGE[it.status]}`}
-                                  >
-                                    {it.status}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Generate & Download AI Report PDF */}
-              <button
-                type="button"
-                disabled={pdfMut.isPending}
-                onClick={() => pdfMut.mutate()}
-                className="w-full min-h-[44px] px-4 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body flex items-center justify-center gap-2 cad-transition cursor-pointer disabled:opacity-50"
+          {/* Live Region for Results, Errors, and Loading */}
+          <div aria-live="polite" className="space-y-3">
+            {diagMut.isError && (
+              <div
+                role="alert"
+                className="p-4 rounded-[12px] border border-rose-700/40 bg-rose-50 text-rose-800 type-secondary"
               >
-                <Download className="w-4 h-4" />
-                <span>
-                  {pdfMut.isPending
-                    ? 'Generating PDF report...'
-                    : 'Generate & download AI report PDF'}
-                </span>
-              </button>
-
-              {downloadedTitle && (
-                <div className="p-3 rounded-[8px] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] type-secondary flex items-center gap-2">
-                  <FileText className="w-4 h-4 shrink-0" />
-                  <span className="truncate font-bold">Downloaded: {downloadedTitle}.pdf</span>
-                </div>
-              )}
-
-              {/* Grounded Explanation */}
-              <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px] type-secondary text-[var(--text-main)]">
-                {diagMut.data.explanation}
+                Unable to complete AI inspection right now. Please try again.
               </div>
-            </div>
-          ) : null}
+            )}
+
+            {diagMut.isPending ? (
+              <div className="p-4 rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-thin)] type-secondary text-[var(--text-muted)] flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />
+                <span>Inspecting each floor (L1, L2, L3...), furniture, and context rules...</span>
+              </div>
+            ) : diagMut.data ? (
+              <div className="space-y-3">
+                <div className={`p-4 rounded-[12px] border space-y-3 ${verdictStyles.wrap}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 type-section-heading">
+                      {verdictStyles.icon}
+                      <span>Decision: {verdictStyles.label}</span>
+                    </div>
+                    <span className="type-secondary font-bold">{diagMut.data.badge}</span>
+                  </div>
+                  {diagMut.data.decision_reason && (
+                    <p className="type-secondary text-[var(--text-main)]">
+                      {diagMut.data.decision_reason}
+                    </p>
+                  )}
+                  {guardrails.length > 0 && (
+                    <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--amber-border)] type-secondary text-[var(--amber-accent)]">
+                      {guardrails.join(' ')}
+                    </div>
+                  )}
+
+                  {verdictCounts && (
+                    <div className="grid grid-cols-3 gap-2 text-center type-secondary">
+                      <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
+                        <div className="text-[var(--text-muted)]">Verified</div>
+                        <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                          {verdictCounts.Verified}
+                        </div>
+                      </div>
+                      <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
+                        <div className="text-[var(--text-muted)]">Flagged</div>
+                        <div className="font-bold text-rose-800 dark:text-rose-300">
+                          {verdictCounts.Flagged}
+                        </div>
+                      </div>
+                      <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
+                        <div className="text-[var(--text-muted)]">Pending</div>
+                        <div className="font-bold text-[var(--amber-accent)]">
+                          {verdictCounts.Pending}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {canEdit && selectedElement && (
+                    <button
+                      type="button"
+                      disabled={applyVerdictMut.isPending}
+                      onClick={() => applyVerdictMut.mutate(decision)}
+                      className="w-full mt-1 min-h-[40px] px-4 py-2 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] type-body font-bold cad-transition cursor-pointer disabled:opacity-50"
+                    >
+                      {applyVerdictMut.isPending
+                        ? 'Saving decision...'
+                        : `Save "${decision}" decision to log`}
+                    </button>
+                  )}
+                </div>
+
+                {/* Ranked Decisions & "Why" Factor Breakdown */}
+                {ranked.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="type-body font-bold text-[var(--text-main)]">
+                        Ranked decisions &amp; why
+                      </span>
+                      <span className="type-secondary text-[var(--text-muted)]">
+                        Top {Math.min(3, ranked.length)}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {ranked.slice(0, 3).map((rec) => (
+                        <div
+                          key={`${rec.rank}-${rec.code}-${rec.title}`}
+                          className="p-3 rounded-[12px] border border-[var(--border-thin)] bg-[var(--bg-surface)] space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="type-secondary font-bold text-[var(--text-main)]">
+                              #{rec.rank} · {rec.title}
+                            </div>
+                            <span
+                              className={`px-2 py-1 rounded-[8px] border type-secondary font-bold shrink-0 ${VERDICT_BADGE[rec.verdict]}`}
+                            >
+                              {rec.verdict} · {rec.score}
+                            </span>
+                          </div>
+                          <p className="type-secondary text-[var(--text-main)]">
+                            <strong>Why:</strong> {rec.why}
+                          </p>
+                          <p className="type-secondary text-[var(--text-muted)]">
+                            <strong>Next:</strong> {rec.next_action}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {rec.factors.map((f) => (
+                              <span
+                                key={f.factor}
+                                className="px-2 py-1 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)] type-secondary text-[var(--text-muted)]"
+                              >
+                                {f.factor}: ×{f.weight}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Floor-by-Floor Verification Breakdown (L1, L2, L3...) */}
+                {floors.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="type-body font-bold text-[var(--text-main)] flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+                        <span>Floor-by-floor verification ({floors.length})</span>
+                      </span>
+                      <span className="type-secondary text-[var(--text-muted)]">Saved to PDF report</span>
+                    </div>
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {floors.map((fl) => {
+                        const isOpen = Boolean(expandedFloors[fl.floor_code]);
+                        return (
+                          <div
+                            key={fl.floor_code}
+                            className="rounded-[12px] border border-[var(--border-thin)] bg-[var(--bg-surface)] overflow-hidden"
+                          >
+                            <button
+                              type="button"
+                              aria-expanded={isOpen}
+                              onClick={() =>
+                                setExpandedFloors((prev) => ({
+                                  ...prev,
+                                  [fl.floor_code]: !prev[fl.floor_code],
+                                }))
+                              }
+                              className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-hover)] cad-transition cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <div className="type-secondary font-bold text-[var(--text-main)] truncate">
+                                  {fl.floor_label}
+                                </div>
+                                <div className="type-secondary text-[var(--text-muted)]">
+                                  {fl.total_items} items ({fl.furniture_count} furniture) · {fl.verified_count}V / {fl.flagged_count}F / {fl.pending_count}P
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className={`px-2 py-1 rounded-[8px] border type-secondary font-bold ${VERDICT_BADGE[fl.status]}`}>
+                                  {fl.status}
+                                </span>
+                                <ChevronDown
+                                  className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${
+                                    isOpen ? 'rotate-180' : ''
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              </div>
+                            </button>
+                            {isOpen && (
+                              <div className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)] max-h-52 overflow-y-auto">
+                                {fl.items.map((it) => (
+                                  <div key={it.element_id} className="px-3 py-2 flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="type-secondary font-bold text-[var(--text-main)] truncate">
+                                        {it.name}
+                                        {it.category === 'Furniture' ? ' · Furniture' : ` · ${it.category}`}
+                                      </div>
+                                      <div className="type-secondary text-[var(--text-muted)]">
+                                        {it.note}
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`px-2 py-1 rounded-[8px] border type-secondary font-bold shrink-0 ${VERDICT_BADGE[it.status]}`}
+                                    >
+                                      {it.status}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Generate & Download AI Report PDF */}
+                <button
+                  type="button"
+                  disabled={pdfMut.isPending}
+                  onClick={() => pdfMut.mutate()}
+                  className="w-full min-h-[44px] px-4 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body flex items-center justify-center gap-2 cad-transition cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {pdfMut.isPending
+                      ? 'Generating PDF report...'
+                      : 'Generate & download AI report PDF'}
+                  </span>
+                </button>
+
+                {downloadedTitle && (
+                  <div className="p-3 rounded-[8px] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] type-secondary flex items-center gap-2">
+                    <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate font-bold">Downloaded: {downloadedTitle}.pdf</span>
+                  </div>
+                )}
+
+                {/* Grounded Explanation */}
+                <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px] type-secondary text-[var(--text-main)]">
+                  {diagMut.data.explanation}
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           {/* Optional Question Re-Analysis */}
           <div className="space-y-2 pt-3 border-t border-[var(--border-thin)]">
-            <label className="block type-secondary text-[var(--text-muted)]">
+            <label htmlFor="ai-question-input" className="block type-secondary text-[var(--text-muted)]">
               Ask specific inspection question (optional)
             </label>
             <div className="flex gap-2">
               <input
+                id="ai-question-input"
                 value={question}
+                maxLength={500}
                 onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !diagMut.isPending) {
+                    diagMut.mutate({ qOverride: question, runAudit: false });
+                  }
+                }}
                 placeholder="Explain variance and next check"
                 className="flex-1 min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary focus:outline-none focus:border-[var(--accent-border)]"
               />
               <button
                 type="button"
                 disabled={diagMut.isPending}
-                onClick={() => diagMut.mutate(question)}
+                onClick={() => diagMut.mutate({ qOverride: question, runAudit: false })}
                 className="min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
                 Ask

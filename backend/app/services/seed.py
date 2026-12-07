@@ -300,9 +300,7 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
         has_scan = db.scalar(select(Scan.id).where(Scan.project_id == pid).limit(1))
         if has_bim or has_scan:
             continue
-        first_slab = db.scalar(
-            select(Element).where(Element.project_id == pid, Element.category == "Slabs").limit(1)
-        )
+        first_slab = db.scalar(select(Element).where(Element.project_id == pid, Element.category == "Slabs").limit(1))
         if first_slab is not None and "shape" not in (first_slab.properties_json or {}):
             for old_el in db.scalars(select(Element).where(Element.project_id == pid)):
                 db.delete(old_el)

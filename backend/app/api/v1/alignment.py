@@ -110,9 +110,7 @@ def list_alignment_runs(
 ) -> list[AlignmentRunOut]:
     rows = list(
         db.scalars(
-            select(AlignmentRun)
-            .where(AlignmentRun.project_id == project_id)
-            .order_by(AlignmentRun.created_at.desc())
+            select(AlignmentRun).where(AlignmentRun.project_id == project_id).order_by(AlignmentRun.created_at.desc())
         )
     )
     return [AlignmentRunOut.model_validate(r) for r in rows]

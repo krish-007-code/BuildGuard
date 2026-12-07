@@ -94,9 +94,7 @@ def list_project_photos(
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[PhotoOut]:
-    rows = list(
-        db.scalars(select(Photo).where(Photo.project_id == project_id).order_by(Photo.created_at.desc()))
-    )
+    rows = list(db.scalars(select(Photo).where(Photo.project_id == project_id).order_by(Photo.created_at.desc())))
     return [_photo_to_out(r) for r in rows]
 
 
@@ -174,9 +172,7 @@ def list_photo_defects(
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[DefectOut]:
-    rows = list(
-        db.scalars(select(Defect).where(Defect.photo_id == photo_id).order_by(Defect.created_at.desc()))
-    )
+    rows = list(db.scalars(select(Defect).where(Defect.photo_id == photo_id).order_by(Defect.created_at.desc())))
     return [DefectOut.model_validate(r) for r in rows]
 
 

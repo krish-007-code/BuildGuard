@@ -1,6 +1,6 @@
+import time
 from io import BytesIO
 from pathlib import Path
-import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -307,18 +307,12 @@ def get_project_browser_tree(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    levels = list(
-        db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc()))
-    )
+    levels = list(db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc())))
     bim_models = list(
         db.scalars(select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc()))
     )
-    scans = list(
-        db.scalars(select(Scan).where(Scan.project_id == project_id).order_by(Scan.created_at.desc()))
-    )
-    reports = list(
-        db.scalars(select(Report).where(Report.project_id == project_id).order_by(Report.created_at.desc()))
-    )
+    scans = list(db.scalars(select(Scan).where(Scan.project_id == project_id).order_by(Scan.created_at.desc())))
+    reports = list(db.scalars(select(Report).where(Report.project_id == project_id).order_by(Report.created_at.desc())))
 
     def _model_summary(m: BimModel) -> dict[str, Any]:
         return {
@@ -383,9 +377,7 @@ def get_project_dashboard(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    levels = list(
-        db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc()))
-    )
+    levels = list(db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc())))
     elements = list(db.scalars(select(Element).where(Element.project_id == project_id)))
     latest_run = db.scalar(
         select(AlignmentRun)
@@ -393,9 +385,7 @@ def get_project_dashboard(
         .order_by(AlignmentRun.created_at.desc())
     )
     deviations = (
-        list(db.scalars(select(Deviation).where(Deviation.alignment_run_id == latest_run.id)))
-        if latest_run
-        else []
+        list(db.scalars(select(Deviation).where(Deviation.alignment_run_id == latest_run.id))) if latest_run else []
     )
     dev_by_el = {d.element_id: d for d in deviations}
 
@@ -419,9 +409,7 @@ def get_project_dashboard(
         lvl_els = [e for e in elements if e.level_id == lvl.id]
         lvl_matches = sum(1 for e in lvl_els if (dev_by_el.get(e.id) and dev_by_el[e.id].status == "match"))
         lvl_flagged = sum(
-            1
-            for e in lvl_els
-            if (dev_by_el.get(e.id) and dev_by_el[e.id].status in {"minor", "critical", "missing"})
+            1 for e in lvl_els if (dev_by_el.get(e.id) and dev_by_el[e.id].status in {"minor", "critical", "missing"})
         )
         level_progress.append(
             {

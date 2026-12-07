@@ -29,6 +29,8 @@ backend/storage/
 *.db-journal
 
 # Test Outputs & OS Artifacts
+coverage/
+frontend/coverage/
 test-results/
 playwright-report/
 e2e-screenshots/

@@ -139,8 +139,21 @@ export function ThreeViewportPane({
       {/* Interactive 3D Viewport Surface (transparent over SharedCanvasHost) */}
       <div
         ref={surfaceRef}
+        role="region"
+        aria-label={`Interactive 3D structural viewport (${mode}${styleOverride ? `, ${styleOverride}` : ''})`}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === '1') applyPanePreset(paneId, 'Iso');
+          else if (e.key === '2') applyPanePreset(paneId, 'Top');
+          else if (e.key === '3') applyPanePreset(paneId, 'Left');
+          else if (e.key === '4') applyPanePreset(paneId, 'Front');
+        }}
         className="flex-1 relative min-h-0 overflow-hidden cursor-grab active:cursor-grabbing bg-transparent"
       >
+        <span className="sr-only">
+          3D BIM and LiDAR structural viewport ({mode}, {levels.length} floor levels). Press 1 for
+          Isometric, 2 for Top, 3 for Left, or 4 for Front camera view.
+        </span>
         {titleBadge && (
           <div className="absolute top-2 left-2 z-20 px-3 py-1 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary font-bold">
             {titleBadge}

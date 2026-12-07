@@ -7,9 +7,11 @@
     "dev:backend": "node scripts/dev.mjs --backend-only",
     "dev:frontend": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
-    "typecheck": "npm --prefix frontend run typecheck",
-    "lint": "npm --prefix frontend run lint",
-    "test": "npm --prefix frontend run test",
+    "typecheck": "node scripts/check.mjs typecheck",
+    "lint": "node scripts/check.mjs lint",
+    "test": "node scripts/check.mjs test",
+    "check": "node scripts/check.mjs all",
+    "format": "npm --prefix frontend exec -- prettier --write \"src/**/*.{ts,tsx,css}\"",
     "test:e2e": "node frontend/e2e/e2e-audit.mjs"
   }
 }

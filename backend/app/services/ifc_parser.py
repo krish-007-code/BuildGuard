@@ -197,9 +197,7 @@ def parse_ifc_file(file_path: Path) -> ParsedIfcResult:
             for pset_name, pset_vals in psets.items():
                 if isinstance(pset_vals, dict):
                     clean_props[str(pset_name)] = {
-                        str(k): v
-                        for k, v in pset_vals.items()
-                        if k != "id" and isinstance(v, (str, int, float, bool))
+                        str(k): v for k, v in pset_vals.items() if k != "id" and isinstance(v, (str, int, float, bool))
                     }
 
             parsed_elements.append(

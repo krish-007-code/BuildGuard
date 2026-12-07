@@ -1,17 +1,21 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 UserRole = Literal["admin", "engineer", "viewer"]
 
 
 class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=4, max_length=128)
 
 
 class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     email: str = Field(min_length=3, max_length=255)
     full_name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=6, max_length=128)

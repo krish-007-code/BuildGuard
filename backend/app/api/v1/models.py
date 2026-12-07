@@ -49,9 +49,7 @@ def list_project_models(
     _user: User = Depends(get_current_user),
 ) -> list[BimModelOut]:
     rows = list(
-        db.scalars(
-            select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc())
-        )
+        db.scalars(select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc()))
     )
     return [BimModelOut.model_validate(r) for r in rows]
 

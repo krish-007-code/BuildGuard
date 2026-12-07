@@ -29,6 +29,7 @@ google-genai==3.6.1
 
 # Dev & Quality (pinned)
 pytest==9.2.0
+pytest-cov==7.1.0
 httpx==0.29.0
 ruff==0.15.6
 mypy==1.19.1

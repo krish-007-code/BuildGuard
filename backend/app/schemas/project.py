@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProjectBase(BaseModel):
@@ -19,10 +19,13 @@ class ProjectBase(BaseModel):
 
 
 class ProjectCreate(ProjectBase):
+    model_config = ConfigDict(extra="forbid")
+
     initial_floors: int = Field(default=0, ge=0, le=60)
 
 
 class ProjectUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     name: str | None = Field(default=None, min_length=1, max_length=200)
     category: str | None = Field(default=None, max_length=120)
     type_tag: str | None = Field(default=None, max_length=64)

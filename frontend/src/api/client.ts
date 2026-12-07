@@ -9,6 +9,7 @@ import type {
   DefectOut,
   DeviationOut,
   ElementItem,
+  InspectionUserContext,
   PhotoOut,
   Project,
   ProjectCreateInput,
@@ -309,11 +310,20 @@ export const api = {
     project_id: string,
     element_id?: string | null,
     question?: string,
-    run_floor_audit = true
+    run_floor_audit = true,
+    context?: InspectionUserContext,
+    signal?: AbortSignal
   ) =>
     request<AiDiagnoseOut>('/ai/diagnose', {
       method: 'POST',
-      body: JSON.stringify({ project_id, element_id, question, run_floor_audit }),
+      signal,
+      body: JSON.stringify({
+        project_id,
+        element_id,
+        question,
+        run_floor_audit,
+        ...(context ? { context } : {}),
+      }),
     }),
 
   listBuildDesigns: (projectId: string) =>

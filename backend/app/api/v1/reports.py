@@ -56,9 +56,7 @@ def list_project_reports(
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ) -> list[ReportOut]:
-    rows = list(
-        db.scalars(select(Report).where(Report.project_id == project_id).order_by(Report.created_at.desc()))
-    )
+    rows = list(db.scalars(select(Report).where(Report.project_id == project_id).order_by(Report.created_at.desc())))
     return [ReportOut.model_validate(r) for r in rows]
 
 
@@ -73,28 +71,20 @@ def generate_project_report(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    levels = list(
-        db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc()))
-    )
-    elements = list(
-        db.scalars(select(Element).where(Element.project_id == project_id).order_by(Element.name.asc()))
-    )
+    levels = list(db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc())))
+    elements = list(db.scalars(select(Element).where(Element.project_id == project_id).order_by(Element.name.asc())))
     latest_run = db.scalar(
         select(AlignmentRun)
         .where(AlignmentRun.project_id == project_id, AlignmentRun.status == "completed")
         .order_by(AlignmentRun.created_at.desc())
     )
     deviations = (
-        list(db.scalars(select(Deviation).where(Deviation.alignment_run_id == latest_run.id)))
-        if latest_run
-        else []
+        list(db.scalars(select(Deviation).where(Deviation.alignment_run_id == latest_run.id))) if latest_run else []
     )
     reviews = list(db.scalars(select(Review).where(Review.project_id == project_id)))
     defects = list(db.scalars(select(Defect).where(Defect.project_id == project_id)))
     latest_design = db.scalar(
-        select(BuildDesign)
-        .where(BuildDesign.project_id == project_id)
-        .order_by(BuildDesign.updated_at.desc())
+        select(BuildDesign).where(BuildDesign.project_id == project_id).order_by(BuildDesign.updated_at.desc())
     )
     settings_row = db.scalar(select(Setting).where(Setting.project_id == project_id))
     if settings_row is None:

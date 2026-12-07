@@ -29,7 +29,12 @@ def _classify_element(
     match_mm: float,
 ) -> tuple[str, str, str]:
     """Return (status, source, reason) for a single building element."""
-    if rv is not None and rv.status in ("Verified", "Flagged", "Pending") and not rv.comment.startswith(AI_REVIEW_PREFIX):
+    has_manual = (
+        rv is not None
+        and rv.status in ("Verified", "Flagged", "Pending")
+        and not rv.comment.startswith(AI_REVIEW_PREFIX)
+    )
+    if has_manual and rv is not None:
         note = rv.comment.strip() or f"Engineer sign-off: {rv.status}"
         return rv.status, "Engineer", note
 
@@ -131,9 +136,7 @@ def inspect_project_floors(
         else:
             deviations = list(
                 db.scalars(
-                    select(Deviation)
-                    .where(Deviation.project_id == project.id)
-                    .order_by(Deviation.computed_at.desc())
+                    select(Deviation).where(Deviation.project_id == project.id).order_by(Deviation.computed_at.desc())
                 )
             )
     else:
@@ -156,9 +159,7 @@ def inspect_project_floors(
 
     if design is None and db is not None:
         design = db.scalar(
-            select(BuildDesign)
-            .where(BuildDesign.project_id == project.id)
-            .order_by(BuildDesign.updated_at.desc())
+            select(BuildDesign).where(BuildDesign.project_id == project.id).order_by(BuildDesign.updated_at.desc())
         )
 
     match_mm = float(settings_row.match_threshold_mm) if settings_row else 5.0
@@ -215,9 +216,7 @@ def inspect_project_floors(
             "offset_mm": round(float(dev_row.abs_offset_mm), 1)
             if dev_row and dev_row.abs_offset_mm is not None
             else None,
-            "coverage_pct": round(float(dev_row.coverage_ratio or 0.0) * 100)
-            if dev_row is not None
-            else None,
+            "coverage_pct": round(float(dev_row.coverage_ratio or 0.0) * 100) if dev_row is not None else None,
             "scan_noise_mm": round(float(dev_row.scan_noise_mm), 2)
             if dev_row and dev_row.scan_noise_mm is not None
             else None,
@@ -286,14 +285,20 @@ def inspect_project_floors(
     total_h = round(sum(float(lv.height_m) for lv in levels), 2) if levels else 0.0
     width_m = round(float(design.plot_width if design else project.plot_width), 2)
     depth_m = round(float(design.plot_depth if design else project.plot_depth), 2)
-    gfa_m2 = round(float(design.gross_floor_area_m2), 1) if design and design.gross_floor_area_m2 else round(
-        width_m * depth_m * max(1, len(levels)), 1
+    gfa_m2 = (
+        round(float(design.gross_floor_area_m2), 1)
+        if design and design.gross_floor_area_m2
+        else round(width_m * depth_m * max(1, len(levels)), 1)
     )
-    concrete_m3 = round(float(design.rough_concrete_m3), 1) if design and design.rough_concrete_m3 else round(
-        gfa_m2 * 0.28 + len(elements) * 1.4, 1
+    concrete_m3 = (
+        round(float(design.rough_concrete_m3), 1)
+        if design and design.rough_concrete_m3
+        else round(gfa_m2 * 0.28 + len(elements) * 1.4, 1)
     )
-    steel_tons = round(float(design.rough_steel_tons), 1) if design and design.rough_steel_tons else round(
-        concrete_m3 * 0.115, 1
+    steel_tons = (
+        round(float(design.rough_steel_tons), 1)
+        if design and design.rough_steel_tons
+        else round(concrete_m3 * 0.115, 1)
     )
 
     cols = [el for el in elements if el.category == "Columns"]
