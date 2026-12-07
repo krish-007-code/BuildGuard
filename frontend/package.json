@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
-    "@types/three": "0.184.0",
+    "@types/three": "0.187.0",
     "lucide-react": "1.87.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "three": "0.184.0",
+    "three": "0.187.0",
     "three-mesh-bvh": "0.9.18",
     "zustand": "5.1.0"
   },
