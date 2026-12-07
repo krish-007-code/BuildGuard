@@ -106,3 +106,79 @@ async def test_rate_limit_enforced_with_retry_after(monkeypatch: pytest.MonkeyPa
                 last_retry = r.headers.get("retry-after")
         assert 429 in statuses
         assert last_retry is not None and int(last_retry) >= 1
+
+
+@pytest.mark.anyio
+async def test_jwt_refresh_rotation_and_type_isolation(client: httpx.AsyncClient) -> None:
+    demo_r = await client.post("/api/v1/auth/demo-session")
+    assert demo_r.status_code == 200
+    payload = demo_r.json()
+    access_token = payload["access_token"]
+    refresh_token = payload.get("refresh_token")
+    assert refresh_token
+
+    # Refresh token cannot be used directly as an access token
+    bad_me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {refresh_token}"})
+    assert bad_me.status_code == 401
+
+    # Access token cannot be passed to /auth/refresh
+    bad_refresh = await client.post("/api/v1/auth/refresh", json={"refresh_token": access_token})
+    assert bad_refresh.status_code == 401
+
+    # Valid refresh token rotates cleanly to a fresh access/refresh pair
+    ok_refresh = await client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
+    assert ok_refresh.status_code == 200
+    refreshed = ok_refresh.json()
+    assert refreshed["access_token"]
+    assert refreshed["refresh_token"]
+    ok_me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {refreshed['access_token']}"})
+    assert ok_me.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_pagination_headers_and_gemini_retry_recovery(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api.v1 import ai as ai_router
+    from app.schemas.ai import LlmStructuredResponse
+
+    demo_r = await client.post("/api/v1/auth/demo-session")
+    hdrs = {"Authorization": f"Bearer {demo_r.json()['access_token']}"}
+
+    paged = await client.get("/api/v1/projects?skip=0&limit=2", headers=hdrs)
+    assert paged.status_code == 200
+    assert len(paged.json()) <= 2
+    assert int(paged.headers["x-total-count"]) >= len(paged.json())
+
+    pid = paged.json()[0]["id"]
+    els = await client.get(f"/api/v1/projects/{pid}/elements?skip=0&limit=5", headers=hdrs)
+    assert els.status_code == 200
+    assert len(els.json()) <= 5
+    assert "x-total-count" in {k.lower() for k in els.headers}
+
+    # Gemini retry recovers cleanly from a transient first failure
+    ai_router.clear_ai_cache(pid)
+    monkeypatch.setattr(ai_router.settings, "GEMINI_API_KEY", "retry-mock-key")
+    monkeypatch.setattr(ai_router, "_LLM_RETRY_DELAYS_SEC", (0.01,))
+    calls = {"count": 0}
+
+    def flaky_gemini(facts: dict[str, object], user_question: str | None) -> LlmStructuredResponse:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise TimeoutError("Transient upstream timeout")
+        return LlmStructuredResponse(
+            summary="Recovered after transient retry.",
+            priority_focus="Continue L1 framing inspection.",
+            next_steps=["Inspect beams"],
+        )
+
+    monkeypatch.setattr(ai_router, "_call_gemini_structured", flaky_gemini)
+    res = await client.post(
+        "/api/v1/ai/diagnose",
+        headers=hdrs,
+        json={"project_id": pid, "run_floor_audit": False, "question": "Test retry"},
+    )
+    assert res.status_code == 200
+    assert calls["count"] == 2
+    assert res.json()["mode"] == "gemini"
+    assert res.json()["fallback_used"] is False

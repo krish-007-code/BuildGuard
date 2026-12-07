@@ -169,14 +169,39 @@ All cloud credentials are **optional** for local evaluation and offline demos:
 4. **Inspection & AI (1:10–1:40):** Toggle `Overlay` / `Heatmap` / `Split` in `Scan & Compare` -> open **AI Inspector** -> switch Role (`Structural Engineer` <-> `Interior QA`) & Tolerance (`Strict` <-> `Standard`) to observe ranked reasons update live.
 5. **Defects & PDF Audit (1:40–2:00):** Open `DefectVision` -> load sample crack photo -> run `OpenCV Crack Suggest` -> export annotated PNG -> finish in `Reports` with **Generate Multi-Page PDF** + **Download PDF**.
 
-### 5. Verified Lint, Type-Check, Test & Build Commands
+### 5. Docker Compose Stack (PostgreSQL + Backend + Nginx Frontend)
+```bash
+docker compose up --build
+```
+- **Frontend (`nginx`):** http://localhost:5173/ (proxies `/api/*` and `/health` to backend container)
+- **Backend (`uvicorn`):** http://localhost:8000/health
+- **PostgreSQL 16:** Healthchecked via `pg_isready` before API migration (`alembic upgrade head`)
+
+### 6. Core API Reference & Authentication
+- Interactive OpenAPI Docs: `/docs` · Health & DB Readiness: `/health` (`200 ok` / `503 degraded`)
+- **Auth & Token Rotation:** `POST /api/v1/auth/login`, `POST /api/v1/auth/demo-session` (scoped demo engineer), `POST /api/v1/auth/refresh` (rotates access + refresh JWTs with `"type"` isolation), `GET /api/v1/auth/me`, `POST /api/v1/auth/register` (admin-only).
+- **Pagination:** Collection routes (`GET /api/v1/projects`, `/projects/{id}/elements`, `/reviews/project/{id}`, `/reports/project/{id}`) support `skip` & `limit` query parameters and emit `X-Total-Count` response headers.
+- **3D BIM, LiDAR & AI:** `/build-designs`, `/models/upload/{id}`, `/scans/upload/{id}`, `/alignment/run`, `/deviations/compute/{run_id}`, `/ai/diagnose`, `/photos`, `/defects`, `/reports/generate/{id}`.
+
+### 7. Workstation Views Overview (Simple UI + CAD Pro)
+| View | Capabilities |
+| :--- | :--- |
+| **Dashboard** | KPI telemetry cards, interactive Three.js 3D twin (`3D` / `Top` / `Side` / `Front` presets), pillar span overlay, site photo, component drill-down |
+| **Projects** | 6 distinct structural footprints (`Meridian`, `Aurelia`, `Solstice`, `Kairo`, `Veyra`, `Nyx`) with CRUD, custom photo upload, & 3D preview launch |
+| **Build AI** | 8 architectural footprints, foundation/cement/iron presets, floor-by-floor structural/furniture layers, INR/USD BOQ estimator, real `.ifc` export |
+| **Scan & Compare** | FPFH/ICP alignment, `Overlay` / `Split` / `Heatmap` / `BIM` / `3D Scan` / `Wireframe` modes, element review workflow |
+| **DefectVision** | Site photo crack annotation bounding boxes, experimental OpenCV crack detector, annotated PNG export |
+| **Reports** | Multi-page ReportLab PDF inspection report generation with floor-by-floor schedules (`L1..Ln`) & BOQ breakdown |
+
+### 8. Verified Lint, Type-Check, Test & Build Commands
 Run from repository root:
 ```bash
-npm run lint        # Backend ruff check + Frontend eslint
-npm run typecheck   # Backend mypy + Frontend tsc --noEmit
-npm run test        # Backend pytest (>=80% cov) + Frontend vitest + axe-core
-npm run build       # TypeScript project build + Vite production bundle
-npm run check       # Runs all four stages sequentially
+npm run lint          # Backend ruff check + Frontend eslint (--max-warnings=0, no-explicit-any)
+npm run typecheck     # Backend mypy + Frontend tsc --noEmit
+npm run format:check  # Prettier style verification across frontend TypeScript & CSS
+npm run test          # Backend pytest (>=80% cov) + Frontend vitest + axe-core
+npm run build         # TypeScript project build + Vite production bundle
+npm run check         # Runs all four stages sequentially
 ```
 
 ---
