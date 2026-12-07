@@ -131,53 +131,50 @@ buildguard-workstation/
 - **Python:** `3.12` (or `3.11+`)
 - **Node.js:** `20+` (`npm`)
 
-### 1. Environment Configuration
+### 1. Quick-Start Local Setup (< 5 Commands)
 ```bash
 cp .env.example .env
-# Optional: set GEMINI_API_KEY=... in .env to enable Gemini structured explanations.
-# Leave GEMINI_API_KEY blank to run 100% offline with the deterministic decision engine.
-```
-
-### 2. Install Dependencies
-```bash
-# Backend virtualenv
-cd backend
-python -m venv .venv
-# Windows PowerShell:
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m alembic upgrade head
-# macOS / Linux:
-# .venv/bin/pip install -r requirements.txt && .venv/bin/alembic upgrade head
-cd ..
-
-# Frontend dependencies
-cd frontend
-npm install
-cd ..
-```
-
-### 3. One-Command Full-Stack Start
-```bash
-npm run dev
+python -m venv backend/.venv && backend/.venv/Scripts/python -m pip install -r backend/requirements.txt   # macOS/Linux: backend/.venv/bin/pip
+backend/.venv/Scripts/python -m alembic -c backend/alembic.ini upgrade head
+npm --prefix frontend install && npm run dev
 ```
 - **Web App:** http://localhost:5173/
-- **API Health Endpoint:** http://127.0.0.1:8000/health
+- **API Health & DB Readiness:** http://127.0.0.1:8000/health
 - **Interactive OpenAPI Docs:** http://127.0.0.1:8000/docs
 
-### 4. Seeded Accounts (Demo Data)
-| Role | Email | Password |
+### 2. Environment Variables (`.env`)
+All cloud credentials are **optional** for local evaluation and offline demos:
+| Variable | Default / Required | Purpose |
 | :--- | :--- | :--- |
-| **Admin** | `admin@buildguard.local` | `AdminPass123!` |
-| **Engineer** | `engineer@buildguard.local` | `EngineerPass123!` |
-| **Viewer** | `viewer@buildguard.local` | `ViewerPass123!` |
+| `APP_ENV` | `development` | Set to `production` in deployed APIs to enforce strict secret checks and disable dev passwords. |
+| `JWT_SECRET_KEY` | Required (`>=32` chars in prod) | HS256 signing key; startup fails fast in production if left at dev default or `<32` chars. |
+| `DATABASE_URL` | `sqlite:///./storage/buildguard.db` | SQLAlchemy DB URI (`postgresql+psycopg://...` recommended for multi-worker/container deploys). |
+| `REDIS_URL` | Optional | Enables distributed sliding-window rate limiting across workers (falls back to bounded in-memory LRU per process). |
+| `SENTRY_DSN` | Optional | Enables unhandled-exception telemetry on FastAPI startup. |
+| `TRUSTED_PROXIES` | Optional CIDR/IP CSV | Only reads `X-Forwarded-For` when request originates from listed reverse proxies. |
+| `GEMINI_API_KEY` | Optional | Enables live Gemini explanations; falls back seamlessly to deterministic rule engine when omitted. |
+| `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` | Optional | Provisions initial production admin account (`APP_ENV=production`) without default hardcoded credentials. |
+| `DEMO_SEED_ENABLED` | `true` | Seeds the 6 fictional architectural showcase twins on startup. |
+
+### 3. Honest Architectural Limits & Tradeoffs
+- **Single-Node SQLite Default:** Local development uses SQLite (`storage/buildguard.db`) for zero-setup cloning; production deployments should supply `DATABASE_URL` (Postgres) with persistent object storage if horizontal scaling is required.
+- **Process-Local Rate Limiting Without Redis:** Without `REDIS_URL`, rate limits (`120 req/min`, plus stricter tiers on `/auth/`, `/ai/`, and uploads) live in bounded process memory (`OrderedDict`, max 4096 buckets).
+- **Render Free-Tier Cold Starts:** Initial requests after inactivity can take ~25–50s while the container wakes; `LoginGate` probes `/health` proactively and displays a non-blocking status banner.
+- **Demo Accounts (`APP_ENV=development` only):** `Start your construction` calls `POST /api/v1/auth/demo-session` to mint a scoped `engineer` JWT (`demo@buildguard.local`) that cannot mutate global tolerance thresholds (`403`) or delete shared demo projects (`403`). Dev-only seed credentials (`admin@buildguard.local`, `engineer@buildguard.local`, `viewer@buildguard.local`) are skipped automatically when `APP_ENV=production`.
+
+### 4. Two-Minute Hackathon Demo Script
+1. **Launch (0:00–0:20):** Click `Skip intro video` -> click `Start your construction` (zero-typing demo session) -> explore Dashboard 3D camera presets (`3D`, `Top`, `Side`, `Front`) and light/dark themes.
+2. **Portfolio Variety (0:20–0:40):** Open `Projects` -> confirm all 6 distinct footprints (`Meridian Civic Tower`, `Aurelia Y-Wing Spire`, `Solstice Cylindrical Exchange`, `Kairo Sovereign Pavilion`, `Veyra Hexagonal Atrium`, `Nyx Twin-Wing Terminal`).
+3. **Parametric BIM Export (0:40–1:10):** Open `Build AI`, pick `U-Shape Courtyard` (or `T-Shape Tower`), toggle surroundings (`Sky`/`Trees`/`Land`) and Material Cost BOQ (INR/USD), then click **Build & Open 3D View** to export real `.ifc` + LiDAR scan.
+4. **Inspection & AI (1:10–1:40):** Toggle `Overlay` / `Heatmap` / `Split` in `Scan & Compare` -> open **AI Inspector** -> switch Role (`Structural Engineer` <-> `Interior QA`) & Tolerance (`Strict` <-> `Standard`) to observe ranked reasons update live.
+5. **Defects & PDF Audit (1:40–2:00):** Open `DefectVision` -> load sample crack photo -> run `OpenCV Crack Suggest` -> export annotated PNG -> finish in `Reports` with **Generate Multi-Page PDF** + **Download PDF**.
 
 ### 5. Verified Lint, Type-Check, Test & Build Commands
 Run from repository root:
 ```bash
 npm run lint        # Backend ruff check + Frontend eslint
 npm run typecheck   # Backend mypy + Frontend tsc --noEmit
-npm run test        # Backend pytest + Frontend vitest + axe-core accessibility
+npm run test        # Backend pytest (>=80% cov) + Frontend vitest + axe-core
 npm run build       # TypeScript project build + Vite production bundle
 npm run check       # Runs all four stages sequentially
 ```

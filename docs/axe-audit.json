@@ -1,0 +1,98 @@
+[
+  {
+    "view": "LoginGate",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "LoginGate",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Dashboard",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Dashboard",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Projects",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Projects",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Build AI",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Build AI",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Scan & Compare",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Scan & Compare",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "DefectVision",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "DefectVision",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Reports",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "Reports",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "AiInspectorDrawer",
+    "theme": "light",
+    "violationCount": 0,
+    "violations": []
+  },
+  {
+    "view": "AiInspectorDrawer",
+    "theme": "dark",
+    "violationCount": 0,
+    "violations": []
+  }
+]

@@ -2,8 +2,8 @@
 fastapi==0.165.1
 uvicorn[standard]==0.55.0
 pydantic==2.14.3
-pydantic-settings==2.13.1
-python-multipart==0.0.22
+pydantic-settings==2.16.4
+python-multipart==0.0.34
 
 # Database & Migrations (pinned)
 sqlalchemy==2.1.9

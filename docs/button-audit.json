@@ -1,0 +1,7147 @@
+{
+  "totalControlsChecked": 510,
+  "failedRequests": [],
+  "consoleErrors": [],
+  "entries": [
+    {
+      "view": "SplashScreen",
+      "viewport": "1440x900",
+      "label": "Start your construction",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 384,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "SplashScreen",
+      "viewport": "1440x900",
+      "label": "Skip intro video",
+      "role": "button",
+      "ariaLabel": "Skip intro video",
+      "disabled": false,
+      "hitbox": {
+        "width": 62,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "SplashScreen",
+      "viewport": "1440x900",
+      "label": "Skip intro video",
+      "role": "button",
+      "ariaLabel": "Skip intro video",
+      "disabled": false,
+      "hitbox": {
+        "width": 62,
+        "height": 42
+      },
+      "actionResult": "Dismissed intro dialog & revealed LoginGate",
+      "status": "PASS"
+    },
+    {
+      "view": "LoginGate",
+      "viewport": "1440x900",
+      "label": "Start your construction",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 384,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "LoginGate",
+      "viewport": "1440x900",
+      "label": "Skip intro video",
+      "role": "button",
+      "ariaLabel": "Skip intro video",
+      "disabled": false,
+      "hitbox": {
+        "width": 62,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "LoginGate",
+      "viewport": "1440x900",
+      "label": "Start your construction",
+      "role": "button",
+      "ariaLabel": "Start your construction",
+      "disabled": false,
+      "hitbox": {
+        "width": 384,
+        "height": 44
+      },
+      "actionResult": "Minted scoped demo JWT session & opened Dashboard",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 108,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 167,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Cost: ₹84.04 L",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 150,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Review issues",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 123,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Open Material Analysis & BOQ Cost Estimator",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 272,
+        "height": 126
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Pillar distances",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 137,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Save 3D PNG",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 125,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "3D",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 44,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Side",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 48,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 54,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Zoom In 3D",
+      "role": "button",
+      "ariaLabel": "Zoom In 3D",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Zoom Out 3D",
+      "role": "button",
+      "ariaLabel": "Zoom Out 3D",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Toggle Heatmap Overlay",
+      "role": "button",
+      "ariaLabel": "Toggle Heatmap Overlay",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "View Fullscreen",
+      "role": "button",
+      "ariaLabel": "View Fullscreen",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 All-Sides Glass Curtain Windows Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 East Wing Girder Beams · 58.1 mm Critical",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Fe-500D TMT Iron Rebar Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Interior Steps Stairs Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 North Bridge Girder Beams · 30.8 mm Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Pillar 1 Columns · 1.0 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Pillar 2 Columns · 21.1 mm Minor",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Pillar 3 Columns · 14.7 mm Minor",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Pillar 4 Columns · 1.6 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Pillar 5 Columns · 1.7 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Pillar 6 Columns · 0.6 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Slab Slabs Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 West Wing Girder Beams · 53.3 mm Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Workstation #1 Furniture · 0.1 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Workstation #2 Furniture · 0.2 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L1 Workstation #3 Furniture · 1.1 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 All-Sides Glass Curtain Windows Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 East Wing Girder Beams · 80.4 mm Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Fe-500D TMT Iron Rebar Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Interior Steps Stairs Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 North Bridge Girder Beams · 48.0 mm Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Pillar 1 Columns · 0.7 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Pillar 2 Columns · 32.0 mm Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Pillar 3 Columns · 0.9 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Pillar 4 Columns · 1.1 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Pillar 5 Columns · 1.2 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Pillar 6 Columns · 0.9 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Slab Slabs Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 West Wing Girder Beams · 96.9 mm Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Workstation #1 Furniture · 0.2 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Workstation #2 Furniture · 0.9 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L2 Workstation #3 Furniture · 0.2 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 All-Sides Glass Curtain Windows Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 East Wing Girder Beams · 179.3 mm Critical",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Fe-500D TMT Iron Rebar Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 North Bridge Girder Beams · 1.7 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Pillar 1 Columns · 0.6 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Pillar 2 Columns · 1.5 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Pillar 3 Columns · 1.7 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Pillar 4 Columns · 0.2 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Pillar 5 Columns · 1.2 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Pillar 6 Columns · 3.2 mm Match",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 Slab Slabs Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "L3 West Wing Girder Beams · 50.9 mm Uncertain",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 330,
+        "height": 63
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Camera Top",
+      "role": "button",
+      "ariaLabel": "Camera Top",
+      "disabled": false,
+      "hitbox": {
+        "width": 44,
+        "height": 40
+      },
+      "actionResult": "Switched 3D camera preset to Top",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Camera Side",
+      "role": "button",
+      "ariaLabel": "Camera Side",
+      "disabled": false,
+      "hitbox": {
+        "width": 48,
+        "height": 40
+      },
+      "actionResult": "Switched 3D camera preset to Side",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Camera Front",
+      "role": "button",
+      "ariaLabel": "Camera Front",
+      "disabled": false,
+      "hitbox": {
+        "width": 54,
+        "height": 40
+      },
+      "actionResult": "Switched 3D camera preset to Front",
+      "status": "PASS"
+    },
+    {
+      "view": "Dashboard",
+      "viewport": "1440x900",
+      "label": "Camera 3D",
+      "role": "button",
+      "ariaLabel": "Camera 3D",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Switched 3D camera preset to 3D",
+      "status": "PASS"
+    },
+    {
+      "view": "TopNavigation",
+      "viewport": "1440x900",
+      "label": "Theme Toggle",
+      "role": "button",
+      "ariaLabel": "Theme Toggle",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Toggled root theme class (dark=true)",
+      "status": "PASS"
+    },
+    {
+      "view": "TopNavigation",
+      "viewport": "1440x900",
+      "label": "Projects Nav Tab",
+      "role": "button",
+      "ariaLabel": "Projects Nav Tab",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Loaded 6+ seeded portfolio cards",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "+ New project & photo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 207,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Phase 1 Test Pavilion Updated",
+      "role": "button",
+      "ariaLabel": "Delete Phase 1 Test Pavilion Updated",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Nyx Twin-Wing Terminal",
+      "role": "button",
+      "ariaLabel": "Delete Nyx Twin-Wing Terminal",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Veyra Hexagonal Atrium",
+      "role": "button",
+      "ariaLabel": "Delete Veyra Hexagonal Atrium",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Kairo Sovereign Pavilion (RB-011)",
+      "role": "button",
+      "ariaLabel": "Delete Kairo Sovereign Pavilion (RB-011)",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Solstice Cylindrical Exchange",
+      "role": "button",
+      "ariaLabel": "Delete Solstice Cylindrical Exchange",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Aurelia Y-Wing Spire",
+      "role": "button",
+      "ariaLabel": "Delete Aurelia Y-Wing Spire",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Meridian Civic Tower",
+      "role": "button",
+      "ariaLabel": "Delete Meridian Civic Tower",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "TopNavigation",
+      "viewport": "1440x900",
+      "label": "Build AI Nav Tab",
+      "role": "button",
+      "ariaLabel": "Build AI Nav Tab",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Opened Build AI parametric editor",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Reset 1F",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Building Shape",
+      "role": "select",
+      "ariaLabel": "Building Shape",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Foundation",
+      "role": "select",
+      "ariaLabel": "Foundation",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Cement Mix",
+      "role": "select",
+      "ariaLabel": "Cement Mix",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Iron Grade",
+      "role": "select",
+      "ariaLabel": "Iron Grade",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Add floor",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 100,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "- Floor",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Pillars (6)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Iron rebar",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Cement slab",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Steel beams",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Interior steps",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "All-sides glass",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Interior furniture",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Steel Slate",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Ivory Limestone",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Terracotta Warm",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Ocean Cobalt",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Sandstone Gold",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Forest Sage",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 141,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Remove all glass",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Surroundings Options",
+      "role": "button",
+      "ariaLabel": "Surroundings Options",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Build & Open 3D View",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "View fullscreen",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Analyze materials & cost",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Download 3D PNG",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Pillar distances",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 137,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Home isometric view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Iso",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 56,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Right",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 55,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "View Scale",
+      "role": "select",
+      "ariaLabel": "View Scale",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Detail Level",
+      "role": "select",
+      "ariaLabel": "Detail Level",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Visual Style",
+      "role": "select",
+      "ariaLabel": "Visual Style",
+      "disabled": true,
+      "hitbox": {
+        "width": 148,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Background Mode",
+      "role": "select",
+      "ariaLabel": "Background Mode",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Toggle perspective or orthographic",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 57,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Sun & location",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Shadows",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Toggle grid and levels",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Category visibility and transparency",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Isolate selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Hide selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Reveal all hidden",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Surroundings Sky Toggle",
+      "role": "button",
+      "ariaLabel": "Surroundings Sky Toggle",
+      "disabled": false,
+      "hitbox": {
+        "width": 135,
+        "height": 40
+      },
+      "actionResult": "Toggled 3D sky dome in Build AI viewport",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Analyze Materials & Cost",
+      "role": "button",
+      "ariaLabel": "Analyze Materials & Cost",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Opened BOQ & material cost breakdown modal",
+      "status": "PASS"
+    },
+    {
+      "view": "Build AI",
+      "viewport": "1440x900",
+      "label": "Build & Open 3D View",
+      "role": "button",
+      "ariaLabel": "Build & Open 3D View",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Saved BuildDesign, exported IFC4 + synthetic scan, opened Scan & Compare",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Filter by Floor",
+      "role": "select",
+      "ariaLabel": "Filter by Floor",
+      "disabled": false,
+      "hitbox": {
+        "width": 191,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Overlay",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 69,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Split",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 51,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Heatmap",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "BIM",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 50,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Wireframe",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "AI Inspector",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 136,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Pillar distances",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 137,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Save 3D PNG",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Analyze materials and construction cost",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 131,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Open fullscreen 3D building view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 109,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Home isometric view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Iso",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 56,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Right",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 55,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "View Scale",
+      "role": "select",
+      "ariaLabel": "View Scale",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Detail Level",
+      "role": "select",
+      "ariaLabel": "Detail Level",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Visual Style",
+      "role": "select",
+      "ariaLabel": "Visual Style",
+      "disabled": false,
+      "hitbox": {
+        "width": 148,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Background Mode",
+      "role": "select",
+      "ariaLabel": "Background Mode",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Toggle perspective or orthographic",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 57,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Sun & location",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Shadows",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Toggle grid and levels",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Category visibility and transparency",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Isolate selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Hide selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Reveal all hidden",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Inspect Element",
+      "role": "select",
+      "ariaLabel": "Inspect Element",
+      "disabled": false,
+      "hitbox": {
+        "width": 334,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Verify",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 106,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Flag",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 106,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Pending",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 106,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Ask AI Inspector",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 334,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Generate & download audit PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 334,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Visual Mode Overlay",
+      "role": "button",
+      "ariaLabel": "Visual Mode Overlay",
+      "disabled": false,
+      "hitbox": {
+        "width": 69,
+        "height": 40
+      },
+      "actionResult": "Activated Overlay rendering mode",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Visual Mode Heatmap",
+      "role": "button",
+      "ariaLabel": "Visual Mode Heatmap",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Activated Heatmap rendering mode",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Visual Mode Wireframe",
+      "role": "button",
+      "ariaLabel": "Visual Mode Wireframe",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Activated Wireframe rendering mode",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Visual Mode 3D Scan",
+      "role": "button",
+      "ariaLabel": "Visual Mode 3D Scan",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Activated 3D Scan rendering mode",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Visual Mode Split",
+      "role": "button",
+      "ariaLabel": "Visual Mode Split",
+      "disabled": false,
+      "hitbox": {
+        "width": 51,
+        "height": 40
+      },
+      "actionResult": "Activated Split rendering mode",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "Visual Mode BIM",
+      "role": "button",
+      "ariaLabel": "Visual Mode BIM",
+      "disabled": false,
+      "hitbox": {
+        "width": 49,
+        "height": 40
+      },
+      "actionResult": "Activated BIM rendering mode",
+      "status": "PASS"
+    },
+    {
+      "view": "Scan & Compare",
+      "viewport": "1440x900",
+      "label": "AI Inspector Trigger",
+      "role": "button",
+      "ariaLabel": "AI Inspector Trigger",
+      "disabled": false,
+      "hitbox": {
+        "width": 136,
+        "height": 40
+      },
+      "actionResult": "Opened grounded AI Inspector Drawer",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Filter by Floor",
+      "role": "select",
+      "ariaLabel": "Filter by Floor",
+      "disabled": false,
+      "hitbox": {
+        "width": 191,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Overlay",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 69,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Split",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 51,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Heatmap",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "BIM",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 50,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Wireframe",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "AI Inspector",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 136,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Pillar distances",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 137,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Save 3D PNG",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Analyze materials and construction cost",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 131,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Open fullscreen 3D building view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 109,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Home isometric view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Iso",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 56,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Right",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 55,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "View Scale",
+      "role": "select",
+      "ariaLabel": "View Scale",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Detail Level",
+      "role": "select",
+      "ariaLabel": "Detail Level",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Visual Style",
+      "role": "select",
+      "ariaLabel": "Visual Style",
+      "disabled": false,
+      "hitbox": {
+        "width": 148,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Background Mode",
+      "role": "select",
+      "ariaLabel": "Background Mode",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Toggle perspective or orthographic",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 57,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Sun & location",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Shadows",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Toggle grid and levels",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Category visibility and transparency",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Isolate selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Hide selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Reveal all hidden",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Inspect Element",
+      "role": "select",
+      "ariaLabel": "Inspect Element",
+      "disabled": false,
+      "hitbox": {
+        "width": 334,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Verify",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 106,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Flag",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 106,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Pending",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 106,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Ask AI Inspector",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 334,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Generate & download audit PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 334,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Close AI Inspector",
+      "role": "button",
+      "ariaLabel": "Close AI Inspector",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Structural Engineer Interior & Furniture QA Project Manager Safety Audit",
+      "role": "select",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 209,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Foundation Framing & Core MEP & Fit-out Handover",
+      "role": "select",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 209,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Balanced Safety First Schedule Unblock Cost Impact",
+      "role": "select",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 209,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Standard (5mm) Strict (3mm) Lenient (10mm)",
+      "role": "select",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 209,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Ask",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 58,
+        "height": 42
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "AiInspectorDrawer",
+      "viewport": "1440x900",
+      "label": "Close",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 463,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "TopNavigation",
+      "viewport": "1440x900",
+      "label": "DefectVision Nav Tab",
+      "role": "button",
+      "ariaLabel": "DefectVision Nav Tab",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Opened DefectVision crack & photo workbench",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "AI Inspector",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 138,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Upload photo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 318,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Load Sample Concrete Crack Photo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 318,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 318,
+        "height": 71
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Download Annotated PNG",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 201,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "OpenCV Crack Suggest (Experimental)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 245,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Load Sample Concrete Crack Photo",
+      "role": "button",
+      "ariaLabel": "Load Sample Concrete Crack Photo",
+      "disabled": false,
+      "hitbox": {
+        "width": 318,
+        "height": 40
+      },
+      "actionResult": "Generated & uploaded sample crack inspection photo via auth Blob URL",
+      "status": "PASS"
+    },
+    {
+      "view": "TopNavigation",
+      "viewport": "1440x900",
+      "label": "Reports Nav Tab",
+      "role": "button",
+      "ariaLabel": "Reports Nav Tab",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Opened Reports export & audit trail tab",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 101,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Home isometric view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Iso",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 56,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Right",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 55,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "View Scale",
+      "role": "select",
+      "ariaLabel": "View Scale",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Detail Level",
+      "role": "select",
+      "ariaLabel": "Detail Level",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Visual Style",
+      "role": "select",
+      "ariaLabel": "Visual Style",
+      "disabled": true,
+      "hitbox": {
+        "width": 148,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Background Mode",
+      "role": "select",
+      "ariaLabel": "Background Mode",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Toggle perspective or orthographic",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 57,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Sun & location",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Shadows",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Toggle grid and levels",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Category visibility and transparency",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Isolate selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Hide selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Reveal all hidden",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "AI Inspect",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 124,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Generate Multi-Page PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 199,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Standard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Commercial",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 95,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Premium",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "INR",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 65,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "USD",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Export BOQ CSV",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 144,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Generate Multi-Page PDF",
+      "role": "button",
+      "ariaLabel": "Generate Multi-Page PDF",
+      "disabled": false,
+      "hitbox": {
+        "width": 199,
+        "height": 40
+      },
+      "actionResult": "Generated multi-page ReportLab PDF and persisted record",
+      "status": "PASS"
+    },
+    {
+      "view": "Reports",
+      "viewport": "1440x900",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "Download PDF",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Downloaded PDF \"Phase 1 Test Pavilion Updated — Inspection Audit.pdf\"",
+      "status": "PASS"
+    },
+    {
+      "view": "TopNavigation",
+      "viewport": "1440x900",
+      "label": "CAD Pro Switch",
+      "role": "button",
+      "ariaLabel": "CAD Pro Switch",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Entered CAD Pro mode with TopBar & 3D Workspace",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "BuildGuard AI Home",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Active Project Switcher",
+      "role": "select",
+      "ariaLabel": "Active Project Switcher",
+      "disabled": false,
+      "hitbox": {
+        "width": 239,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Build a building from scratch",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 155,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Fit 3D view",
+      "role": "button",
+      "ariaLabel": "Fit 3D view",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Reset docked panel layout",
+      "role": "button",
+      "ariaLabel": "Reset docked panel layout",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Tile viewports side by side",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 107,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Switch to clean 6-tab Simple View",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 111,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Deviation threshold settings",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 113,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Home",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 61,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Model",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 52,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 70,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 70,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "View",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 54,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 113,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 97,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "New Project",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 121,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Scratch Build",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 125,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 113,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Collapse Project Browser",
+      "role": "button",
+      "ariaLabel": "Collapse Project Browser",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Projects (7)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Nyx Twin-Wing Terminal Demo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Veyra Hexagonal Atrium Demo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Kairo Sovereign Pavilion (RB-011) Demo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Solstice Cylindrical Exchange Demo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Aurelia Y-Wing Spire Demo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Meridian Civic Tower Demo",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Levels (3)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Floor 1 (Ground) +0.0 m",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Floor 2 +3.5 m",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Floor 3 +7.0 m",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "3D views",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "{3D} structural twin",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Split: BIM vs as-built",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Floor plans",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Plan — Floor 1 (Ground)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Plan — Floor 2",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Plan — Floor 3",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Sections",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Elevations",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Scans (3)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Reports (4)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated — AI Inspector (Flagged)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated — AI Inspector (Pending)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Dashboard (Home)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 108,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Close Dashboard (Home)",
+      "role": "button",
+      "ariaLabel": "Close Dashboard (Home)",
+      "disabled": false,
+      "hitbox": {
+        "width": 24,
+        "height": 36
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "{3D} Structural Twin",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 117,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Close {3D} Structural Twin",
+      "role": "button",
+      "ariaLabel": "Close {3D} Structural Twin",
+      "disabled": false,
+      "hitbox": {
+        "width": 24,
+        "height": 36
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Close Projects",
+      "role": "button",
+      "ariaLabel": "Close Projects",
+      "disabled": false,
+      "hitbox": {
+        "width": 24,
+        "height": 36
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Home isometric view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Iso",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 56,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Right",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 55,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "View Scale",
+      "role": "select",
+      "ariaLabel": "View Scale",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Detail Level",
+      "role": "select",
+      "ariaLabel": "Detail Level",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Visual Style",
+      "role": "select",
+      "ariaLabel": "Visual Style",
+      "disabled": false,
+      "hitbox": {
+        "width": 148,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Background Mode",
+      "role": "select",
+      "ariaLabel": "Background Mode",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Toggle perspective or orthographic",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 57,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Sun & location",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Shadows",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Toggle grid and levels",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Category visibility and transparency",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Isolate selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Hide selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Reveal all hidden",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Collapse Properties Palette",
+      "role": "button",
+      "ariaLabel": "Collapse Properties Palette",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Dashboard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Projects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Build AI",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Scan & Compare",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "DefectVision",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Reports",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 223,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Toggle Sidebar",
+      "role": "button",
+      "ariaLabel": "Toggle Sidebar",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 200,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 104,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Home isometric view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Iso",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 56,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Right",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 55,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "View Scale",
+      "role": "select",
+      "ariaLabel": "View Scale",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Detail Level",
+      "role": "select",
+      "ariaLabel": "Detail Level",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Visual Style",
+      "role": "select",
+      "ariaLabel": "Visual Style",
+      "disabled": true,
+      "hitbox": {
+        "width": 148,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Background Mode",
+      "role": "select",
+      "ariaLabel": "Background Mode",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Toggle perspective or orthographic",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 57,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Sun & location",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Shadows",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Toggle grid and levels",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Category visibility and transparency",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Isolate selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Hide selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Reveal all hidden",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "AI Inspect",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 124,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Generate Multi-Page PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 199,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Standard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Commercial",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 95,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Premium",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "INR",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 65,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "USD",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Export BOQ CSV",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 144,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Skip to main content",
+      "role": "a",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 169,
+        "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Open Navigation Menu",
+      "role": "button",
+      "ariaLabel": "Open Navigation Menu",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Active Project",
+      "role": "select",
+      "ariaLabel": "Active Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 120,
+        "height": 38
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Switch to full CAD Workstation with Project Browser, Section Box & Measu",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Thresholds",
+      "role": "button",
+      "ariaLabel": "Thresholds",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Toggle Light/Dark Theme",
+      "role": "button",
+      "ariaLabel": "Toggle Light/Dark Theme",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Sign Out",
+      "role": "button",
+      "ariaLabel": "Sign Out",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Home isometric view",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Iso",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 42,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Top",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 46,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Front",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 56,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Right",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 55,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "View Scale",
+      "role": "select",
+      "ariaLabel": "View Scale",
+      "disabled": false,
+      "hitbox": {
+        "width": 71,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Detail Level",
+      "role": "select",
+      "ariaLabel": "Detail Level",
+      "disabled": false,
+      "hitbox": {
+        "width": 87,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Visual Style",
+      "role": "select",
+      "ariaLabel": "Visual Style",
+      "disabled": true,
+      "hitbox": {
+        "width": 148,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Background Mode",
+      "role": "select",
+      "ariaLabel": "Background Mode",
+      "disabled": false,
+      "hitbox": {
+        "width": 75,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Toggle perspective or orthographic",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 57,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Sun & location",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Shadows",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Toggle grid and levels",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Category visibility and transparency",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 63,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Isolate selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Hide selected",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Reveal all hidden",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "AI Inspect",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 124,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Generate Multi-Page PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 199,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Standard",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Commercial",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 95,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Premium",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 78,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "INR",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 65,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "USD",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 68,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Export BOQ CSV",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 144,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    }
+  ]
+}
