@@ -182,3 +182,85 @@ async def test_pagination_headers_and_gemini_retry_recovery(
     assert calls["count"] == 2
     assert res.json()["mode"] == "gemini"
     assert res.json()["fallback_used"] is False
+
+
+@pytest.mark.anyio
+async def test_defect_correction_tracking_lifecycle(client: httpx.AsyncClient) -> None:
+    import io
+
+    from PIL import Image, ImageDraw
+
+    demo_r = await client.post("/api/v1/auth/demo-session")
+    hdrs = {"Authorization": f"Bearer {demo_r.json()['access_token']}"}
+    pid = (await client.get("/api/v1/projects", headers=hdrs)).json()[0]["id"]
+
+    # Create a real synthetic PNG inspection photo with a dark diagonal crack
+    buf = io.BytesIO()
+    img = Image.new("RGB", (320, 200), (160, 170, 180))
+    draw = ImageDraw.Draw(img)
+    draw.line([(40, 30), (260, 170)], fill=(20, 20, 25), width=5)
+    img.save(buf, format="PNG")
+    buf.seek(0)
+
+    photo_r = await client.post(
+        f"/api/v1/photos/upload/{pid}",
+        headers=hdrs,
+        data={"title": "Column Crack Sample", "location_label": "L1 Zone A"},
+        files={"file": ("crack.png", buf.getvalue(), "image/png")},
+    )
+    assert photo_r.status_code == 201
+    photo_id = photo_r.json()["id"]
+
+    cv_r = await client.post(f"/api/v1/defects/suggest-cracks/{photo_id}", headers=hdrs)
+    assert cv_r.status_code == 200
+    assert "Experimental OpenCV" in cv_r.json()["experimental_warning"]
+
+    df_r = await client.post(
+        "/api/v1/defects",
+        headers=hdrs,
+        json={
+            "project_id": pid,
+            "photo_id": photo_id,
+            "title": "Shear Wall Crack #1",
+            "defect_type": "Structural Crack",
+            "severity": "minor",
+            "bbox_x_pct": 12.0,
+            "bbox_y_pct": 15.0,
+            "bbox_w_pct": 40.0,
+            "bbox_h_pct": 35.0,
+            "source": "opencv_experimental",
+            "notes": "Verified by engineer",
+        },
+    )
+    assert df_r.status_code == 201
+    df_id = df_r.json()["id"]
+    assert df_r.json()["resolution_status"] == "open"
+
+    # Extra unknown field fails 422 (ConfigDict extra='forbid')
+    bad_patch = await client.patch(
+        f"/api/v1/defects/{df_id}",
+        headers=hdrs,
+        json={"resolution_status": "resolved", "unknown": 1},
+    )
+    assert bad_patch.status_code == 422
+
+    # Transition open -> in_progress -> resolved
+    prog_r = await client.patch(
+        f"/api/v1/defects/{df_id}",
+        headers=hdrs,
+        json={"resolution_status": "in_progress", "notes": "Epoxy injection started"},
+    )
+    assert prog_r.status_code == 200
+    assert prog_r.json()["resolution_status"] == "in_progress"
+
+    res_r = await client.patch(
+        f"/api/v1/defects/{df_id}",
+        headers=hdrs,
+        json={"resolution_status": "resolved"},
+    )
+    assert res_r.status_code == 200
+    assert res_r.json()["resolution_status"] == "resolved"
+
+    # Clean up test defect box so demo data count remains unaffected
+    del_r = await client.delete(f"/api/v1/defects/{df_id}", headers=hdrs)
+    assert del_r.status_code == 204

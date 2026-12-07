@@ -273,6 +273,7 @@ export interface DefectOut {
   bbox_h_pct: number;
   metric_label: string;
   source: 'manual' | 'opencv_experimental';
+  resolution_status?: 'open' | 'in_progress' | 'resolved';
   notes: string;
   created_at: string;
 }

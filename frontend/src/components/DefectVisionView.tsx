@@ -133,6 +133,21 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     },
   });
 
+  const updateBoxMut = useMutation({
+    mutationFn: ({
+      id,
+      resolution_status,
+    }: {
+      id: string;
+      resolution_status: 'open' | 'in_progress' | 'resolved';
+    }) => api.updateDefect(id, { resolution_status }),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: ['photo-defects', activePhoto?.id] });
+      const statusLabel = (updated.resolution_status ?? 'open').replace('_', ' ');
+      notify(`Updated "${updated.title}" correction status to ${statusLabel}.`);
+    },
+  });
+
   async function runOpenCvSuggest() {
     if (!activePhoto) return;
     const res = await api.suggestCracksOpencv(activePhoto.id);
@@ -609,19 +624,38 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                       </span>
                       <span className="ml-2 type-secondary text-[var(--text-muted)]">
                         {df.defect_type} ·{' '}
-                        {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} · {df.source}
+                        {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} ·{' '}
+                        {df.source === 'opencv_experimental' ? 'CV Suggested (Reviewed)' : 'Manual'}
                       </span>
                     </div>
                     {canEdit && (
-                      <button
-                        type="button"
-                        aria-label={`Delete box ${df.title}`}
-                        onClick={() => deleteBoxMut.mutate(df.id)}
-                        className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cursor-pointer"
-                        title="Delete box"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          aria-label={`Correction status for ${df.title}`}
+                          value={df.resolution_status ?? 'open'}
+                          onChange={(e) =>
+                            updateBoxMut.mutate({
+                              id: df.id,
+                              resolution_status: e.target.value as
+                                'open' | 'in_progress' | 'resolved',
+                            })
+                          }
+                          className="min-h-[40px] px-2 py-1 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-panel)] type-secondary text-[var(--text-main)]"
+                        >
+                          <option value="open">Open</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="resolved">Resolved</option>
+                        </select>
+                        <button
+                          type="button"
+                          aria-label={`Delete box ${df.title}`}
+                          onClick={() => deleteBoxMut.mutate(df.id)}
+                          className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+                          title="Delete box"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))}

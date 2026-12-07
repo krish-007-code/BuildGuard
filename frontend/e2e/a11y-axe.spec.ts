@@ -29,7 +29,11 @@ test('Real-browser WCAG AA & color-contrast audit across views in Light & Dark t
     }, theme);
     await page.waitForTimeout(450);
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      () =>
+        new Promise<void>((resolve) => {
+          document.getAnimations().forEach((anim) => anim.finish());
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        })
     );
 
     const axe = await new AxeBuilder({ page })

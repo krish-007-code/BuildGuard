@@ -371,6 +371,19 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  updateDefect: (
+    defectId: string,
+    payload: {
+      resolution_status?: 'open' | 'in_progress' | 'resolved';
+      severity?: 'critical' | 'minor' | 'missing' | 'uncertain';
+      notes?: string;
+    }
+  ) =>
+    request<DefectOut>(`/defects/${defectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
   deleteDefect: (defectId: string) => request<void>(`/defects/${defectId}`, { method: 'DELETE' }),
 
   suggestCracksOpencv: (photoId: string) =>

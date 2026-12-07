@@ -4,11 +4,12 @@ import uuid
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import cv2
 import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
@@ -57,6 +58,14 @@ class DefectCreate(BaseModel):
     notes: str = Field(default="", max_length=2000)
 
 
+class DefectUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    resolution_status: Literal["open", "in_progress", "resolved"] | None = None
+    severity: Literal["critical", "minor", "missing", "uncertain"] | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+
+
 class DefectOut(BaseModel):
     id: str
     project_id: str
@@ -70,6 +79,7 @@ class DefectOut(BaseModel):
     bbox_h_pct: float
     metric_label: str
     source: str
+    resolution_status: str = "open"
     notes: str
     created_at: datetime
 
@@ -123,10 +133,14 @@ async def upload_inspection_photo(
     if len(raw) == 0 or len(raw) > max_bytes:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid image file size")
 
-    try:
-        with Image.open(BytesIO(raw)) as img:
-            width_px, height_px = img.size
+    def _decode_image_size(payload_bytes: bytes) -> tuple[int, int]:
+        with Image.open(BytesIO(payload_bytes)) as img:
+            size = img.size
             img.verify()
+        return size
+
+    try:
+        width_px, height_px = await run_in_threadpool(_decode_image_size, raw)
     except (UnidentifiedImageError, OSError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Corrupt image file") from exc
 
@@ -226,6 +240,36 @@ def create_defect_box(
     return DefectOut.model_validate(df)
 
 
+@router.patch("/defects/{defect_id}", response_model=DefectOut)
+def update_defect_box(
+    defect_id: str,
+    payload: DefectUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> DefectOut:
+    """Update defect remediation tracking status, severity, or notes."""
+    df = db.get(Defect, defect_id)
+    if df is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
+    updates = payload.model_dump(exclude_unset=True)
+    for k, v in updates.items():
+        if isinstance(v, str):
+            v = v.strip()
+        setattr(df, k, v)
+    record_audit(
+        db,
+        action="defect.update",
+        entity_type="defect",
+        entity_id=df.id,
+        project_id=df.project_id,
+        user_id=current_user.id,
+        details={"resolution_status": df.resolution_status},
+    )
+    db.commit()
+    db.refresh(df)
+    return DefectOut.model_validate(df)
+
+
 @router.delete("/defects/{defect_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_defect_box(
     defect_id: str,
@@ -248,7 +292,7 @@ def delete_defect_box(
 
 
 @router.post("/defects/suggest-cracks/{photo_id}", response_model=dict[str, Any])
-def suggest_cracks_opencv(
+async def suggest_cracks_opencv(
     photo_id: str,
     db: Session = Depends(get_db),
     _user: User = Depends(require_roles("admin", "engineer")),
@@ -258,32 +302,38 @@ def suggest_cracks_opencv(
     if photo is None or not Path(photo.file_path).is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
 
-    raw_bytes = np.fromfile(photo.file_path, dtype=np.uint8)
-    img = cv2.imdecode(raw_bytes, cv2.IMREAD_GRAYSCALE)
-    if img is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to decode image")
+    def _detect_edges(file_path: str) -> list[dict[str, Any]]:
+        raw_bytes = np.fromfile(file_path, dtype=np.uint8)
+        img = cv2.imdecode(raw_bytes, cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            raise ValueError("Unable to decode image")
+        h, w = img.shape[:2]
+        blur = cv2.GaussianBlur(img, (5, 5), 0)
+        edges = cv2.Canny(blur, 60, 170)
+        kernel = np.ones((5, 5), np.uint8)
+        dilated = cv2.dilate(edges, kernel, iterations=1)
+        contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    h, w = img.shape[:2]
-    blur = cv2.GaussianBlur(img, (5, 5), 0)
-    edges = cv2.Canny(blur, 60, 170)
-    kernel = np.ones((5, 5), np.uint8)
-    dilated = cv2.dilate(edges, kernel, iterations=1)
-    contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        out: list[dict[str, Any]] = []
+        for cnt in sorted(contours, key=cv2.contourArea, reverse=True)[:5]:
+            x, y, cw, ch = cv2.boundingRect(cnt)
+            if cw * ch < (w * h) * 0.002:
+                continue
+            out.append(
+                {
+                    "bbox_x_pct": round((x / w) * 100.0, 2),
+                    "bbox_y_pct": round((y / h) * 100.0, 2),
+                    "bbox_w_pct": round((cw / w) * 100.0, 2),
+                    "bbox_h_pct": round((ch / h) * 100.0, 2),
+                    "label": "Experimental OpenCV Edge Candidate — needs human check",
+                }
+            )
+        return out
 
-    suggestions: list[dict[str, Any]] = []
-    for cnt in sorted(contours, key=cv2.contourArea, reverse=True)[:5]:
-        x, y, cw, ch = cv2.boundingRect(cnt)
-        if cw * ch < (w * h) * 0.002:
-            continue
-        suggestions.append(
-            {
-                "bbox_x_pct": round((x / w) * 100.0, 2),
-                "bbox_y_pct": round((y / h) * 100.0, 2),
-                "bbox_w_pct": round((cw / w) * 100.0, 2),
-                "bbox_h_pct": round((ch / h) * 100.0, 2),
-                "label": "Experimental OpenCV Edge Candidate — needs human check",
-            }
-        )
+    try:
+        suggestions = await run_in_threadpool(_detect_edges, photo.file_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     return {
         "photo_id": photo_id,

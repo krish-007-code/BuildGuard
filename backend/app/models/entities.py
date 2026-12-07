@@ -305,6 +305,9 @@ class Defect(Base):
     bbox_h_pct: Mapped[float] = mapped_column(Float, nullable=False)
     metric_label: Mapped[str] = mapped_column(String(80), nullable=False, default="")
     source: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
+    resolution_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="open", server_default="open", index=True
+    )
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     created_by: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
