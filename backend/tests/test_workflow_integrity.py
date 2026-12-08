@@ -105,3 +105,90 @@ async def test_cross_project_deviation_idor_octree_bounds_and_pdf_404(
         files={"file": ("tiny.ifc", b"ISO-10303-21;", "application/octet-stream")},
     )
     assert oversized_ifc.status_code == 400
+
+
+@pytest.mark.anyio
+async def test_ws_auth_element_bounds_alignment_validation_and_project_cleanup(
+    client: httpx.AsyncClient,
+) -> None:
+    from fastapi.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect
+
+    from app.core.ws import JobProgressHub
+
+    # Bounded WebSocket job progress cache eviction
+    hub = JobProgressHub()
+    for i in range(270):
+        hub._record_latest(f"job-{i}", {"progress": i})
+    assert len(hub._latest) == 256
+    assert "job-0" not in hub._latest and "job-269" in hub._latest
+
+    demo_r = await client.post("/api/v1/auth/demo-session")
+    assert demo_r.status_code == 200
+    token = demo_r.json()["access_token"]
+    hdrs = {"Authorization": f"Bearer {token}"}
+
+    # WebSocket rejects unauthenticated and invalid tokens, accepts valid buildguard.jwt subprotocol
+    with TestClient(app) as sync_client:
+        with pytest.raises(WebSocketDisconnect):
+            with sync_client.websocket_connect("/api/v1/ws/jobs/test-job-1"):
+                pass
+        with pytest.raises(WebSocketDisconnect):
+            with sync_client.websocket_connect(
+                "/api/v1/ws/jobs/test-job-1", subprotocols=["buildguard.jwt", "invalid.jwt.token"]
+            ):
+                pass
+        with sync_client.websocket_connect("/api/v1/ws/jobs/test-job-1", subprotocols=["buildguard.jwt", token]) as ws:
+            assert ws.accepted_subprotocol == "buildguard.jwt"
+
+    # ElementUpdate rejects unknown fields (422), missing project settings returns 404
+    bad_el = await client.patch(
+        "/api/v1/elements/nonexistent-el",
+        headers=hdrs,
+        json={"name": "Column X", "extra_field": True},
+    )
+    assert bad_el.status_code == 422
+
+    bad_set = await client.patch(
+        "/api/v1/settings?project_id=nonexistent-project-id",
+        headers=hdrs,
+        json={"match_threshold_mm": 6.0},
+    )
+    assert bad_set.status_code == 404
+
+    # Manual alignment rejects non-finite / malformed point lengths cleanly (422)
+    bad_pts = await client.post(
+        "/api/v1/alignment/manual",
+        headers=hdrs,
+        json={
+            "project_id": "demo-meridian-tower",
+            "scan_id": "nonexistent-scan",
+            "bim_points": [[0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+            "scan_points": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        },
+    )
+    assert bad_pts.status_code == 422
+
+    # Create disposable project, upload photo, then delete project -> file cleaned up on disk
+    from io import BytesIO as _BytesIO
+
+    from PIL import Image
+
+    created = await client.post("/api/v1/projects", headers=hdrs, json={"name": "Cleanup Verify Site"})
+    assert created.status_code == 201
+    pid = created.json()["id"]
+
+    buf = _BytesIO()
+    Image.new("RGB", (32, 32), (100, 150, 200)).save(buf, format="PNG")
+    up_r = await client.post(
+        f"/api/v1/projects/{pid}/photo",
+        headers=hdrs,
+        files={"file": ("site.png", buf.getvalue(), "image/png")},
+    )
+    assert up_r.status_code == 200
+    saved_photo = settings.storage_path / "photos" / f"project_{pid}.png"
+    assert saved_photo.is_file()
+
+    del_r = await client.delete(f"/api/v1/projects/{pid}", headers=hdrs)
+    assert del_r.status_code == 204
+    assert not saved_photo.exists()

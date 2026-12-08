@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,7 @@ from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
-from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
+from app.core.upload_utils import assert_path_within_storage, read_upload_bounded, sanitize_upload_filename
 from app.core.ws import ws_hub
 from app.models.entities import BimModel, Element, Level, Project, User
 from app.services.audit import record_audit
@@ -42,8 +42,10 @@ class BimModelOut(BaseModel):
 
 
 class ElementUpdate(BaseModel):
-    name: str | None = None
-    category: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    category: str | None = Field(default=None, min_length=1, max_length=64)
     properties_json: dict[str, Any] | None = None
 
 
@@ -200,9 +202,13 @@ def download_ifc_file(
     _user: User = Depends(get_current_user),
 ) -> FileResponse:
     bim_model = db.get(BimModel, model_id)
-    if bim_model is None or not Path(bim_model.file_path).is_file():
+    if bim_model is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found")
-    return FileResponse(bim_model.file_path, media_type="application/octet-stream", filename=bim_model.name)
+    safe_path = assert_path_within_storage(Path(bim_model.file_path), settings.storage_path)
+    if not safe_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found")
+    safe_name = sanitize_upload_filename(bim_model.name, "model.ifc")
+    return FileResponse(safe_path, media_type="application/octet-stream", filename=safe_name)
 
 
 @router.patch("/elements/{element_id}", response_model=dict[str, Any])

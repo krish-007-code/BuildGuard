@@ -352,7 +352,11 @@ function WorkstationShell() {
     setAlignmentProgress({ jobId: run.id, stage: 'queued', progress: 5 });
 
     const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${wsProto}//${window.location.host}/api/v1/ws/jobs/${run.id}`);
+    const token = getStoredToken();
+    const ws = new WebSocket(
+      `${wsProto}//${window.location.host}/api/v1/ws/jobs/${run.id}`,
+      token ? ['buildguard.jwt', token] : undefined
+    );
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data) as { stage: string; progress: number };

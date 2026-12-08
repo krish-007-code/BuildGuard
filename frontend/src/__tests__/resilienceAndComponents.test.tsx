@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { AuthorizedImage } from '../components/AuthorizedImage';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoginGate } from '../components/LoginGate';
+import { MaterialCostPanel } from '../components/MaterialCostPanel';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 
 describe('Resilience & UI Component Safety', () => {
@@ -92,5 +93,85 @@ describe('Resilience & UI Component Safety', () => {
       expect(useWorkstationStore.getState().user?.email).toBe('demo@buildguard.local');
     });
     expect(demoSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('switches MaterialCostPanel currency/tier and neutralizes CSV formula injection payloads', async () => {
+    const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-csv');
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    let capturedBlob: Blob | null = null;
+    createUrlSpy.mockImplementation((obj) => {
+      capturedBlob = obj as Blob;
+      return 'blob:mock-csv';
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    render(
+      <MaterialCostPanel
+        project={{
+          id: 'p-csv',
+          name: '=CMD|calc',
+          category: 'Commercial',
+          type_tag: 'RCC',
+          location: 'Site',
+          client: 'Owner',
+          is_demo: false,
+          footprint_shape: 'rectangle',
+          foundation_type: 'raft',
+          structural_system: 'rcc',
+          plot_width: 12,
+          plot_depth: 10,
+          show_crane: true,
+          photo_path: null,
+          health_score: 95,
+          progress_4d: 50,
+          rms_error_mm: 2.0,
+          telemetry_json: {},
+          trend_4d_json: [],
+          level_count: 1,
+          element_count: 1,
+          scan_count: 0,
+          bim_model_count: 0,
+          created_at: '2026-12-08T00:00:00Z',
+          updated_at: '2026-12-08T00:00:00Z',
+        }}
+        levels={[]}
+        elements={[
+          {
+            id: 'e1',
+            project_id: 'p-csv',
+            level_id: null,
+            ifc_global_id: null,
+            ifc_type: 'IfcSlab',
+            category: 'Slabs',
+            name: '+SUM(1,2)',
+            planned_x: 0,
+            planned_y: 0,
+            planned_z: 0,
+            dim_x: 12,
+            dim_y: 0.25,
+            dim_z: 10,
+            properties_json: {},
+          },
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'USD' }));
+    expect(screen.getByText(/\/m²$/)).toHaveTextContent('$');
+
+    fireEvent.click(screen.getByRole('button', { name: /premium/i }));
+    expect(screen.getAllByText(/Premium tier/).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Export BOQ CSV/i }));
+    expect(createUrlSpy).toHaveBeenCalledTimes(1);
+    expect(capturedBlob).not.toBeNull();
+    const csvText = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.readAsText(capturedBlob!);
+    });
+    expect(csvText).toContain("'=CMD|calc");
+    expect(csvText).toContain('Predicted Cost (USD)');
+    revokeSpy.mockRestore();
   });
 });

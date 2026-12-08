@@ -9,6 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
+from app.api.v1.ai import clear_ai_cache
 from app.core.database import get_db
 from app.models.entities import AlignmentRun, Deviation, Element, Scan, Setting, User
 from app.services.alignment_service import compute_element_deviations
@@ -109,6 +110,7 @@ def compute_deviations_for_run(
         details={"count": len(created), "scan_id": scan.id},
     )
     db.commit()
+    clear_ai_cache(run.project_id)
 
     out: list[DeviationOut] = []
     for row in created:

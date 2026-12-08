@@ -44,13 +44,14 @@ def clear_ai_cache(project_id: str | None = None) -> None:
         _AI_CACHE.pop(k, None)
 
 
-def _cache_key(payload: DiagnoseRequest, updated_stamp: str) -> str:
+def _cache_key(payload: DiagnoseRequest, updated_stamp: str, tol_stamp: str) -> str:
     raw = json.dumps(
         {
             "el": payload.element_id,
             "q": payload.question,
             "ctx": payload.context.model_dump(),
             "stamp": updated_stamp,
+            "tol": tol_stamp,
         },
         sort_keys=True,
     )
@@ -166,7 +167,8 @@ def diagnose_findings(
     base_minor_mm = settings_row.minor_threshold_mm if settings_row else 25.0
 
     updated_stamp = project.updated_at.isoformat() if project.updated_at else "0"
-    key = _cache_key(payload, updated_stamp)
+    tol_stamp = f"{base_match_mm}:{base_minor_mm}"
+    key = _cache_key(payload, updated_stamp, tol_stamp)
     now_mono = time.monotonic()
     if not payload.run_floor_audit and key in _AI_CACHE:
         ts, cached = _AI_CACHE[key]

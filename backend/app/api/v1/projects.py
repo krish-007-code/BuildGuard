@@ -1,3 +1,4 @@
+import shutil
 import time
 from io import BytesIO
 from pathlib import Path
@@ -20,6 +21,7 @@ from app.models.entities import (
     Deviation,
     Element,
     Level,
+    Photo,
     Project,
     Report,
     Review,
@@ -237,6 +239,25 @@ def delete_project(
             detail="Demo session cannot delete shared showcase projects; create your own project to test deletion.",
         )
 
+    file_paths: list[Path] = []
+    dir_paths: list[Path] = []
+    for bm in db.scalars(select(BimModel).where(BimModel.project_id == project.id)):
+        if bm.file_path:
+            file_paths.append(Path(bm.file_path))
+    for sc in db.scalars(select(Scan).where(Scan.project_id == project.id)):
+        if sc.file_path:
+            file_paths.append(Path(sc.file_path))
+        if sc.octree_dir:
+            dir_paths.append(Path(sc.octree_dir))
+    for ph in db.scalars(select(Photo).where(Photo.project_id == project.id)):
+        if ph.file_path:
+            file_paths.append(Path(ph.file_path))
+    for rp in db.scalars(select(Report).where(Report.project_id == project.id)):
+        if rp.file_path:
+            file_paths.append(Path(rp.file_path))
+    for ext in ALLOWED_IMAGE_EXTS:
+        file_paths.append(settings.storage_path / "photos" / f"project_{project.id}{ext}")
+
     record_audit(
         db,
         action="project.delete",
@@ -248,6 +269,22 @@ def delete_project(
     )
     db.delete(project)
     db.commit()
+
+    storage_root = settings.storage_path.resolve()
+    for fp in file_paths:
+        try:
+            resolved = fp.resolve()
+            if storage_root in resolved.parents and resolved.is_file():
+                resolved.unlink(missing_ok=True)
+        except OSError:
+            pass
+    for dp in dir_paths:
+        try:
+            resolved = dp.resolve()
+            if storage_root in resolved.parents and resolved.is_dir():
+                shutil.rmtree(resolved, ignore_errors=True)
+        except OSError:
+            pass
 
 
 @router.post("/{project_id}/photo", response_model=ProjectOut)

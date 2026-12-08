@@ -17,9 +17,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
+from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.upload_utils import read_upload_bounded
+from app.core.upload_utils import assert_path_within_storage, read_upload_bounded
 from app.models.entities import Defect, Photo, Project, User
 from app.services.audit import record_audit
 
@@ -241,6 +242,7 @@ def create_defect_box(
     )
     db.commit()
     db.refresh(df)
+    clear_ai_cache(df.project_id)
     return DefectOut.model_validate(df)
 
 
@@ -271,6 +273,7 @@ def update_defect_box(
     )
     db.commit()
     db.refresh(df)
+    clear_ai_cache(df.project_id)
     return DefectOut.model_validate(df)
 
 
@@ -283,16 +286,18 @@ def delete_defect_box(
     df = db.get(Defect, defect_id)
     if df is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
+    pid = df.project_id
     record_audit(
         db,
         action="defect.delete",
         entity_type="defect",
         entity_id=df.id,
-        project_id=df.project_id,
+        project_id=pid,
         user_id=current_user.id,
     )
     db.delete(df)
     db.commit()
+    clear_ai_cache(pid)
 
 
 @router.post("/defects/suggest-cracks/{photo_id}", response_model=dict[str, Any])
@@ -303,7 +308,10 @@ async def suggest_cracks_opencv(
 ) -> dict[str, Any]:
     """Optional OpenCV edge/contour crack suggestion explicitly marked experimental."""
     photo = db.get(Photo, photo_id)
-    if photo is None or not Path(photo.file_path).is_file():
+    if photo is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    safe_photo_path = assert_path_within_storage(Path(photo.file_path), settings.storage_path)
+    if not safe_photo_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
 
     def _detect_edges(file_path: str) -> list[dict[str, Any]]:

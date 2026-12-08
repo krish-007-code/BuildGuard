@@ -18,6 +18,11 @@ interface MaterialCostPanelProps {
   onClose?: () => void;
 }
 
+function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export const MaterialCostPanel = memo(function MaterialCostPanel({
   project,
   levels,
@@ -52,18 +57,18 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
       'Share (%)',
     ];
     const rows = analysis.lineItems.map((it) => [
-      `"${it.name.replace(/"/g, '""')}"`,
-      `"${it.spec.replace(/"/g, '""')}"`,
-      `"${it.quantityDisplay}"`,
-      `"${it.unitRateDisplay}"`,
+      csvCell(it.name),
+      csvCell(it.spec),
+      csvCell(it.quantityDisplay),
+      csvCell(it.unitRateDisplay),
       Math.round(it.costNumeric).toString(),
       it.sharePct.toString(),
     ]);
     rows.push([
-      '"TOTAL ESTIMATED CONSTRUCTION COST"',
-      `"${displayName} · ${analysis.gfaM2} m2 GFA · ${analysis.finishTier.toUpperCase()}"`,
-      `"${analysis.floorCount} Floors"`,
-      `"${analysis.costPerSqmFormatted}"`,
+      csvCell('TOTAL ESTIMATED CONSTRUCTION COST'),
+      csvCell(`${displayName} · ${analysis.gfaM2} m2 GFA · ${analysis.finishTier.toUpperCase()}`),
+      csvCell(`${analysis.floorCount} Floors`),
+      csvCell(analysis.costPerSqmFormatted),
       Math.round(analysis.totalCostNumeric).toString(),
       '100',
     ]);

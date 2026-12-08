@@ -59,16 +59,23 @@ export function ReportsView({
       qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
       notify(`Generated PDF report "${rep.title}".`);
     },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to generate PDF audit report.');
+    },
   });
 
   async function handleDownload(reportId: string, reportTitle: string) {
-    const blob = await api.downloadReportBlob(reportId);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${reportTitle}.pdf`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    try {
+      const blob = await api.downloadReportBlob(reportId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${reportTitle}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to download PDF report.');
+    }
   }
 
   const canEdit = user?.role === 'admin' || user?.role === 'engineer';

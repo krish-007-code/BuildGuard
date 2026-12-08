@@ -1,5 +1,5 @@
 {
-  "totalControlsChecked": 524,
+  "totalControlsChecked": 484,
   "failedRequests": [],
   "consoleErrors": [],
   "entries": [
@@ -258,7 +258,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "Cost: ₹84.04 L",
+      "label": "Cost: ₹19.97 L",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -279,20 +279,6 @@
       "hitbox": {
         "width": 84,
         "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "Review issues",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 123,
-        "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"
@@ -447,622 +433,6 @@
       "hitbox": {
         "width": 40,
         "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 All-Sides Glass Curtain Windows Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 East Wing Girder Beams · 62.4 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Fe-500D TMT Iron Rebar Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Interior Steps Stairs Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 North Bridge Girder Beams · 7.5 mm Minor",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Pillar 1 Columns · 0.3 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Pillar 2 Columns · 3.2 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Pillar 3 Columns · 12.7 mm Minor",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Pillar 4 Columns · 1.8 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Pillar 5 Columns · 0.4 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Pillar 6 Columns · 1.4 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Slab Slabs Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 West Wing Girder Beams · 56.0 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Workstation #1 Furniture · 0.4 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Workstation #2 Furniture · 1.0 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L1 Workstation #3 Furniture · 0.5 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 All-Sides Glass Curtain Windows Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 East Wing Girder Beams · 65.6 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Fe-500D TMT Iron Rebar Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Interior Steps Stairs Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 North Bridge Girder Beams · 54.9 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Pillar 1 Columns · 1.1 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Pillar 2 Columns · 28.8 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Pillar 3 Columns · 2.1 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Pillar 4 Columns · 1.8 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Pillar 5 Columns · 2.3 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Pillar 6 Columns · 0.9 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Slab Slabs Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 West Wing Girder Beams · 154.9 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Workstation #1 Furniture · 0.5 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Workstation #2 Furniture · 0.6 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Workstation #3 Furniture · 0.6 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 All-Sides Glass Curtain Windows Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 East Wing Girder Beams · 64.9 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Fe-500D TMT Iron Rebar Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 North Bridge Girder Beams · 16.5 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 1 Columns · 1.4 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 2 Columns · 35.5 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 3 Columns · 1.8 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 4 Columns · 1.0 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 5 Columns · 2.2 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 6 Columns · 2.2 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Slab Slabs Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 West Wing Girder Beams · 77.6 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"
@@ -4332,6 +3702,34 @@
     {
       "view": "DefectVision",
       "viewport": "1440x900",
+      "label": "Column Crack Sample L1 Zone A · 320 × 200 px",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 318,
+        "height": 71
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 318,
+        "height": 71
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "DefectVision",
+      "viewport": "1440x900",
       "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
       "role": "button",
       "ariaLabel": "",
@@ -5662,7 +5060,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Scans (8)",
+      "label": "Scans (9)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -5676,12 +5074,26 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Reports (8)",
+      "label": "Reports (9)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
         "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -6781,6 +6193,20 @@
     },
     {
       "view": "ResponsiveShell",
+      "viewport": "768x1024",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
       "viewport": "390x844",
       "label": "Skip to main content",
       "role": "a",
@@ -7223,6 +6649,20 @@
       "hitbox": {
         "width": 144,
         "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "ResponsiveShell",
+      "viewport": "390x844",
+      "label": "Download PDF",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 156,
+        "height": 42
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"

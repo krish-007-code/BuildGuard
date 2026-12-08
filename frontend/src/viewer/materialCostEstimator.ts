@@ -203,8 +203,7 @@ export function computeBuildingMaterialCost(
   for (const el of elements) {
     const rawVol = Math.max(0.01, el.dim_x * el.dim_y * el.dim_z);
     if (el.category === 'Slabs') {
-      const effectiveFill = el.properties_json?.shape ? shapeFill : shapeFill;
-      slabVolM3 += rawVol * effectiveFill;
+      slabVolM3 += rawVol * shapeFill;
     } else if (el.category === 'Columns') {
       columnVolM3 += rawVol;
     } else if (el.category === 'Walls') {

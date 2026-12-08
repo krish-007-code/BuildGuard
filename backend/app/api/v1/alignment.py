@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+import logging
+import math
 import uuid
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
 from app.core.database import SessionLocal, get_db
+from app.core.logging_utils import log_event
 from app.core.ws import ws_hub
 from app.models.entities import AlignmentRun, BimModel, Element, Level, Project, Scan, User
 from app.services.alignment_service import run_fpfh_ransac_icp, run_manual_3pt_alignment
@@ -18,6 +21,7 @@ from app.services.audit import record_audit
 from app.services.scan_service import load_point_cloud
 
 router = APIRouter(prefix="/alignment", tags=["Alignment"])
+logger = logging.getLogger("buildguard.alignment")
 
 
 class AutoAlignRequest(BaseModel):
@@ -37,6 +41,14 @@ class ManualAlignRequest(BaseModel):
     bim_points: list[list[float]] = Field(min_length=3, max_length=3)
     scan_points: list[list[float]] = Field(min_length=3, max_length=3)
     refine_icp: bool = True
+
+    @field_validator("bim_points", "scan_points")
+    @classmethod
+    def _validate_finite_xyz(cls, pts: list[list[float]]) -> list[list[float]]:
+        for pt in pts:
+            if len(pt) != 3 or not all(isinstance(v, (int, float)) and math.isfinite(float(v)) for v in pt):
+                raise ValueError("Each correspondence point must contain 3 finite numbers [x, y, z]")
+        return pts
 
 
 class AlignmentRunOut(BaseModel):
@@ -97,12 +109,21 @@ def _execute_auto_alignment(run_id: str, project_id: str, scan_id: str) -> None:
                 },
             )
         except Exception as exc:
+            log_event(
+                logger,
+                logging.ERROR,
+                "alignment.auto_failed",
+                project_id=project_id,
+                run_id=run_id,
+                error_type=type(exc).__name__,
+            )
+            safe_err = "Alignment failed during point-cloud registration."
             run.status = "failed"
-            run.error_message = str(exc)
+            run.error_message = safe_err
             db.commit()
             ws_hub.publish_sync(
                 run_id,
-                {"job_id": run_id, "stage": "failed", "progress": 0, "error": str(exc)},
+                {"job_id": run_id, "stage": "failed", "progress": 0, "error": safe_err},
             )
 
 
@@ -143,8 +164,17 @@ def start_auto_alignment(
     if scan is None or scan.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found for project")
 
+    if payload.bim_model_id:
+        explicit_bim = db.get(BimModel, payload.bim_model_id)
+        if explicit_bim is None or explicit_bim.project_id != payload.project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BIM model not found for project")
+
     bim_id = payload.bim_model_id
-    if not bim_id:
+    if bim_id:
+        explicit_bim = db.get(BimModel, bim_id)
+        if explicit_bim is None or explicit_bim.project_id != payload.project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BIM model not found for project")
+    else:
         latest_bim = db.scalar(
             select(BimModel).where(BimModel.project_id == payload.project_id).order_by(BimModel.created_at.desc())
         )
@@ -186,6 +216,11 @@ def run_manual_alignment(
     scan = db.get(Scan, payload.scan_id)
     if scan is None or scan.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found for project")
+
+    if payload.bim_model_id:
+        explicit_bim = db.get(BimModel, payload.bim_model_id)
+        if explicit_bim is None or explicit_bim.project_id != payload.project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BIM model not found for project")
 
     elements = list(db.scalars(select(Element).where(Element.project_id == payload.project_id)))
     loaded = load_point_cloud(Path(scan.file_path))
