@@ -131,8 +131,23 @@ async def test_jwt_refresh_rotation_and_type_isolation(client: httpx.AsyncClient
     refreshed = ok_refresh.json()
     assert refreshed["access_token"]
     assert refreshed["refresh_token"]
+
+    # Replaying the already-consumed refresh token must be rejected (401)
+    replay_r = await client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
+    assert replay_r.status_code == 401
+
     ok_me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {refreshed['access_token']}"})
     assert ok_me.status_code == 200
+
+    # Logout revokes the active refresh token cleanly so it cannot be reused afterward
+    logout_r = await client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {refreshed['access_token']}"},
+        json={"refresh_token": refreshed["refresh_token"]},
+    )
+    assert logout_r.status_code == 204
+    after_logout = await client.post("/api/v1/auth/refresh", json={"refresh_token": refreshed["refresh_token"]})
+    assert after_logout.status_code == 401
 
 
 @pytest.mark.anyio

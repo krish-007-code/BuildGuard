@@ -1,6 +1,6 @@
 # BuildGuard AI — Button-by-Button Functional Audit Log
 
-- **Total Interactive Controls Verified:** 484
+- **Total Interactive Controls Verified:** 544
 - **Console Errors:** 0
 - **Failed Network Responses (>= 400):** 0
 
@@ -24,8 +24,9 @@
 | Dashboard | 1440x900 | Sign Out | 101x40 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | Build AI | 108x40 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | Scan & Compare | 167x42 | PASS | Rendered, labeled, accessible |
-| Dashboard | 1440x900 | Cost: ₹19.97 L | 150x42 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | Cost: ₹84.04 L | 150x42 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | PDF | 84x42 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | Review issues | 123x40 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | Open Material Analysis & BOQ Cost Estimator | 272x126 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | Pillar distances | 137x40 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | Save 3D PNG | 125x40 | PASS | Rendered, labeled, accessible |
@@ -37,6 +38,50 @@
 | Dashboard | 1440x900 | Zoom Out 3D | 40x40 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | Toggle Heatmap Overlay | 40x40 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | View Fullscreen | 40x40 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 All-Sides Glass Curtain Windows Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 East Wing Girder Beams · 15.3 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Fe-500D TMT Iron Rebar Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Interior Steps Stairs Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 North Bridge Girder Beams · 6.9 mm Minor | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Pillar 1 Columns · 1.0 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Pillar 2 Columns · 18.8 mm Minor | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Pillar 3 Columns · 11.8 mm Minor | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Pillar 4 Columns · 2.4 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Pillar 5 Columns · 1.0 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Pillar 6 Columns · 1.3 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Slab Slabs Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 West Wing Girder Beams · 61.8 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Workstation #1 Furniture · 1.3 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Workstation #2 Furniture · 0.1 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L1 Workstation #3 Furniture · 0.5 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 All-Sides Glass Curtain Windows Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 East Wing Girder Beams · 62.7 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Fe-500D TMT Iron Rebar Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Interior Steps Stairs Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 North Bridge Girder Beams · 14.5 mm Minor | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Pillar 1 Columns · 1.7 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Pillar 2 Columns · 11.0 mm Minor | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Pillar 3 Columns · 1.7 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Pillar 4 Columns · 1.2 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Pillar 5 Columns · 1.9 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Pillar 6 Columns · 0.5 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Slab Slabs Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 West Wing Girder Beams · 53.7 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Workstation #1 Furniture · 1.2 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Workstation #2 Furniture · 1.1 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L2 Workstation #3 Furniture · 1.1 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 All-Sides Glass Curtain Windows Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 East Wing Girder Beams · 49.5 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Fe-500D TMT Iron Rebar Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 North Bridge Girder Beams · 34.9 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Pillar 1 Columns · 2.0 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Pillar 2 Columns · 30.2 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Pillar 3 Columns · 1.8 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Pillar 4 Columns · 2.0 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Pillar 5 Columns · 1.7 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Pillar 6 Columns · 2.1 mm Match | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 Slab Slabs Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
+| Dashboard | 1440x900 | L3 West Wing Girder Beams · 117.1 mm Uncertain | 330x63 | PASS | Rendered, labeled, accessible |
 | Dashboard | 1440x900 | Camera Top | 44x40 | PASS | Switched 3D camera preset to Top |
 | Dashboard | 1440x900 | Camera Side | 48x40 | PASS | Switched 3D camera preset to Side |
 | Dashboard | 1440x900 | Camera Front | 54x40 | PASS | Switched 3D camera preset to Front |
@@ -269,6 +314,9 @@
 | DefectVision | 1440x900 | Upload photo | 318x40 | DISABLED_EXPECTED | Disabled guard verified |
 | DefectVision | 1440x900 | Load Sample Concrete Crack Photo | 318x40 | PASS | Rendered, labeled, accessible |
 | DefectVision | 1440x900 | Column Crack Sample L1 Zone A · 320 × 200 px | 318x71 | PASS | Rendered, labeled, accessible |
+| DefectVision | 1440x900 | Column Crack Sample L1 Zone A · 320 × 200 px | 318x71 | PASS | Rendered, labeled, accessible |
+| DefectVision | 1440x900 | Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam  | 318x71 | PASS | Rendered, labeled, accessible |
+| DefectVision | 1440x900 | Column Crack Sample L1 Zone A · 320 × 200 px | 318x71 | PASS | Rendered, labeled, accessible |
 | DefectVision | 1440x900 | Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam  | 318x71 | PASS | Rendered, labeled, accessible |
 | DefectVision | 1440x900 | Column Crack Sample L1 Zone A · 320 × 200 px | 318x71 | PASS | Rendered, labeled, accessible |
 | DefectVision | 1440x900 | Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam  | 318x71 | PASS | Rendered, labeled, accessible |
@@ -319,6 +367,15 @@
 | Reports | 1440x900 | INR | 65x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | USD | 68x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Export BOQ CSV | 144x40 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Generate Multi-Page PDF | 199x40 | PASS | Generated multi-page ReportLab PDF and persisted record |
 | Reports | 1440x900 | Download PDF | 156x42 | PASS | Downloaded PDF "Phase 1 Test Pavilion Updated — Inspection Audit.pdf" |
 | TopNavigation | 1440x900 | CAD Pro Switch | 104x40 | PASS | Entered CAD Pro mode with TopBar & 3D Workspace |
@@ -367,8 +424,9 @@
 | CADProMode | 1440x900 | Plan — Floor 3 | 215x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Sections | 231x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Elevations | 231x40 | PASS | Rendered, labeled, accessible |
-| CADProMode | 1440x900 | Scans (9) | 231x40 | PASS | Rendered, labeled, accessible |
-| CADProMode | 1440x900 | Reports (9) | 231x40 | PASS | Rendered, labeled, accessible |
+| CADProMode | 1440x900 | Scans (10) | 231x40 | PASS | Rendered, labeled, accessible |
+| CADProMode | 1440x900 | Reports (10) | 231x40 | PASS | Rendered, labeled, accessible |
+| CADProMode | 1440x900 | Phase 1 Test Pavilion Updated — Inspection Audit | 215x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Phase 1 Test Pavilion Updated — Inspection Audit | 215x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Phase 1 Test Pavilion Updated — Inspection Audit | 215x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Phase 1 Test Pavilion Updated — Inspection Audit | 215x40 | PASS | Rendered, labeled, accessible |
@@ -449,6 +507,7 @@
 | ResponsiveShell | 768x1024 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
+| ResponsiveShell | 768x1024 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Skip to main content | 169x44 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Open Navigation Menu | 40x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Active Project | 120x38 | PASS | Rendered, labeled, accessible |
@@ -481,6 +540,7 @@
 | ResponsiveShell | 390x844 | INR | 65x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | USD | 68x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Export BOQ CSV | 144x40 | PASS | Rendered, labeled, accessible |
+| ResponsiveShell | 390x844 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |

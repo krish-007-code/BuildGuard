@@ -23,11 +23,33 @@ export function disposeElementGeometryCache(): void {
 }
 
 function normalizeNonIndexed(geo: THREE.BufferGeometry): THREE.BufferGeometry {
-  const g = geo.index ? geo.toNonIndexed() : geo;
+  let g = geo;
+  if (geo.index) {
+    g = geo.toNonIndexed();
+    geo.dispose();
+  }
   if (!g.getAttribute('normal')) g.computeVertexNormals();
   // Strip uv to keep mergeGeometries attributes uniform
   if (g.getAttribute('uv')) g.deleteAttribute('uv');
   return g;
+}
+
+function mergeAndDisposeParts(
+  parts: THREE.BufferGeometry[],
+  fallbackFactory?: () => THREE.BufferGeometry
+): THREE.BufferGeometry {
+  const merged = mergeGeometries(parts, false);
+  if (merged) {
+    parts.forEach((p) => p.dispose());
+    return merged;
+  }
+  if (fallbackFactory) {
+    parts.forEach((p) => p.dispose());
+    return fallbackFactory();
+  }
+  const keep = parts[parts.length - 1];
+  parts.slice(0, -1).forEach((p) => p.dispose());
+  return keep;
 }
 
 function buildIBeam(dx: number, dy: number, dz: number): THREE.BufferGeometry {
@@ -66,8 +88,8 @@ function buildColumn(dx: number, dy: number, dz: number, isFine: boolean): THREE
   basePlate.translate(0, -dy / 2 + collarH / 2, 0);
   const capPlate = normalizeNonIndexed(new THREE.BoxGeometry(dx * 1.24, collarH, dz * 1.24));
   capPlate.translate(0, dy / 2 - collarH / 2, 0);
-  const merged = mergeGeometries([shaft, basePlate, capPlate], false);
-  return merged ?? shaft;
+  const merged = mergeAndDisposeParts([shaft, basePlate, capPlate]);
+  return merged;
 }
 
 function buildDoor(dx: number, dy: number, dz: number): THREE.BufferGeometry {
@@ -80,7 +102,7 @@ function buildDoor(dx: number, dy: number, dz: number): THREE.BufferGeometry {
   header.translate(0, dy / 2 - frameT / 2, 0);
   const leaf = normalizeNonIndexed(new THREE.BoxGeometry(dx - frameT * 2, dy - frameT, dz * 0.55));
   leaf.translate(0, -frameT / 2, 0);
-  return mergeGeometries([leftJamb, rightJamb, header, leaf], false) ?? leaf;
+  return mergeAndDisposeParts([leftJamb, rightJamb, header, leaf]);
 }
 
 function buildWindow(dx: number, dy: number, dz: number): THREE.BufferGeometry {
@@ -97,7 +119,7 @@ function buildWindow(dx: number, dy: number, dz: number): THREE.BufferGeometry {
   const pane = normalizeNonIndexed(
     new THREE.BoxGeometry(dx - f * 2, dy - f * 2, Math.max(0.02, dz * 0.25))
   );
-  return mergeGeometries([top, bot, left, right, mullion, pane], false) ?? pane;
+  return mergeAndDisposeParts([top, bot, left, right, mullion, pane]);
 }
 
 function buildStair(dx: number, dy: number, dz: number): THREE.BufferGeometry {
@@ -117,7 +139,7 @@ function buildStair(dx: number, dy: number, dz: number): THREE.BufferGeometry {
   const stringerR = stringerL.clone();
   stringerR.translate(0, 0, dz - 0.08);
   parts.push(stringerL, stringerR);
-  return mergeGeometries(parts, false) ?? normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
+  return mergeAndDisposeParts(parts, () => normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz)));
 }
 
 function buildMepSleeve(dx: number, dy: number, dz: number): THREE.BufferGeometry {
@@ -130,7 +152,7 @@ function buildMepSleeve(dx: number, dy: number, dz: number): THREE.BufferGeometr
   flangeTop.translate(0, height * 0.35, 0);
   const flangeBot = flangeTop.clone();
   flangeBot.translate(0, -height * 0.7, 0);
-  return mergeGeometries([pipe, flangeTop, flangeBot], false) ?? pipe;
+  return mergeAndDisposeParts([pipe, flangeTop, flangeBot]);
 }
 
 function buildRebarCage(dx: number, dy: number, dz: number): THREE.BufferGeometry {
@@ -154,7 +176,7 @@ function buildRebarCage(dx: number, dy: number, dz: number): THREE.BufferGeometr
     ring.translate(0, y, 0);
     parts.push(ring);
   }
-  return mergeGeometries(parts, false) ?? normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
+  return mergeAndDisposeParts(parts, () => normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz)));
 }
 
 export function buildPolygonPts(shapeHint: string, rx: number, rz: number): [number, number][] {
@@ -346,7 +368,7 @@ function buildFurniture(dx: number, dy: number, dz: number): THREE.BufferGeometr
   back.translate(0, -dy * 0.5 + h * 0.68, d * 0.44);
   parts.push(seat, back);
 
-  return mergeGeometries(parts, false) ?? normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz));
+  return mergeAndDisposeParts(parts, () => normalizeNonIndexed(new THREE.BoxGeometry(dx, dy, dz)));
 }
 
 export function getElementGeometry(

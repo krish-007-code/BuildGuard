@@ -176,4 +176,25 @@ describe('Parametric BIM, Measurements, Cost Estimator, and Solar Math', () => {
     expect(signatures.size).toBeGreaterThanOrEqual(7);
     disposeElementGeometryCache();
   });
+
+  it('builds merged non-empty geometries for all structural categories and clears cache safely', () => {
+    const categories = [
+      ['Columns', 0.45, 3.4, 0.45],
+      ['Beams', 4.0, 0.42, 0.35],
+      ['Doors', 1.1, 2.1, 0.15],
+      ['Windows', 1.6, 1.4, 0.15],
+      ['Stairs', 2.8, 3.2, 1.2],
+      ['MEP Sleeves', 0.4, 0.4, 0.4],
+      ['Rebar', 0.8, 3.2, 0.8],
+      ['Furniture', 1.8, 0.95, 1.2],
+      ['Walls', 3.0, 3.2, 0.25],
+    ] as const;
+
+    for (const [cat, dx, dy, dz] of categories) {
+      const geo = getElementGeometry(cat, dx, dy, dz, 'Fine', 'rectangle', false);
+      expect(geo.getAttribute('position').count).toBeGreaterThan(0);
+      expect(geo.boundingBox).not.toBeNull();
+    }
+    disposeElementGeometryCache();
+  });
 });

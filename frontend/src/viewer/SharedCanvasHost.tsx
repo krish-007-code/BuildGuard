@@ -767,11 +767,31 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
       }
     };
 
+    const onContextLost = (ev: Event) => {
+      ev.preventDefault();
+      cancelAnimationFrame(rafId);
+      useWorkstationStore
+        .getState()
+        .setStatusHint('WebGL GPU context paused — waiting for automatic recovery.');
+    };
+    const onContextRestored = () => {
+      renderLoop();
+      useWorkstationStore.getState().setStatusHint('WebGL 3D context restored.');
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
+
     renderLoop();
 
     return () => {
       cancelAnimationFrame(rafId);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       disposeElementGeometryCache();
+      skyDome.geometry.dispose();
+      (skyDome.material as THREE.Material).dispose();
+      ground.geometry.dispose();
+      groundMat.dispose();
       renderer.dispose();
       globalCanvasRef = null;
     };
@@ -1341,8 +1361,12 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
       const ctx = sceneObjectsRef.current;
       if (!ctx) return;
       while (ctx.measureGroup.children.length > 0) {
-        const c = ctx.measureGroup.children[0] as THREE.Object3D;
+        const c = ctx.measureGroup.children[0] as THREE.Mesh | THREE.Line;
         ctx.measureGroup.remove(c);
+        c.geometry?.dispose();
+        const m = c.material;
+        if (Array.isArray(m)) m.forEach((mm) => mm.dispose());
+        else m?.dispose();
       }
       if (pts.length === 0) return;
       pts.forEach((p) => {

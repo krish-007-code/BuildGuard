@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 import ifcopenshell
 import ifcopenshell.api
@@ -15,6 +15,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
+from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.entities import (
@@ -38,17 +39,22 @@ from app.services.scan_service import build_spatial_octree, load_point_cloud
 router = APIRouter(prefix="/build-designs", tags=["Build AI"])
 
 
+FootprintShape = Literal["rectangle", "l-shape", "u-shape", "t-shape", "h-shape", "hexagon", "y-wing", "cylinder"]
+FoundationType = Literal["raft", "piles", "footings"]
+StructuralSystem = Literal["rcc", "steel", "composite"]
+
+
 class BuildDesignCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     project_id: str
     name: str = Field(min_length=1, max_length=200)
-    footprint_shape: str = "rectangle"
-    foundation_type: str = "raft"
-    structural_system: str = "rcc"
+    footprint_shape: FootprintShape = "rectangle"
+    foundation_type: FoundationType = "raft"
+    structural_system: StructuralSystem = "rcc"
     plot_width: float = Field(default=12.0, ge=4.0, le=100.0)
     plot_depth: float = Field(default=10.5, ge=4.0, le=100.0)
-    floors_json: list[dict[str, Any]] = Field(default_factory=list)
+    floors_json: list[dict[str, Any]] = Field(default_factory=list, max_length=60)
 
 
 class BuildDesignOut(BaseModel):
@@ -624,6 +630,7 @@ def promote_design_to_planned_bim(
         details={"design_id": design.id, "elements": len(parsed.elements), "scan_id": scan_id},
     )
     db.commit()
+    clear_ai_cache(design.project_id)
     return {
         "bim_model_id": bim_model.id,
         "level_count": len(parsed.levels),

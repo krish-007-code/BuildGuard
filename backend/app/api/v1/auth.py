@@ -1,7 +1,8 @@
 import secrets
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
@@ -14,8 +15,8 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.models.entities import User
-from app.schemas.auth import LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserOut
+from app.models.entities import RevokedToken, User
+from app.schemas.auth import LoginRequest, LogoutRequest, RefreshRequest, RegisterRequest, TokenResponse, UserOut
 from app.services.audit import record_audit
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -67,9 +68,22 @@ def demo_workspace_session(db: Session = Depends(get_db)) -> TokenResponse:
     return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
 
 
+def _revoke_refresh_jti(db: Session, claims: dict[str, object], user_id: str | None) -> bool:
+    jti = claims.get("jti")
+    if not isinstance(jti, str) or not jti:
+        return True
+    if db.get(RevokedToken, jti) is not None:
+        return False
+    exp_ts = claims.get("exp")
+    expires_at = datetime.fromtimestamp(int(exp_ts), tz=UTC) if isinstance(exp_ts, (int, float)) else datetime.now(UTC)
+    db.execute(delete(RevokedToken).where(RevokedToken.expires_at < datetime.now(UTC)))
+    db.add(RevokedToken(jti=jti, user_id=user_id, expires_at=expires_at))
+    return True
+
+
 @router.post("/refresh", response_model=TokenResponse)
 def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    """Exchange a valid refresh token for a rotated access/refresh token pair."""
+    """Exchange a valid refresh token for a rotated access/refresh token pair and revoke the consumed JTI."""
     import jwt as pyjwt
 
     try:
@@ -86,11 +100,38 @@ def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db))
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
 
+    if not _revoke_refresh_jti(db, claims, user.id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token has already been revoked",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     token = create_access_token(subject=user.id, role=user.role)
     refresh = create_refresh_token(subject=user.id, role=user.role)
     record_audit(db, action="user.refresh", entity_type="user", entity_id=user.id, user_id=user.id)
     db.commit()
     return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout_session(
+    payload: LogoutRequest | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    """Revoke the caller's refresh token JTI cleanly upon sign out."""
+    import jwt as pyjwt
+
+    if payload and payload.refresh_token:
+        try:
+            claims = decode_refresh_token(payload.refresh_token)
+            if claims.get("sub") == current_user.id:
+                _revoke_refresh_jti(db, claims, current_user.id)
+        except pyjwt.PyJWTError:
+            pass
+    record_audit(db, action="user.logout", entity_type="user", entity_id=current_user.id, user_id=current_user.id)
+    db.commit()
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)

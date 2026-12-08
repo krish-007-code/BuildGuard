@@ -14,7 +14,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { api, setStoredToken } from '../api/client';
+import { api } from '../api/client';
 import type {
   AlignmentRunOut,
   DeviationOut,
@@ -643,7 +643,7 @@ export function SimpleWorkstation({
                 type="button"
                 aria-label="Sign Out"
                 onClick={() => {
-                  setStoredToken(null);
+                  api.logout();
                   qc.clear();
                   setUser(null);
                 }}

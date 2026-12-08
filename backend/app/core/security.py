@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 import jwt
 from pwdlib import PasswordHash
@@ -37,6 +38,7 @@ def create_refresh_token(subject: str, role: str) -> str:
         "sub": subject,
         "role": role,
         "type": "refresh",
+        "jti": uuid4().hex,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)).timestamp()),
     }

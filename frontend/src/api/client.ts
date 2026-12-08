@@ -146,6 +146,23 @@ export const api = {
       method: 'POST',
     }),
 
+  logout: (): void => {
+    const token = getStoredToken();
+    const refresh = getStoredRefreshToken();
+    setStoredToken(null);
+    if (token) {
+      void fetch(`${API_BASE}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(refresh ? { refresh_token: refresh } : {}),
+        keepalive: true,
+      }).catch(() => {});
+    }
+  },
+
   fetchAuthorizedBlobUrl: async (pathOrUrl: string, signal?: AbortSignal): Promise<string> => {
     const token = getStoredToken();
     const headers = new Headers();

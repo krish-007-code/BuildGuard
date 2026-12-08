@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '../api/types';
-import { setStoredToken } from '../api/client';
+import { api } from '../api/client';
 import { useWorkstationStore, type RibbonTab, type SnapMode } from '../stores/useWorkstationStore';
 
 const RIBBON_TABS: RibbonTab[] = [
@@ -226,7 +226,7 @@ export function TopBar({
             type="button"
             aria-label="Sign Out"
             onClick={() => {
-              setStoredToken(null);
+              api.logout();
               qc.clear();
               setUser(null);
             }}
