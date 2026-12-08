@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
-import { api, setStoredToken } from '../api/client';
+import { api, consumePrewarmedDemoSession, setStoredToken } from '../api/client';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 
 const WORKSPACE_ENTRY_NAME = 'BuildGuard AI Workspace';
@@ -20,11 +20,21 @@ export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: bool
       setStatusNote('Waking backend server… cold starts on free hosting can take 15-25s.');
     }, 1500);
     try {
-      const ok = await api.probeHealth(5000);
-      if (!ok) {
-        setStatusNote('Server is still warming up… retrying connection.');
+      const warmed = consumePrewarmedDemoSession();
+      const preRes = warmed ? await warmed : null;
+      let res = preRes;
+      if (!res) {
+        try {
+          res = await api.demoSession();
+        } catch (firstErr) {
+          const msg = firstErr instanceof Error ? firstErr.message : '';
+          const transient = /502|503|504|Failed to fetch|NetworkError/i.test(msg);
+          if (!transient) throw firstErr;
+          setStatusNote('Server is still warming up… retrying automatically.');
+          await api.probeHealth(20000);
+          res = await api.demoSession();
+        }
       }
-      const res = await api.demoSession();
       setStoredToken(res.access_token, res.refresh_token);
       setUser(res.user);
     } catch (err) {

@@ -48,6 +48,17 @@ export function getStoredRefreshToken(): string | null {
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
+let prewarmDemoPromise: Promise<TokenResponse | null> | null = null;
+
+export function clearPrewarmedDemoSession(): void {
+  prewarmDemoPromise = null;
+}
+
+export function consumePrewarmedDemoSession(): Promise<TokenResponse | null> | null {
+  const p = prewarmDemoPromise;
+  prewarmDemoPromise = null;
+  return p;
+}
 
 async function tryRefreshAccessToken(): Promise<boolean> {
   const refresh = getStoredRefreshToken();
@@ -146,9 +157,47 @@ export const api = {
       method: 'POST',
     }),
 
+  prewarmDemoSession: (): Promise<TokenResponse | null> => {
+    if (!prewarmDemoPromise) {
+      prewarmDemoPromise = fetch(`${API_BASE}/api/v1/auth/demo-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      })
+        .then(async (resp) => (resp.ok ? ((await resp.json()) as TokenResponse) : null))
+        .catch(() => null);
+    }
+    return prewarmDemoPromise;
+  },
+
+  listProjectsWithToken: async (token: string): Promise<Project[] | null> => {
+    try {
+      const resp = await fetch(`${API_BASE}/api/v1/projects`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return resp.ok ? ((await resp.json()) as Project[]) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  listProjectElementsWithToken: async (
+    projectId: string,
+    token: string
+  ): Promise<ElementItem[] | null> => {
+    try {
+      const resp = await fetch(`${API_BASE}/api/v1/projects/${projectId}/elements`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return resp.ok ? ((await resp.json()) as ElementItem[]) : null;
+    } catch {
+      return null;
+    }
+  },
+
   logout: (): void => {
     const token = getStoredToken();
     const refresh = getStoredRefreshToken();
+    clearPrewarmedDemoSession();
     setStoredToken(null);
     if (token) {
       void fetch(`${API_BASE}/api/v1/auth/logout`, {

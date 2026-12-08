@@ -96,6 +96,37 @@ function WorkstationShell() {
     return () => clearTimeout(t);
   }, [toastMessage, notify]);
 
+  // Pre-warm Render backend & hydrate project cache during intro splash so clicking Start opens immediately,
+  // and keep free-tier hosting awake while the workstation tab remains open.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      if (!getStoredToken() && !useWorkstationStore.getState().user) {
+        const res = await api.prewarmDemoSession();
+        if (cancelled || !res?.access_token) return;
+        const projectsList = await api.listProjectsWithToken(res.access_token);
+        if (cancelled || !projectsList?.length) return;
+        qc.setQueryData(['projects'], projectsList);
+        const firstPid = projectsList[0]?.id;
+        if (firstPid) {
+          const els = await api.listProjectElementsWithToken(firstPid, res.access_token);
+          if (!cancelled && els) {
+            qc.setQueryData(['project-elements', firstPid], els);
+          }
+        }
+      } else {
+        void api.probeHealth(15000);
+      }
+    })();
+    const keepAliveTimer = window.setInterval(() => {
+      void api.probeHealth(10000);
+    }, 240_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(keepAliveTimer);
+    };
+  }, [qc]);
+
   // Restore session if token exists
   const meQuery = useQuery({
     queryKey: ['auth-me'],

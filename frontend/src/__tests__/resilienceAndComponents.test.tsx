@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../api/client';
+import { api, clearPrewarmedDemoSession } from '../api/client';
 import { AuthorizedImage } from '../components/AuthorizedImage';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoginGate } from '../components/LoginGate';
@@ -11,6 +11,7 @@ import { useWorkstationStore } from '../stores/useWorkstationStore';
 describe('Resilience & UI Component Safety', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    clearPrewarmedDemoSession();
     useWorkstationStore.setState({ user: null });
   });
 
@@ -93,6 +94,39 @@ describe('Resilience & UI Component Safety', () => {
       expect(useWorkstationStore.getState().user?.email).toBe('demo@buildguard.local');
     });
     expect(demoSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens instantaneously using pre-warmed demo session without blocking probeHealth', async () => {
+    const probeSpy = vi.spyOn(api, 'probeHealth');
+    const demoSpy = vi.spyOn(api, 'demoSession');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          access_token: 'warm_tok',
+          refresh_token: 'warm_ref',
+          token_type: 'bearer',
+          user: {
+            id: 'u-warm',
+            email: 'demo@buildguard.local',
+            full_name: 'Demo Engineer',
+            role: 'engineer',
+            is_active: true,
+            created_at: '2026-12-08T00:00:00Z',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    await api.prewarmDemoSession();
+    render(<LoginGate autoEnterEnabled={false} />);
+    fireEvent.click(screen.getByRole('button', { name: /Start your construction/i }));
+
+    await waitFor(() => {
+      expect(useWorkstationStore.getState().user?.id).toBe('u-warm');
+    });
+    expect(probeSpy).not.toHaveBeenCalled();
+    expect(demoSpy).not.toHaveBeenCalled();
   });
 
   it('switches MaterialCostPanel currency/tier and neutralizes CSV formula injection payloads', async () => {

@@ -18,8 +18,8 @@ Every command below was executed locally against the final Phase 1–7 codebase 
 | `npm --prefix frontend run format:check` | Prettier code formatting across `.ts`, `.tsx`, `.css` | **Passed** (`All matched files use Prettier code style!`) |
 | `npm --prefix frontend run lint` | ESLint (`--max-warnings=0`, `@typescript-eslint/no-explicit-any: error`) | **Passed** (`0` errors, `0` warnings) |
 | `npm --prefix frontend run typecheck` | Strict TypeScript type checking (`tsc --noEmit`) | **Passed** (`0` errors) |
-| `npm --prefix frontend run test -- --coverage` | All 8 shapes + 9 structural geometry categories, 3D snap/polygon math, BOQ panel + CSV injection safety, API 401 refresh, `AuthorizedImage`, `ErrorBoundary`, `LoginGate`, AI Inspector | **7 files, 22 passed in 5.14s** (`viewer/` 87.35% lines: `geometryBuilders.ts` 91.5%, `buildDraftUtils.ts` 100%, `sunMath.ts` 100%, `buildingMeasurements.ts` 100%, `materialCostEstimator.ts` 95.57%, `snapUtils.ts` 94.54%; `MaterialCostPanel.tsx` 96%, `AuthorizedImage.tsx` 95.65%, `ErrorBoundary.tsx` 85.71%) |
-| `npm --prefix frontend run build` | Production TypeScript + Vite 8 Rolldown build | **Passed** (`2351` modules transformed, built in `1.50s`) |
+| `npm --prefix frontend run test -- --coverage` | All 8 shapes + 9 structural geometry categories, 3D snap/polygon math, BOQ panel + CSV injection safety, API 401 refresh, instant pre-warmed launch, `AuthorizedImage`, `ErrorBoundary`, `LoginGate`, AI Inspector | **7 files, 23 passed in 4.20s** (`viewer/` 87.35% lines: `geometryBuilders.ts` 91.5%, `buildDraftUtils.ts` 100%, `sunMath.ts` 100%, `buildingMeasurements.ts` 100%, `materialCostEstimator.ts` 95.57%, `snapUtils.ts` 94.54%; `MaterialCostPanel.tsx` 96%, `AuthorizedImage.tsx` 95.65%, `ErrorBoundary.tsx` 85.71%) |
+| `npm --prefix frontend run build` | Production TypeScript + Vite 8 Rolldown build | **Passed** (`2351` modules transformed, built in `1.35s`) |
 | `npm --prefix frontend audit --audit-level=high` | Node dependency CVE audit | **Passed** (`0` high/critical CVEs) |
 
 ## Real-Browser Playwright Verification (Chromium)
