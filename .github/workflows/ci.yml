@@ -39,10 +39,11 @@ jobs:
         run: |
           alembic upgrade head
           alembic check
-          rm -f buildguard.db
+          rm -f buildguard.db ../storage/buildguard.db
       - name: Run Unit & Integration Tests (80% Coverage Gate)
         env:
           JWT_SECRET_KEY: ci-test-only-ephemeral-secret-32chars
+          OPEN3D_CPU_RENDERING: "true"
         run: pytest -q --cov=app --cov-fail-under=80 --cov-report=term-missing
 
   frontend:

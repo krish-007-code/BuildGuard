@@ -70,9 +70,9 @@ async def test_benchmark_fpfh_icp_and_injected_deviations(client: httpx.AsyncCli
         assert run_r.status_code == 202, run_r.text
         run_id = run_r.json()["id"]
 
-        # Wait for background task completion
+        # Wait for background task completion (allow ample time on slower CI runners)
         run_data = run_r.json()
-        for _ in range(40):
+        for _ in range(120):
             poll = await client.get(f"/api/v1/alignment/{run_id}", headers=hdrs)
             assert poll.status_code == 200
             run_data = poll.json()

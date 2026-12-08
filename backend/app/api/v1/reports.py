@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.upload_utils import assert_path_within_storage, sanitize_upload_filename
 from app.models.entities import (
     AlignmentRun,
     BuildDesign,
@@ -148,6 +149,10 @@ def download_report_pdf(
     _user: User = Depends(get_current_user),
 ) -> FileResponse:
     rep = db.get(Report, report_id)
-    if rep is None or not Path(rep.file_path).is_file():
+    if rep is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF report not found")
-    return FileResponse(rep.file_path, media_type="application/pdf", filename=f"{rep.title}.pdf")
+    safe_path = assert_path_within_storage(Path(rep.file_path), settings.storage_path)
+    if not safe_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF report not found")
+    safe_filename = sanitize_upload_filename(f"{rep.title}.pdf", "audit_report.pdf")
+    return FileResponse(safe_path, media_type="application/pdf", filename=safe_filename)

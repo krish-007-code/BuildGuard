@@ -17,6 +17,7 @@ from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
+from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
 from app.models.entities import Project, Scan, User
 from app.services.audit import record_audit
 from app.services.scan_service import (
@@ -68,7 +69,7 @@ async def upload_scan(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    orig_name = Path(file.filename or "scan.ply").name
+    orig_name = sanitize_upload_filename(file.filename, "scan.ply")
     ext = Path(orig_name).suffix.lower()
     if ext not in ALLOWED_SCAN_EXTS:
         raise HTTPException(
@@ -76,13 +77,14 @@ async def upload_scan(
             detail="Unsupported scan format. Allowed: .ply, .pcd, .las, .laz",
         )
 
-    raw = await file.read()
     max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
-    if len(raw) == 0 or len(raw) > max_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Scan file size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB",
-        )
+    size_detail = f"Scan file size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB"
+    raw = await read_upload_bounded(
+        file,
+        max_bytes=max_bytes,
+        empty_detail=size_detail,
+        oversized_detail=size_detail,
+    )
 
     # Validate magic header bytes
     if ext == ".ply" and not raw.lstrip().startswith(b"ply"):

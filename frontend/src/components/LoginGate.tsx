@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { api, setStoredToken } from '../api/client';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
@@ -38,6 +38,9 @@ export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: bool
     }
   }
 
+  const enterHandlerRef = useRef<() => Promise<void>>(handleStartConstruction);
+  enterHandlerRef.current = handleStartConstruction;
+
   useEffect(() => {
     if (!autoEnterEnabled) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -46,11 +49,11 @@ export function LoginGate({ autoEnterEnabled = true }: { autoEnterEnabled?: bool
       const tag = el?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
       e.preventDefault();
-      void handleStartConstruction();
+      void enterHandlerRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [autoEnterEnabled]);
 
   return (
     <div className="relative h-full w-full flex flex-col items-center justify-center bg-[var(--bg-app)] text-[var(--text-main)] p-6 overflow-y-auto cad-panel-enter">

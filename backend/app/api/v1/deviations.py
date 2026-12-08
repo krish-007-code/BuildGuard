@@ -129,7 +129,13 @@ def list_latest_project_deviations(
     _user: User = Depends(get_current_user),
 ) -> list[DeviationOut]:
     run_id = alignment_run_id
-    if not run_id:
+    if run_id:
+        scoped_run = db.scalar(
+            select(AlignmentRun).where(AlignmentRun.id == run_id, AlignmentRun.project_id == project_id)
+        )
+        if scoped_run is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alignment run not found for project")
+    else:
         latest_run = db.scalar(
             select(AlignmentRun)
             .where(AlignmentRun.project_id == project_id, AlignmentRun.status == "completed")

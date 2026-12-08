@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
 from app.models.entities import (
     AlignmentRun,
     BimModel,
@@ -267,13 +268,14 @@ async def upload_project_photo(
             detail="Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp",
         )
 
-    raw = await file.read()
     max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
-    if len(raw) == 0 or len(raw) > max_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Image size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB",
-        )
+    size_detail = f"Image size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB"
+    raw = await read_upload_bounded(
+        file,
+        max_bytes=max_bytes,
+        empty_detail=size_detail,
+        oversized_detail=size_detail,
+    )
 
     def _verify_image_sync(payload_bytes: bytes) -> None:
         with Image.open(BytesIO(payload_bytes)) as img:
@@ -301,7 +303,7 @@ async def upload_project_photo(
         entity_id=project.id,
         project_id=project.id,
         user_id=current_user.id,
-        details={"filename": file.filename, "bytes": len(raw)},
+        details={"filename": sanitize_upload_filename(file.filename, f"project_{project.id}{ext}"), "bytes": len(raw)},
     )
     db.commit()
     db.refresh(project)

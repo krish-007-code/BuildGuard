@@ -16,6 +16,7 @@ from app.api.deps import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
+from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
 from app.core.ws import ws_hub
 from app.models.entities import BimModel, Element, Level, Project, User
 from app.services.audit import record_audit
@@ -69,17 +70,18 @@ async def upload_ifc_model(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    orig_name = Path(file.filename or "model.ifc").name
+    orig_name = sanitize_upload_filename(file.filename, "model.ifc")
     if Path(orig_name).suffix.lower() != ".ifc":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only .ifc files are supported")
 
-    raw = await file.read()
     max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
-    if len(raw) == 0 or len(raw) > max_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"IFC size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB",
-        )
+    size_detail = f"IFC size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB"
+    raw = await read_upload_bounded(
+        file,
+        max_bytes=max_bytes,
+        empty_detail=size_detail,
+        oversized_detail=size_detail,
+    )
 
     if not raw.lstrip().startswith(b"ISO-10303-21;"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid IFC STEP header")

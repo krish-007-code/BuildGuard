@@ -14,6 +14,7 @@ interface AuthorizedImageProps {
 export function AuthorizedImage({ src, alt, className }: AuthorizedImageProps) {
   const needsAuth = src.startsWith('/api/') || src.startsWith('http');
   const [blobState, setBlobState] = useState<{ src: string; url: string } | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   useEffect(() => {
     if (!needsAuth) return;
@@ -24,13 +25,16 @@ export function AuthorizedImage({ src, alt, className }: AuthorizedImageProps) {
       .then((url) => {
         if (!ac.signal.aborted) {
           createdUrl = url;
+          setFailedSrc(null);
           setBlobState({ src, url });
         } else {
           URL.revokeObjectURL(url);
         }
       })
       .catch(() => {
-        // Ignore transient or cancelled loads
+        if (!ac.signal.aborted) {
+          setFailedSrc(src);
+        }
       });
     return () => {
       ac.abort();
@@ -40,7 +44,8 @@ export function AuthorizedImage({ src, alt, className }: AuthorizedImageProps) {
 
   const resolvedSrc = !needsAuth ? src : blobState?.src === src ? blobState.url : undefined;
   if (!resolvedSrc) {
-    return <div className={className} aria-label={alt} />;
+    const label = failedSrc === src ? `${alt} (unavailable)` : alt;
+    return <div role="img" className={className} aria-label={label} />;
   }
   return <img src={resolvedSrc} alt={alt} className={className} />;
 }
