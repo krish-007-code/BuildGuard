@@ -25,9 +25,7 @@ import type {
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import {
   buildDraftToFloorsPayload,
-  CEMENT_GRADES,
   generateBuildPreviewElements,
-  IRON_GRADES,
   type BuildingShapeType,
   type BuildLayerState,
 } from '../viewer/buildDraftUtils';
@@ -300,8 +298,12 @@ export function SimpleWorkstation({
       setSimpleTab('scan-compare');
       notify(`Saved & exported "${saved.name}" as real IFC BIM with matched LiDAR scan!`);
     },
-    onError: () => {
-      notify('Unable to save or export building design. Please try again.');
+    onError: (err) => {
+      notify(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save or export building design. Please try again.'
+      );
     },
   });
 
@@ -327,8 +329,10 @@ export function SimpleWorkstation({
     onSuccess: (rep) => {
       notify(`Downloaded PDF report: ${rep.title}`);
     },
-    onError: () => {
-      notify('Unable to generate or download audit PDF right now.');
+    onError: (err) => {
+      notify(
+        err instanceof Error ? err.message : 'Unable to generate or download audit PDF right now.'
+      );
     },
   });
 
@@ -391,12 +395,9 @@ export function SimpleWorkstation({
     uncertain: 0,
   };
   const totalHeightM = (buildFloors.length * buildFloorHeight).toFixed(1);
-  const gfaM2 = Math.round(buildWidth * buildDepth * buildFloors.length);
-  const roughConcreteM3 = Math.round(
-    (gfaM2 * 0.28 + buildFloors.length * buildPillarsPerFloor * 0.9) *
-      CEMENT_GRADES[cementGrade].factor
-  );
-  const roughSteelT = Math.round(roughConcreteM3 * 0.115 * IRON_GRADES[ironGrade].factor);
+  const gfaM2 = Math.round(buildCostAnalysis.gfaM2);
+  const roughConcreteM3 = Math.round(buildCostAnalysis.concreteM3);
+  const roughSteelT = Math.round(buildCostAnalysis.steelTonnes);
   const currentReview = elementReviewsQuery.data?.[0] ?? null;
 
   const totalChecked =
@@ -759,6 +760,7 @@ export function SimpleWorkstation({
                     projects={projects}
                     activeProjectId={activeProject?.id}
                     canEdit={canEdit}
+                    isDemoUser={user?.email === 'demo@buildguard.local'}
                     onOpenNewProjectModal={() => setCreateModalMode('template')}
                     onSelectProjectTab={(id, tab) => {
                       setActiveProjectId(id);

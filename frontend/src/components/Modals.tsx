@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { ProjectCreateInput, ToleranceSettings } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
@@ -41,6 +41,7 @@ export function Modals({
   );
   const [manualRefine, setManualRefine] = useState(true);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -58,9 +59,64 @@ export function Modals({
   const [minCov, setMinCov] = useState(settings?.min_coverage_ratio ?? 0.25);
   const [maxNoise, setMaxNoise] = useState(settings?.max_noise_mm ?? 18);
 
+  useEffect(() => {
+    if (settingsModalOpen && settings) {
+      setMatchMm(settings.match_threshold_mm);
+      setMinorMm(settings.minor_threshold_mm);
+      setMinCov(settings.min_coverage_ratio);
+      setMaxNoise(settings.max_noise_mm);
+    }
+    setFormError(null);
+    setUploadError(null);
+  }, [
+    settingsModalOpen,
+    createModalMode,
+    ifcUploadModalOpen,
+    scanUploadModalOpen,
+    manualAlignModalOpen,
+    settings,
+  ]);
+
+  useEffect(() => {
+    const anyOpen = Boolean(
+      createModalMode ||
+      settingsModalOpen ||
+      ifcUploadModalOpen ||
+      scanUploadModalOpen ||
+      manualAlignModalOpen
+    );
+    if (!anyOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || saving) return;
+      setCreateModalMode(null);
+      setSettingsModalOpen(false);
+      setIfcUploadModalOpen(false);
+      setScanUploadModalOpen(false);
+      setManualAlignModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [
+    createModalMode,
+    settingsModalOpen,
+    ifcUploadModalOpen,
+    scanUploadModalOpen,
+    manualAlignModalOpen,
+    saving,
+    setCreateModalMode,
+    setSettingsModalOpen,
+    setIfcUploadModalOpen,
+    setScanUploadModalOpen,
+    setManualAlignModalOpen,
+  ]);
+
   async function submitProject(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setFormError('Project name is required.');
+      return;
+    }
+    setFormError(null);
     setSaving(true);
     try {
       await onCreateProject({
@@ -80,6 +136,8 @@ export function Modals({
       setName('');
       setLocation('');
       setCreateModalMode(null);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to create project.');
     } finally {
       setSaving(false);
     }
@@ -87,6 +145,11 @@ export function Modals({
 
   async function submitSettings(e: FormEvent) {
     e.preventDefault();
+    setFormError(null);
+    if (!Number.isFinite(matchMm) || !Number.isFinite(minorMm) || minorMm <= matchMm) {
+      setFormError('Minor threshold (mm) must be greater than Match threshold (mm).');
+      return;
+    }
     setSaving(true);
     try {
       await onUpdateSettings({
@@ -96,6 +159,8 @@ export function Modals({
         max_noise_mm: maxNoise,
       });
       setSettingsModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save threshold settings.');
     } finally {
       setSaving(false);
     }
@@ -152,12 +217,38 @@ export function Modals({
 
   async function submitManualAlign(e: FormEvent) {
     e.preventDefault();
+    setFormError(null);
+    let bimArr: number[][];
+    let scanArr: number[][];
+    try {
+      bimArr = JSON.parse(`[${manualBimPts}]`) as number[][];
+      scanArr = JSON.parse(`[${manualScanPts}]`) as number[][];
+      const validTriplet = (arr: unknown): arr is number[][] =>
+        Array.isArray(arr) &&
+        arr.length === 3 &&
+        arr.every(
+          (pt) =>
+            Array.isArray(pt) &&
+            pt.length === 3 &&
+            pt.every((v) => typeof v === 'number' && Number.isFinite(v))
+        );
+      if (!validTriplet(bimArr) || !validTriplet(scanArr)) {
+        setFormError('Provide exactly 3 finite [X, Y, Z] coordinate pairs for both BIM and Scan.');
+        return;
+      }
+    } catch {
+      setFormError(
+        'Invalid coordinate format. Example: [-5, 1.75, -4], [5, 1.75, -4], [0, 3.25, 4]'
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      const bimArr = JSON.parse(`[${manualBimPts}]`) as number[][];
-      const scanArr = JSON.parse(`[${manualScanPts}]`) as number[][];
       await onRunManualAlign(bimArr, scanArr, manualRefine);
       setManualAlignModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Manual 3-point alignment failed.');
     } finally {
       setSaving(false);
     }
@@ -345,6 +436,14 @@ export function Modals({
               />
               <span>Refine with point-to-plane ICP after 3-point SVD</span>
             </label>
+            {formError && (
+              <div
+                role="alert"
+                className="p-2 rounded-[8px] border border-rose-700/40 bg-rose-50 dark:bg-rose-950/75 text-rose-800 dark:text-rose-200 type-secondary"
+              >
+                {formError}
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
                 type="button"
@@ -435,6 +534,10 @@ export function Modals({
                 >
                   <option value="rectangle">Rectangular</option>
                   <option value="l-shape">L-Shape</option>
+                  <option value="u-shape">U-Shape</option>
+                  <option value="t-shape">T-Shape</option>
+                  <option value="h-shape">H-Shape</option>
+                  <option value="hexagon">Hexagonal</option>
                   <option value="y-wing">Y-Wing</option>
                   <option value="cylinder">Cylindrical</option>
                 </select>
@@ -523,6 +626,15 @@ export function Modals({
                 />
               </div>
             </div>
+
+            {formError && (
+              <div
+                role="alert"
+                className="p-2 rounded-[8px] border border-rose-700/40 bg-rose-50 dark:bg-rose-950/75 text-rose-800 dark:text-rose-200 type-secondary"
+              >
+                {formError}
+              </div>
+            )}
 
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
@@ -623,6 +735,14 @@ export function Modals({
                 />
               </div>
             </div>
+            {formError && (
+              <div
+                role="alert"
+                className="p-2 rounded-[8px] border border-rose-700/40 bg-rose-50 dark:bg-rose-950/75 text-rose-800 dark:text-rose-200 type-secondary"
+              >
+                {formError}
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-thin)]">
               <button
                 type="button"

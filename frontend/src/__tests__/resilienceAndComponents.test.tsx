@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, clearPrewarmedDemoSession } from '../api/client';
 import { AuthorizedImage } from '../components/AuthorizedImage';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoginGate } from '../components/LoginGate';
 import { MaterialCostPanel } from '../components/MaterialCostPanel';
+import { Modals } from '../components/Modals';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 
 describe('Resilience & UI Component Safety', () => {
@@ -207,5 +208,60 @@ describe('Resilience & UI Component Safety', () => {
     expect(csvText).toContain("'=CMD|calc");
     expect(csvText).toContain('Predicted Cost (USD)');
     revokeSpy.mockRestore();
+  });
+
+  it('syncs Modals tolerance settings and shows inline alerts on invalid settings or manual points', async () => {
+    useWorkstationStore.setState({
+      settingsModalOpen: true,
+      manualAlignModalOpen: false,
+      createModalMode: null,
+      ifcUploadModalOpen: false,
+      scanUploadModalOpen: false,
+    });
+    const onUpdateSettings = vi.fn().mockResolvedValue(undefined);
+    const onRunManualAlign = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <Modals
+        onCreateProject={vi.fn()}
+        settings={{
+          id: 's1',
+          project_id: 'p1',
+          match_threshold_mm: 8,
+          minor_threshold_mm: 32,
+          min_coverage_ratio: 0.4,
+          max_noise_mm: 15,
+          units: 'mm',
+          updated_at: '2026-12-08T00:00:00Z',
+        }}
+        onUpdateSettings={onUpdateSettings}
+        onUploadIfc={vi.fn()}
+        onUploadScan={vi.fn()}
+        onRunManualAlign={onRunManualAlign}
+      />
+    );
+
+    const matchInput = screen.getByLabelText('Match threshold millimeters') as HTMLInputElement;
+    const minorInput = screen.getByLabelText('Minor threshold millimeters') as HTMLInputElement;
+    expect(matchInput.value).toBe('8');
+    expect(minorInput.value).toBe('32');
+
+    // Invalid ordering (minor <= match) renders inline alert without calling API
+    fireEvent.change(minorInput, { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save thresholds' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Minor threshold (mm) must be greater than Match threshold (mm).'
+    );
+    expect(onUpdateSettings).not.toHaveBeenCalled();
+
+    // Valid manual alignment rejects malformed JSON cleanly via inline alert
+    act(() => {
+      useWorkstationStore.setState({ settingsModalOpen: false, manualAlignModalOpen: true });
+    });
+    const bimInput = await screen.findByLabelText('3 BIM points');
+    fireEvent.change(bimInput, { target: { value: 'not-valid-json' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 3-point alignment' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid coordinate format');
+    expect(onRunManualAlign).not.toHaveBeenCalled();
   });
 });

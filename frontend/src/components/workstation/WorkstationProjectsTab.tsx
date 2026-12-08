@@ -7,6 +7,7 @@ interface WorkstationProjectsTabProps {
   projects: Project[];
   activeProjectId?: string;
   canEdit: boolean;
+  isDemoUser?: boolean;
   onOpenNewProjectModal: () => void;
   onSelectProjectTab: (projectId: string, tab: 'scan-compare' | 'defect-vision') => void;
   onDeleteProject: (id: string) => Promise<void>;
@@ -17,6 +18,7 @@ export function WorkstationProjectsTab({
   projects,
   activeProjectId,
   canEdit,
+  isDemoUser = false,
   onOpenNewProjectModal,
   onSelectProjectTab,
   onDeleteProject,
@@ -124,9 +126,14 @@ export function WorkstationProjectsTab({
                   <button
                     type="button"
                     aria-label={`Delete ${p.name}`}
+                    disabled={isDemoUser && p.is_demo}
                     onClick={() => onDeleteProject(p.id)}
-                    className="min-h-[40px] min-w-[40px] p-2 rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cad-transition cursor-pointer"
-                    title="Delete project"
+                    className="min-h-[40px] min-w-[40px] p-2 rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cad-transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    title={
+                      isDemoUser && p.is_demo
+                        ? 'Shared demo showcase projects cannot be deleted in demo mode'
+                        : 'Delete project'
+                    }
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

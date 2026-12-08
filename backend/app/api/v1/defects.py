@@ -21,7 +21,7 @@ from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.upload_utils import assert_path_within_storage, read_upload_bounded
-from app.models.entities import Defect, Photo, Project, User
+from app.models.entities import Defect, Element, Photo, Project, User
 from app.services.audit import record_audit
 
 router = APIRouter(tags=["DefectVision Photos & Defects"])
@@ -125,6 +125,10 @@ async def upload_inspection_photo(
     proj = db.get(Project, project_id)
     if proj is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    if element_id is not None:
+        el = db.get(Element, element_id)
+        if el is None or el.project_id != project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found for project")
 
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_IMAGE_EXTS:
@@ -343,7 +347,7 @@ async def suggest_cracks_opencv(
         return out
 
     try:
-        suggestions = await run_in_threadpool(_detect_edges, photo.file_path)
+        suggestions = await run_in_threadpool(_detect_edges, str(safe_photo_path))
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

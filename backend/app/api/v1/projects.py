@@ -255,6 +255,7 @@ def delete_project(
     for rp in db.scalars(select(Report).where(Report.project_id == project.id)):
         if rp.file_path:
             file_paths.append(Path(rp.file_path))
+    dir_paths.append(settings.storage_path / "demo_benchmark" / project.id)
     for ext in ALLOWED_IMAGE_EXTS:
         file_paths.append(settings.storage_path / "photos" / f"project_{project.id}{ext}")
 

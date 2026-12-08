@@ -1,5 +1,5 @@
 {
-  "totalControlsChecked": 544,
+  "totalControlsChecked": 476,
   "failedRequests": [],
   "consoleErrors": [],
   "entries": [
@@ -258,12 +258,12 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "Cost: ₹84.04 L",
+      "label": "Cost: ₹2.05 Cr",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 150,
+        "width": 149,
         "height": 42
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -279,20 +279,6 @@
       "hitbox": {
         "width": 84,
         "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "Review issues",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 123,
-        "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"
@@ -454,7 +440,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 All-Sides Glass Curtain Windows Uncertain",
+      "label": "L1 H-Wing All-Sides Glass Windows Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -468,7 +454,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 East Wing Girder Beams · 15.3 mm Uncertain",
+      "label": "L1 Structural Slab Slabs Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -482,7 +468,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Fe-500D TMT Iron Rebar Uncertain",
+      "label": "L1 Wing Col Bridge-E Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -496,7 +482,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Interior Steps Stairs Uncertain",
+      "label": "L1 Wing Col Bridge-W Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -510,7 +496,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 North Bridge Girder Beams · 6.9 mm Minor",
+      "label": "L1 Wing Col NE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -524,7 +510,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 1 Columns · 1.0 mm Match",
+      "label": "L1 Wing Col NW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -538,7 +524,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 2 Columns · 18.8 mm Minor",
+      "label": "L1 Wing Col SE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -552,7 +538,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 3 Columns · 11.8 mm Minor",
+      "label": "L1 Wing Col SW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -566,7 +552,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 4 Columns · 2.4 mm Match",
+      "label": "L2 H-Wing All-Sides Glass Windows Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -580,7 +566,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 5 Columns · 1.0 mm Match",
+      "label": "L2 Structural Slab Slabs Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -594,7 +580,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 6 Columns · 1.3 mm Match",
+      "label": "L2 Wing Col Bridge-E Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -608,7 +594,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Slab Slabs Uncertain",
+      "label": "L2 Wing Col Bridge-W Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -622,7 +608,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 West Wing Girder Beams · 61.8 mm Uncertain",
+      "label": "L2 Wing Col NE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -636,7 +622,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Workstation #1 Furniture · 1.3 mm Match",
+      "label": "L2 Wing Col NW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -650,7 +636,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Workstation #2 Furniture · 0.1 mm Match",
+      "label": "L2 Wing Col SE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -664,7 +650,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Workstation #3 Furniture · 0.5 mm Match",
+      "label": "L2 Wing Col SW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -678,7 +664,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 All-Sides Glass Curtain Windows Uncertain",
+      "label": "L3 H-Wing All-Sides Glass Windows Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -692,7 +678,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 East Wing Girder Beams · 62.7 mm Uncertain",
+      "label": "L3 Structural Slab Slabs Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -706,7 +692,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Fe-500D TMT Iron Rebar Uncertain",
+      "label": "L3 Wing Col Bridge-E Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -720,7 +706,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Interior Steps Stairs Uncertain",
+      "label": "L3 Wing Col Bridge-W Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -734,7 +720,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 North Bridge Girder Beams · 14.5 mm Minor",
+      "label": "L3 Wing Col NE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -748,7 +734,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 1 Columns · 1.7 mm Match",
+      "label": "L3 Wing Col NW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -762,7 +748,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 2 Columns · 11.0 mm Minor",
+      "label": "L3 Wing Col SE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -776,7 +762,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 3 Columns · 1.7 mm Match",
+      "label": "L3 Wing Col SW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -790,7 +776,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 4 Columns · 1.2 mm Match",
+      "label": "L4 Structural Slab Slabs Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -804,7 +790,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 5 Columns · 1.9 mm Match",
+      "label": "L4 Wing Col Bridge-E Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -818,7 +804,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 6 Columns · 0.5 mm Match",
+      "label": "L4 Wing Col Bridge-W Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -832,7 +818,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Slab Slabs Uncertain",
+      "label": "L4 Wing Col NE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -846,7 +832,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 West Wing Girder Beams · 53.7 mm Uncertain",
+      "label": "L4 Wing Col NW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -860,7 +846,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Workstation #1 Furniture · 1.2 mm Match",
+      "label": "L4 Wing Col SE Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -874,189 +860,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Workstation #2 Furniture · 1.1 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L2 Workstation #3 Furniture · 1.1 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 All-Sides Glass Curtain Windows Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 East Wing Girder Beams · 49.5 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Fe-500D TMT Iron Rebar Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 North Bridge Girder Beams · 34.9 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 1 Columns · 2.0 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 2 Columns · 30.2 mm Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 3 Columns · 1.8 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 4 Columns · 2.0 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 5 Columns · 1.7 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Pillar 6 Columns · 2.1 mm Match",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 Slab Slabs Uncertain",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 330,
-        "height": 63
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Dashboard",
-      "viewport": "1440x900",
-      "label": "L3 West Wing Girder Beams · 117.1 mm Uncertain",
+      "label": "L4 Wing Col SW Columns Planned",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1378,58 +1182,16 @@
     {
       "view": "Projects",
       "viewport": "1440x900",
-      "label": "Delete Phase 1 Test Pavilion Updated",
-      "role": "button",
-      "ariaLabel": "Delete Phase 1 Test Pavilion Updated",
-      "disabled": false,
-      "hitbox": {
-        "width": 40,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "3D Scan",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 84,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "Defects",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 83,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
       "label": "Delete Nyx Twin-Wing Terminal",
       "role": "button",
       "ariaLabel": "Delete Nyx Twin-Wing Terminal",
-      "disabled": false,
+      "disabled": true,
       "hitbox": {
         "width": 40,
         "height": 40
       },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
     },
     {
       "view": "Projects",
@@ -1465,97 +1227,13 @@
       "label": "Delete Veyra Hexagonal Atrium",
       "role": "button",
       "ariaLabel": "Delete Veyra Hexagonal Atrium",
-      "disabled": false,
+      "disabled": true,
       "hitbox": {
         "width": 40,
         "height": 40
       },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "3D Scan",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 84,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "Defects",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 83,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "Delete Kairo Sovereign Pavilion (RB-011)",
-      "role": "button",
-      "ariaLabel": "Delete Kairo Sovereign Pavilion (RB-011)",
-      "disabled": false,
-      "hitbox": {
-        "width": 40,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "3D Scan",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 84,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "Defects",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 83,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Projects",
-      "viewport": "1440x900",
-      "label": "Delete Solstice Cylindrical Exchange",
-      "role": "button",
-      "ariaLabel": "Delete Solstice Cylindrical Exchange",
-      "disabled": false,
-      "hitbox": {
-        "width": 40,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
     },
     {
       "view": "Projects",
@@ -1591,13 +1269,97 @@
       "label": "Delete Aurelia Y-Wing Spire",
       "role": "button",
       "ariaLabel": "Delete Aurelia Y-Wing Spire",
-      "disabled": false,
+      "disabled": true,
       "hitbox": {
         "width": 40,
         "height": 40
       },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Solstice Cylindrical Exchange",
+      "role": "button",
+      "ariaLabel": "Delete Solstice Cylindrical Exchange",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "3D Scan",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 84,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Defects",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Delete Kairo Sovereign Pavilion (RB-011)",
+      "role": "button",
+      "ariaLabel": "Delete Kairo Sovereign Pavilion (RB-011)",
+      "disabled": true,
+      "hitbox": {
+        "width": 40,
+        "height": 40
+      },
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
     },
     {
       "view": "Projects",
@@ -1633,13 +1395,13 @@
       "label": "Delete Meridian Civic Tower",
       "role": "button",
       "ariaLabel": "Delete Meridian Civic Tower",
-      "disabled": false,
+      "disabled": true,
       "hitbox": {
         "width": 40,
         "height": 40
       },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
     },
     {
       "view": "TopNavigation",
@@ -4304,202 +4066,6 @@
     {
       "view": "DefectVision",
       "viewport": "1440x900",
-      "label": "Column Crack Sample L1 Zone A · 320 × 200 px",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Column Crack Sample L1 Zone A · 320 × 200 px",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Column Crack Sample L1 Zone A · 320 × 200 px",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Column Crack Sample L1 Zone A · 320 × 200 px",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Column Crack Sample L1 Zone A · 320 × 200 px",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Sample Wall Scan Level 1 Perimeter Beam ",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Download Annotated PNG",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 201,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "OpenCV Crack Suggest (Experimental)",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 245,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
       "label": "Load Sample Concrete Crack Photo",
       "role": "button",
       "ariaLabel": "Load Sample Concrete Crack Photo",
@@ -5060,132 +4626,6 @@
     {
       "view": "Reports",
       "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
       "label": "Generate Multi-Page PDF",
       "role": "button",
       "ariaLabel": "Generate Multi-Page PDF",
@@ -5208,7 +4648,7 @@
         "width": 156,
         "height": 42
       },
-      "actionResult": "Downloaded PDF \"Phase 1 Test Pavilion Updated — Inspection Audit.pdf\"",
+      "actionResult": "Downloaded PDF \"Nyx Twin-Wing Terminal — Inspection Audit.pdf\"",
       "status": "PASS"
     },
     {
@@ -5564,26 +5004,12 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Projects (7)",
+      "label": "Projects (6)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
         "width": 231,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -5620,7 +5046,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Kairo Sovereign Pavilion (RB-011) Demo",
+      "label": "Aurelia Y-Wing Spire Demo",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -5648,7 +5074,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Aurelia Y-Wing Spire Demo",
+      "label": "Kairo Sovereign Pavilion (RB-011) Demo",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -5858,7 +5284,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Scans (10)",
+      "label": "Scans (1)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -5872,7 +5298,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Reports (10)",
+      "label": "Reports (1)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -5886,133 +5312,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — AI Inspector (Flagged)",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Phase 1 Test Pavilion Updated — AI Inspector (Pending)",
+      "label": "Nyx Twin-Wing Terminal — Inspection Audit",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -6907,132 +6207,6 @@
     },
     {
       "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
       "viewport": "390x844",
       "label": "Skip to main content",
       "role": "a",
@@ -7475,132 +6649,6 @@
       "hitbox": {
         "width": 144,
         "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"

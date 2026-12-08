@@ -40,6 +40,8 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     }>
   >([]);
   const [cvWarning, setCvWarning] = useState<string | null>(null);
+  const [cvPending, setCvPending] = useState(false);
+  const [samplePending, setSamplePending] = useState(false);
   const [photoBlob, setPhotoBlob] = useState<{ photoId: string; url: string } | null>(null);
 
   const imgBoxRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +97,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       setCvSuggestions([]);
       notify(`Uploaded site photo "${p.title}".`);
     },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to upload site inspection photo.');
+    },
   });
 
   const createBoxMut = useMutation({
@@ -108,7 +113,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       api.createDefect({
         project_id: project.id,
         photo_id: activePhoto!.id,
-        title: defectTitle,
+        title: defectTitle.trim() || 'Surface Defect',
         defect_type: defectType,
         severity,
         bbox_x_pct: box.x,
@@ -124,12 +129,19 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       setDraftBox(null);
       notify('Defect annotation saved to this photo.');
     },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to save defect annotation.');
+    },
   });
 
   const deleteBoxMut = useMutation({
     mutationFn: (id: string) => api.deleteDefect(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['photo-defects', activePhoto?.id] });
+      notify('Removed defect annotation.');
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to delete defect annotation.');
     },
   });
 
@@ -146,13 +158,23 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       const statusLabel = (updated.resolution_status ?? 'open').replace('_', ' ');
       notify(`Updated "${updated.title}" correction status to ${statusLabel}.`);
     },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to update correction status.');
+    },
   });
 
   async function runOpenCvSuggest() {
-    if (!activePhoto) return;
-    const res = await api.suggestCracksOpencv(activePhoto.id);
-    setCvWarning(res.experimental_warning);
-    setCvSuggestions(res.suggestions);
+    if (!activePhoto || cvPending) return;
+    setCvPending(true);
+    try {
+      const res = await api.suggestCracksOpencv(activePhoto.id);
+      setCvWarning(res.experimental_warning);
+      setCvSuggestions(res.suggestions);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to run OpenCV edge detection.');
+    } finally {
+      setCvPending(false);
+    }
   }
 
   async function handleDownloadAnnotated() {
@@ -198,15 +220,21 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       notify('Downloaded annotated inspection image.');
       if (tempCreated && srcUrl) URL.revokeObjectURL(srcUrl);
     };
+    img.onerror = () => {
+      notify('Unable to decode inspection image for annotated export.');
+      if (tempCreated && srcUrl) URL.revokeObjectURL(srcUrl);
+    };
     img.src = srcUrl;
   }
 
   function handleLoadSampleCrackPhoto() {
+    if (samplePending) return;
     const c = document.createElement('canvas');
     c.width = 640;
     c.height = 420;
     const ctx = c.getContext('2d');
     if (!ctx) return;
+    setSamplePending(true);
     // Textured concrete wall surface + visible structural crack + honeycomb patch
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(0, 0, c.width, c.height);
@@ -231,18 +259,27 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     ctx.fill();
 
     c.toBlob(async (blob) => {
-      if (!blob) return;
-      const f = new File([blob], 'sample_concrete_crack.png', { type: 'image/png' });
-      const uploaded = await api.uploadInspectionPhoto(
-        project.id,
-        `${project.name} — Sample Wall Scan`,
-        'Level 1 Perimeter Beam (Sample)',
-        f
-      );
-      qc.invalidateQueries({ queryKey: ['photos', project.id] });
-      setSelectedPhotoId(uploaded.id);
-      setCvSuggestions([]);
-      notify('Loaded sample concrete crack inspection photo.');
+      try {
+        if (!blob) {
+          notify('Unable to generate sample crack image.');
+          return;
+        }
+        const f = new File([blob], 'sample_concrete_crack.png', { type: 'image/png' });
+        const uploaded = await api.uploadInspectionPhoto(
+          project.id,
+          `${project.name} — Sample Wall Scan`,
+          'Level 1 Perimeter Beam (Sample)',
+          f
+        );
+        qc.invalidateQueries({ queryKey: ['photos', project.id] });
+        setSelectedPhotoId(uploaded.id);
+        setCvSuggestions([]);
+        notify('Loaded sample concrete crack inspection photo.');
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Unable to upload sample crack photo.');
+      } finally {
+        setSamplePending(false);
+      }
     }, 'image/png');
   }
 
@@ -341,10 +378,11 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               </button>
               <button
                 type="button"
+                disabled={samplePending}
                 onClick={handleLoadSampleCrackPhoto}
-                className="w-full min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-secondary rounded-[8px] cad-transition cursor-pointer"
+                className="w-full min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-secondary rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
-                Load Sample Concrete Crack Photo
+                {samplePending ? 'Loading Sample Photo...' : 'Load Sample Concrete Crack Photo'}
               </button>
             </form>
           )}
@@ -414,10 +452,11 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                   {canEdit && (
                     <button
                       type="button"
+                      disabled={cvPending}
                       onClick={runOpenCvSuggest}
-                      className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--amber-border)] text-[var(--amber-accent)] rounded-[8px] type-secondary font-bold cad-transition cursor-pointer"
+                      className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--amber-border)] text-[var(--amber-accent)] rounded-[8px] type-secondary font-bold cad-transition cursor-pointer disabled:opacity-50"
                     >
-                      OpenCV Crack Suggest (Experimental)
+                      {cvPending ? 'Scanning edges...' : 'OpenCV Crack Suggest (Experimental)'}
                     </button>
                   )}
                 </div>
@@ -448,6 +487,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                   });
                 }}
                 onMouseUp={() => setDrawStart(null)}
+                onMouseLeave={() => setDrawStart(null)}
                 className="relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden select-none cursor-crosshair"
               >
                 {photoObjectUrl ? (

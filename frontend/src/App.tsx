@@ -300,6 +300,9 @@ function WorkstationShell() {
       setActiveProjectId(created.id);
       notify(`Created project "${created.name}".`);
     },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to create project.');
+    },
   });
 
   const deleteProjectMut = useMutation({
@@ -307,6 +310,9 @@ function WorkstationShell() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['projects'] });
       notify('Project deleted.');
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to delete project.');
     },
   });
 
@@ -316,6 +322,9 @@ function WorkstationShell() {
       qc.invalidateQueries({ queryKey: ['projects'] });
       notify('Site cover photo uploaded.');
     },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to upload site photo.');
+    },
   });
 
   const deletePhotoMut = useMutation({
@@ -323,6 +332,9 @@ function WorkstationShell() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['projects'] });
       notify('Site cover photo removed.');
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to remove site photo.');
     },
   });
 
@@ -332,6 +344,9 @@ function WorkstationShell() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['settings'] });
       notify('Deviation thresholds saved.');
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to save tolerance settings.');
     },
   });
 
@@ -343,6 +358,9 @@ function WorkstationShell() {
       qc.invalidateQueries({ queryKey: ['project-elements', activeProject?.id] });
       openViewport('3d-view');
       notify(`Parsed IFC "${m.name}": ${m.level_count} levels, ${m.element_count} elements.`);
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to parse IFC model.');
     },
   });
 
@@ -358,20 +376,27 @@ function WorkstationShell() {
         `Indexed scan "${sc.name}" (${sc.point_count.toLocaleString()} pts, σ=${sc.noise_sigma_mm ?? '?'} mm).`
       );
     },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to upload or index scan.');
+    },
   });
 
   async function handleLoadBenchmark() {
     if (!activeProject) return;
     notify('Generating 5-floor IFC + noisy PLY benchmark...');
-    await api.loadDemoBenchmark(activeProject.id);
-    qc.invalidateQueries({ queryKey: ['projects'] });
-    qc.invalidateQueries({ queryKey: ['project-tree', activeProject.id] });
-    qc.invalidateQueries({ queryKey: ['project-elements', activeProject.id] });
-    qc.invalidateQueries({ queryKey: ['project-scans', activeProject.id] });
-    qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject.id] });
-    qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
-    openViewport('split-compare');
-    notify('Loaded 5-floor IFC + misaligned noisy scan. Click FPFH + ICP to align!');
+    try {
+      await api.loadDemoBenchmark(activeProject.id);
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['project-tree', activeProject.id] });
+      qc.invalidateQueries({ queryKey: ['project-elements', activeProject.id] });
+      qc.invalidateQueries({ queryKey: ['project-scans', activeProject.id] });
+      qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject.id] });
+      qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
+      openViewport('split-compare');
+      notify('Loaded 5-floor IFC + misaligned noisy scan. Click FPFH + ICP to align!');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to load 5-floor benchmark dataset.');
+    }
   }
 
   async function handleRunAutoAlign() {
@@ -379,51 +404,54 @@ function WorkstationShell() {
       notify('Upload a scan or click Load 5F Benchmark first.');
       return;
     }
-    const run = await api.runAutoAlignment(activeProject.id, latestScan.id);
-    setAlignmentProgress({ jobId: run.id, stage: 'queued', progress: 5 });
+    let ws: WebSocket | null = null;
+    try {
+      const run = await api.runAutoAlignment(activeProject.id, latestScan.id);
+      setAlignmentProgress({ jobId: run.id, stage: 'queued', progress: 5 });
 
-    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const token = getStoredToken();
-    const ws = new WebSocket(
-      `${wsProto}//${window.location.host}/api/v1/ws/jobs/${run.id}`,
-      token ? ['buildguard.jwt', token] : undefined
-    );
-    ws.onmessage = (ev) => {
-      try {
-        const msg = JSON.parse(ev.data) as { stage: string; progress: number };
-        setAlignmentProgress({ jobId: run.id, stage: msg.stage, progress: msg.progress });
-      } catch {
-        // ignore
-      }
-    };
+      const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const token = getStoredToken();
+      ws = new WebSocket(
+        `${wsProto}//${window.location.host}/api/v1/ws/jobs/${run.id}`,
+        token ? ['buildguard.jwt', token] : undefined
+      );
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data) as { stage: string; progress: number };
+          setAlignmentProgress({ jobId: run.id, stage: msg.stage, progress: msg.progress });
+        } catch {
+          // ignore
+        }
+      };
 
-    for (let i = 0; i < 60; i++) {
-      await new Promise((r) => setTimeout(r, 300));
-      const cur = await api.getAlignmentRun(run.id);
-      setAlignmentProgress({ jobId: run.id, stage: cur.status, progress: cur.progress_pct });
-      if (cur.status === 'completed') {
-        ws.close();
-        setAlignmentProgress(null);
-        await api.computeDeviations(cur.id);
-        qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject.id] });
-        qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
-        qc.invalidateQueries({ queryKey: ['projects'] });
-        setVisualStyle('Deviation Heatmap');
-        openViewport('split-compare');
-        notify(
-          `Alignment complete: fitness=${cur.fitness?.toFixed(3)}, RMSE=${((cur.inlier_rmse_m ?? 0) * 1000).toFixed(1)} mm.`
-        );
-        return;
+      for (let i = 0; i < 120; i++) {
+        await new Promise((r) => setTimeout(r, 300));
+        const cur = await api.getAlignmentRun(run.id);
+        setAlignmentProgress({ jobId: run.id, stage: cur.status, progress: cur.progress_pct });
+        if (cur.status === 'completed') {
+          await api.computeDeviations(cur.id);
+          qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject.id] });
+          qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
+          qc.invalidateQueries({ queryKey: ['projects'] });
+          setVisualStyle('Deviation Heatmap');
+          openViewport('split-compare');
+          notify(
+            `Alignment complete: fitness=${cur.fitness?.toFixed(3)}, RMSE=${((cur.inlier_rmse_m ?? 0) * 1000).toFixed(1)} mm.`
+          );
+          return;
+        }
+        if (cur.status === 'failed') {
+          notify(`Alignment failed: ${cur.error_message ?? 'Unknown error'}`);
+          return;
+        }
       }
-      if (cur.status === 'failed') {
-        ws.close();
-        setAlignmentProgress(null);
-        notify(`Alignment failed: ${cur.error_message ?? 'Unknown error'}`);
-        return;
-      }
+      notify('Alignment is still running on the server; refresh shortly to see results.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to complete point-cloud alignment.');
+    } finally {
+      ws?.close();
+      setAlignmentProgress(null);
     }
-    ws.close();
-    setAlignmentProgress(null);
   }
 
   async function handleComputeDeviations() {
@@ -431,10 +459,14 @@ function WorkstationShell() {
       notify('Run alignment first before computing deviations.');
       return;
     }
-    const devs = await api.computeDeviations(latestRun.id);
-    qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
-    setVisualStyle('Deviation Heatmap');
-    notify(`Computed deviations for ${devs.length} elements.`);
+    try {
+      const devs = await api.computeDeviations(latestRun.id);
+      qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
+      setVisualStyle('Deviation Heatmap');
+      notify(`Computed deviations for ${devs.length} elements.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to compute element deviations.');
+    }
   }
 
   function handleToggleStressBenchmark() {

@@ -38,7 +38,7 @@ class GenerateReportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(default="Structural Inspection Audit", min_length=1, max_length=200)
-    snapshots_b64: list[str] = Field(default_factory=list)
+    snapshots_b64: list[str] = Field(default_factory=list, max_length=8)
 
 
 class ReportOut(BaseModel):

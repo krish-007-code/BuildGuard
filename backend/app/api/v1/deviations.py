@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.upload_utils import assert_path_within_storage
 from app.models.entities import AlignmentRun, Deviation, Element, Scan, Setting, User
 from app.services.alignment_service import compute_element_deviations
 from app.services.audit import record_audit
@@ -68,7 +70,8 @@ def compute_deviations_for_run(
         db.add(settings_row)
         db.flush()
 
-    loaded = load_point_cloud(Path(scan.file_path))
+    safe_scan_path = assert_path_within_storage(Path(scan.file_path), settings.storage_path)
+    loaded = load_point_cloud(safe_scan_path)
     outcomes = compute_element_deviations(
         loaded.points,
         run.transform_matrix_json,

@@ -12,8 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_roles
+from app.api.v1.ai import clear_ai_cache
+from app.core.config import settings
 from app.core.database import SessionLocal, get_db
 from app.core.logging_utils import log_event
+from app.core.upload_utils import assert_path_within_storage
 from app.core.ws import ws_hub
 from app.models.entities import AlignmentRun, BimModel, Element, Level, Project, Scan, User
 from app.services.alignment_service import run_fpfh_ransac_icp, run_manual_3pt_alignment
@@ -79,7 +82,8 @@ def _execute_auto_alignment(run_id: str, project_id: str, scan_id: str) -> None:
 
         try:
             elements = list(db.scalars(select(Element).where(Element.project_id == project_id)))
-            loaded = load_point_cloud(Path(scan.file_path))
+            safe_scan_path = assert_path_within_storage(Path(scan.file_path), settings.storage_path)
+            loaded = load_point_cloud(safe_scan_path)
 
             def on_progress(stage: str, pct: int) -> None:
                 run.progress_pct = pct
@@ -98,6 +102,7 @@ def _execute_auto_alignment(run_id: str, project_id: str, scan_id: str) -> None:
                 proj.rms_error_mm = round(outcome.inlier_rmse_m * 1000.0, 2)
 
             db.commit()
+            clear_ai_cache(project_id)
             ws_hub.publish_sync(
                 run_id,
                 {
@@ -121,6 +126,7 @@ def _execute_auto_alignment(run_id: str, project_id: str, scan_id: str) -> None:
             run.status = "failed"
             run.error_message = safe_err
             db.commit()
+            clear_ai_cache(project_id)
             ws_hub.publish_sync(
                 run_id,
                 {"job_id": run_id, "stage": "failed", "progress": 0, "error": safe_err},
@@ -163,11 +169,6 @@ def start_auto_alignment(
     scan = db.get(Scan, payload.scan_id)
     if scan is None or scan.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found for project")
-
-    if payload.bim_model_id:
-        explicit_bim = db.get(BimModel, payload.bim_model_id)
-        if explicit_bim is None or explicit_bim.project_id != payload.project_id:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BIM model not found for project")
 
     bim_id = payload.bim_model_id
     if bim_id:
@@ -223,7 +224,8 @@ def run_manual_alignment(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BIM model not found for project")
 
     elements = list(db.scalars(select(Element).where(Element.project_id == payload.project_id)))
-    loaded = load_point_cloud(Path(scan.file_path))
+    safe_scan_path = assert_path_within_storage(Path(scan.file_path), settings.storage_path)
+    loaded = load_point_cloud(safe_scan_path)
     outcome = run_manual_3pt_alignment(
         loaded.points,
         elements,
@@ -263,6 +265,7 @@ def run_manual_alignment(
     )
     db.commit()
     db.refresh(run)
+    clear_ai_cache(payload.project_id)
     return AlignmentRunOut.model_validate(run)
 
 

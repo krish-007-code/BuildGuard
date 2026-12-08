@@ -164,8 +164,8 @@ def run_fpfh_ransac_icp(
     if float(ransac_res.transformation[1, 1]) > 0.85:
         candidates.append(ransac_res.transformation)
 
-    # Evaluate upright bounding-box-centered yaw seeds so symmetric floors never flip upside-down
-    if not candidates or float(ransac_res.fitness) < 0.5:
+    # Always evaluate upright bounding-box-centered yaw seeds unless RANSAC already achieved high-confidence fit
+    if not candidates or float(ransac_res.fitness) < 0.90:
         s_pts = np.asarray(source_full.points)
         t_pts = np.asarray(target_full.points)
         src_c = (s_pts.min(axis=0) + s_pts.max(axis=0)) * 0.5
@@ -185,7 +185,7 @@ def run_fpfh_ransac_icp(
             seed_t[:3, 3] = tgt_c - rot @ src_c
             candidates.append(seed_t)
 
-    best_icp: o3d.pipelines.registration.RegistrationResult | None = None
+    best_coarse: o3d.pipelines.registration.RegistrationResult | None = None
     for init_t in candidates:
         icp_coarse = o3d.pipelines.registration.registration_icp(
             source_full,
@@ -195,23 +195,26 @@ def run_fpfh_ransac_icp(
             estimation_method=o3d.pipelines.registration.TransformationEstimationPointToPlane(),
             criteria=o3d.pipelines.registration.ICPConvergenceCriteria(max_iteration=40),
         )
-        icp_mid = o3d.pipelines.registration.registration_icp(
-            source_full,
-            target_full,
-            max_correspondence_distance=0.35,
-            init=icp_coarse.transformation,
-            estimation_method=o3d.pipelines.registration.TransformationEstimationPointToPlane(),
-            criteria=o3d.pipelines.registration.ICPConvergenceCriteria(max_iteration=45),
-        )
-        if best_icp is None or icp_mid.fitness > best_icp.fitness:
-            best_icp = icp_mid
+        if best_coarse is None or (icp_coarse.fitness, -icp_coarse.inlier_rmse) > (
+            best_coarse.fitness,
+            -best_coarse.inlier_rmse,
+        ):
+            best_coarse = icp_coarse
 
-    assert best_icp is not None
+    assert best_coarse is not None
+    icp_mid = o3d.pipelines.registration.registration_icp(
+        source_full,
+        target_full,
+        max_correspondence_distance=0.35,
+        init=best_coarse.transformation,
+        estimation_method=o3d.pipelines.registration.TransformationEstimationPointToPlane(),
+        criteria=o3d.pipelines.registration.ICPConvergenceCriteria(max_iteration=45),
+    )
     icp_fine = o3d.pipelines.registration.registration_icp(
         source_full,
         target_full,
         max_correspondence_distance=0.12,
-        init=best_icp.transformation,
+        init=icp_mid.transformation,
         estimation_method=o3d.pipelines.registration.TransformationEstimationPointToPlane(),
         criteria=o3d.pipelines.registration.ICPConvergenceCriteria(max_iteration=80),
     )
@@ -295,6 +298,24 @@ def compute_element_deviations(
     settings_row: Setting,
 ) -> list[ElementDeviationOutcome]:
     """Compute per-element displacement, coverage, and local scan noise against the aligned scan."""
+    if not elements:
+        return []
+    if len(scan_pts) == 0:
+        return [
+            ElementDeviationOutcome(
+                element_id=el.id,
+                signed_offset_mm=None,
+                abs_offset_mm=None,
+                scanned_x=None,
+                scanned_y=None,
+                scanned_z=None,
+                scan_noise_mm=None,
+                coverage_ratio=0.0,
+                point_count_near=0,
+                status="uncertain",
+            )
+            for el in elements
+        ]
     mat = np.asarray(transform_matrix, dtype=np.float64)
     pts_h = np.hstack([scan_pts.astype(np.float64), np.ones((len(scan_pts), 1), dtype=np.float64)])
     aligned_pts = (pts_h @ mat.T)[:, :3]

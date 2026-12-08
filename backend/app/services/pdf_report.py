@@ -279,6 +279,8 @@ def build_audit_pdf(
 
     added_snap = False
     for idx, b64 in enumerate(snapshots_b64[:4]):
+        if len(b64) > 6_000_000:
+            continue
         try:
             raw_b64 = b64.split(",", 1)[1] if "," in b64 else b64
             img_bytes = base64.b64decode(raw_b64)

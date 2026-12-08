@@ -73,9 +73,14 @@ _RATE_LIMIT_PREFIXES: tuple[tuple[str, str, int], ...] = (
     ("/api/v1/models/upload", "upload", 30),
     ("/api/v1/scans/upload", "upload", 30),
     ("/api/v1/photos/upload", "upload", 45),
-    ("/api/v1/alignment/", "align", 45),
     ("/api/v1/reports/generate", "report", 45),
     ("/api/v1/build-designs", "build", 60),
+)
+
+_ALIGNMENT_COMPUTE_PREFIXES: tuple[str, ...] = (
+    "/api/v1/alignment/run",
+    "/api/v1/alignment/manual",
+    "/api/v1/alignment/demo-benchmark",
 )
 
 
@@ -124,7 +129,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     error_type=type(exc).__name__,
                 )
 
-    def _classify_route(self, path: str) -> tuple[str, int] | None:
+    def _classify_route(self, path: str, method: str = "GET") -> tuple[str, int] | None:
+        if path.startswith("/api/v1/alignment/"):
+            if method.upper() != "GET" or path.startswith(_ALIGNMENT_COMPUTE_PREFIXES):
+                return "align", min(45, settings.RATE_LIMIT_PER_MIN)
+            return "align_poll", max(180, settings.RATE_LIMIT_PER_MIN * 2)
         for prefix, tag, cap in _RATE_LIMIT_PREFIXES:
             if path.startswith(prefix):
                 return tag, min(cap, settings.RATE_LIMIT_PER_MIN)
@@ -135,7 +144,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         path = request.url.path
-        route_info = self._classify_route(path)
+        route_info = self._classify_route(path, request.method)
         if route_info is None:
             return await call_next(request)
 
