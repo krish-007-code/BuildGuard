@@ -141,6 +141,13 @@ export function SimpleWorkstation({
     'Realistic'
   );
   const [photoAnalysis, setPhotoAnalysis] = useState<PhotoToBimResult | null>(null);
+  const [verifyOtpCode, setVerifyOtpCode] = useState('');
+  const [verifyOtpDevHint, setVerifyOtpDevHint] = useState<string | null>(null);
+  const [verifyPending, setVerifyPending] = useState(false);
+  const [photoScaleFloorHeight, setPhotoScaleFloorHeight] = useState<string>('3.2');
+  const [photoExternalAiConsent, setPhotoExternalAiConsent] = useState<boolean>(
+    Boolean(user?.external_ai_consent)
+  );
 
   useEffect(() => {
     if (!fullscreenViewOpen && !costModalSource) return;
@@ -311,7 +318,17 @@ export function SimpleWorkstation({
   });
 
   const photoToBimMut = useMutation({
-    mutationFn: (file: File) => api.createProjectFromPhoto(file),
+    mutationFn: (file: File) => {
+      const parsedFloorH = Number(photoScaleFloorHeight);
+      const validFloorH =
+        Number.isFinite(parsedFloorH) && parsedFloorH >= 2.4 && parsedFloorH <= 6.0
+          ? parsedFloorH
+          : undefined;
+      return api.createProjectFromPhoto(file, {
+        knownFloorHeightM: validFloorH,
+        externalAiConsent: photoExternalAiConsent,
+      });
+    },
     onSuccess: (res) => {
       setPhotoAnalysis(res);
       setBuildDraftDirty(false);
@@ -368,11 +385,37 @@ export function SimpleWorkstation({
       notify('Open a 3D tab first to capture snapshot.');
       return;
     }
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `${(activeProject?.name ?? 'buildguard').replace(/\s+/g, '_')}_3d.png`;
-    a.click();
-    notify('Saved 3D viewport PNG snapshot.');
+    const isSample = Boolean(activeProject?.is_sample || activeProject?.is_demo);
+    const filename = `${(activeProject?.name ?? 'buildguard').replace(/\s+/g, '_')}_3d.png`;
+    if (!isSample) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      a.click();
+      notify('Saved 3D viewport PNG snapshot.');
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        ctx.fillStyle = 'rgba(20, 21, 19, 0.85)';
+        ctx.fillRect(12, img.height - 42, Math.min(img.width - 24, 340), 30);
+        ctx.fillStyle = '#F7CE1E';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText('Sample data, not a real measurement', 22, img.height - 22);
+      }
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = filename;
+      a.click();
+      notify('Saved 3D viewport PNG snapshot.');
+    };
+    img.src = dataUrl;
   }
 
   function addBuildFloor() {
@@ -715,6 +758,80 @@ export function SimpleWorkstation({
                 tabIndex={-1}
                 className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6 focus:outline-none"
               >
+                {user && user.email_verified === false && (
+                  <div
+                    role="status"
+                    className="stitch-card border border-[var(--accent-border)] bg-[var(--bg-panel)] p-3 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="type-secondary text-[var(--text-main)]">
+                      <strong>Verify your email</strong> to unlock AI inspection and Photo-to-BIM
+                      reconstruction.
+                      {verifyOtpDevHint && (
+                        <span className="ml-2 text-[var(--accent)] font-bold">
+                          Dev OTP: {verifyOtpDevHint}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={verifyPending}
+                        onClick={async () => {
+                          setVerifyPending(true);
+                          try {
+                            const r = await api.requestEmailOtp(user.email, 'verify_email');
+                            setVerifyOtpDevHint(r.dev_otp ?? null);
+                            notify(r.message);
+                          } catch (err) {
+                            notify(
+                              err instanceof Error
+                                ? err.message
+                                : 'Unable to send verification OTP.'
+                            );
+                          } finally {
+                            setVerifyPending(false);
+                          }
+                        }}
+                        className="min-h-[36px] px-3 py-1 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] type-secondary font-bold cursor-pointer"
+                      >
+                        Send OTP
+                      </button>
+                      <input
+                        aria-label="Email verification OTP code"
+                        value={verifyOtpCode}
+                        onChange={(e) => setVerifyOtpCode(e.target.value)}
+                        placeholder="6-digit OTP"
+                        className="w-28 min-h-[36px] px-2 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-app)] type-secondary"
+                      />
+                      <button
+                        type="button"
+                        disabled={verifyPending || !verifyOtpCode.trim()}
+                        onClick={async () => {
+                          setVerifyPending(true);
+                          try {
+                            const updatedUser = await api.verifyEmailOtp(
+                              user.email,
+                              verifyOtpCode.trim()
+                            );
+                            setUser(updatedUser);
+                            setVerifyOtpCode('');
+                            notify('Email verified!');
+                          } catch (err) {
+                            notify(
+                              err instanceof Error ? err.message : 'Invalid verification code.'
+                            );
+                          } finally {
+                            setVerifyPending(false);
+                          }
+                        }}
+                        className="min-h-[36px] px-3 py-1 rounded-[8px] bg-[var(--accent-bg)] text-[var(--accent-fg)] type-secondary font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        Verify
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {alignmentProgress && (
                   <div
                     role="status"
@@ -753,6 +870,16 @@ export function SimpleWorkstation({
                     pdfPending={pdfDownloadMut.isPending}
                     photoBimPending={photoToBimMut.isPending}
                     photoAnalysis={photoAnalysis}
+                    photoScaleFloorHeight={photoScaleFloorHeight}
+                    photoExternalAiConsent={photoExternalAiConsent}
+                    onSetPhotoScaleFloorHeight={setPhotoScaleFloorHeight}
+                    onSetPhotoExternalAiConsent={(next) => {
+                      setPhotoExternalAiConsent(next);
+                      void api
+                        .updatePrivacyConsent(next)
+                        .then(setUser)
+                        .catch(() => {});
+                    }}
                     showBuildingDimensions={showBuildingDimensions}
                     showMeasurementsPanel={showMeasurementsPanel}
                     dashStyleMode={dashStyleMode}
@@ -789,6 +916,17 @@ export function SimpleWorkstation({
                     photoBimPending={photoToBimMut.isPending}
                     onOpenNewProjectModal={() => setCreateModalMode('template')}
                     onReconstructFromPhoto={(f) => photoToBimMut.mutate(f)}
+                    onCloneProject={async (id) => {
+                      try {
+                        const cloned = await api.cloneProject(id);
+                        qc.invalidateQueries({ queryKey: ['projects'] });
+                        setActiveProjectId(cloned.id);
+                        setSimpleTab('dashboard');
+                        notify(`Cloned to your workspace: ${cloned.name}`);
+                      } catch (err) {
+                        notify(err instanceof Error ? err.message : 'Unable to clone project.');
+                      }
+                    }}
                     onSelectProjectTab={(id, tab) => {
                       setActiveProjectId(id);
                       setSimpleTab(tab);

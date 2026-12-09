@@ -210,9 +210,14 @@ export function AiInspectorDrawer({
         aria-modal="true"
         aria-labelledby="ai-inspector-title"
         aria-busy={diagMut.isPending}
-        className="w-full max-w-lg bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col justify-between gap-4 overflow-y-auto cad-panel-enter"
+        className="w-full max-w-lg bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col gap-4 overflow-hidden cad-panel-enter"
       >
-        <div className="space-y-4">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="AI Inspector inspection content"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2 space-y-4"
+        >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-3 gap-2">
             <div>
@@ -475,10 +480,9 @@ export function AiInspectorDrawer({
                       </span>
                     </div>
                     <div
-                      tabIndex={0}
                       role="region"
                       aria-label="Floor-by-floor verification list"
-                      className="space-y-2 max-h-64 overflow-y-auto pr-1"
+                      className="space-y-2 pr-1"
                     >
                       {floors.map((fl) => {
                         const isOpen = Boolean(expandedFloors[fl.floor_code]);
@@ -523,10 +527,9 @@ export function AiInspectorDrawer({
                             </button>
                             {isOpen && (
                               <div
-                                tabIndex={0}
                                 role="region"
                                 aria-label={`${fl.floor_label} items`}
-                                className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)] max-h-52 overflow-y-auto"
+                                className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)]"
                               >
                                 {fl.items.map((it) => (
                                   <div
@@ -557,28 +560,6 @@ export function AiInspectorDrawer({
                         );
                       })}
                     </div>
-                  </div>
-                )}
-
-                {/* Generate & Download AI Report PDF */}
-                <button
-                  type="button"
-                  disabled={pdfMut.isPending}
-                  onClick={() => pdfMut.mutate()}
-                  className="w-full min-h-[44px] px-4 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body flex items-center justify-center gap-2 cad-transition cursor-pointer disabled:opacity-50"
-                >
-                  <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>
-                    {pdfMut.isPending
-                      ? 'Generating PDF report...'
-                      : 'Generate & download AI report PDF'}
-                  </span>
-                </button>
-
-                {downloadedTitle && (
-                  <div className="p-3 rounded-[8px] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] type-secondary flex items-center gap-2">
-                    <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate font-bold">Downloaded: {downloadedTitle}.pdf</span>
                   </div>
                 )}
 
@@ -624,13 +605,35 @@ export function AiInspectorDrawer({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full min-h-[40px] px-4 py-2 border border-[var(--border-thin)] hover:bg-[var(--bg-hover)] rounded-[8px] type-body font-bold cad-transition cursor-pointer"
-        >
-          Close
-        </button>
+        {/* Sticky Footer: PDF Export & Close always reachable without scroll traps */}
+        <div className="shrink-0 pt-3 border-t border-[var(--border-thin)] space-y-2 bg-[var(--bg-panel)]">
+          <button
+            type="button"
+            disabled={pdfMut.isPending}
+            onClick={() => pdfMut.mutate()}
+            className="w-full min-h-[44px] px-4 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body flex items-center justify-center gap-2 cad-transition cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            <span>
+              {pdfMut.isPending ? 'Generating PDF report...' : 'Generate & download AI report PDF'}
+            </span>
+          </button>
+
+          {downloadedTitle && (
+            <div className="p-2.5 rounded-[8px] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] type-secondary flex items-center gap-2">
+              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="truncate font-bold">Downloaded: {downloadedTitle}.pdf</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full min-h-[40px] px-4 py-2 border border-[var(--border-thin)] hover:bg-[var(--bg-hover)] rounded-[8px] type-body font-bold cad-transition cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
   );

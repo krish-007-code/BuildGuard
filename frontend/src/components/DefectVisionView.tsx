@@ -150,17 +150,22 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     mutationFn: ({
       id,
       resolution_status,
+      review_status,
     }: {
       id: string;
-      resolution_status: 'open' | 'in_progress' | 'resolved';
-    }) => api.updateDefect(id, { resolution_status }),
+      resolution_status?: 'open' | 'in_progress' | 'resolved';
+      review_status?: 'unreviewed' | 'confirmed' | 'rejected';
+    }) => api.updateDefect(id, { resolution_status, review_status }),
     onSuccess: (updated) => {
       qc.invalidateQueries({ queryKey: ['photo-defects', activePhoto?.id] });
-      const statusLabel = (updated.resolution_status ?? 'open').replace('_', ' ');
-      notify(`Updated "${updated.title}" correction status to ${statusLabel}.`);
+      const statusLabel = (updated.review_status ?? updated.resolution_status ?? 'open').replace(
+        '_',
+        ' '
+      );
+      notify(`Updated "${updated.title}" status to ${statusLabel}.`);
     },
     onError: (err) => {
-      notify(err instanceof Error ? err.message : 'Unable to update correction status.');
+      notify(err instanceof Error ? err.message : 'Unable to update candidate review status.');
     },
   });
 
@@ -635,28 +640,55 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 </div>
               )}
 
-              {/* Saved Defects List for this Photo */}
+              {/* Candidate Areas List for this Photo */}
               <div className="space-y-2">
                 <div className="type-body font-bold text-[var(--text-main)]">
-                  Saved Boxes on This Photo ({defects.length})
+                  Candidate areas for human review ({defects.length})
                 </div>
                 {defects.map((df) => (
                   <div
                     key={df.id}
-                    className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex items-center justify-between gap-2"
+                    className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-wrap items-center justify-between gap-2"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <span className="type-body font-bold text-[var(--text-main)]">
                         {df.title}
                       </span>
                       <span className="ml-2 type-secondary text-[var(--text-muted)]">
                         {df.defect_type} ·{' '}
                         {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} ·{' '}
-                        {df.source === 'opencv_experimental' ? 'CV Suggested (Reviewed)' : 'Manual'}
+                        {Math.round((df.confidence ?? 0.5) * 100)}% conf ·{' '}
+                        {(df.review_status ?? 'unreviewed').toUpperCase()}
                       </span>
                     </div>
                     {canEdit && (
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBoxMut.mutate({ id: df.id, review_status: 'confirmed' })
+                          }
+                          className={`min-h-[36px] px-2.5 py-1 rounded-[8px] border type-secondary font-bold cursor-pointer ${
+                            df.review_status === 'confirmed'
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-main)]'
+                          }`}
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBoxMut.mutate({ id: df.id, review_status: 'rejected' })
+                          }
+                          className={`min-h-[36px] px-2.5 py-1 rounded-[8px] border type-secondary font-bold cursor-pointer ${
+                            df.review_status === 'rejected'
+                              ? 'bg-rose-700 text-white border-rose-700'
+                              : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-main)]'
+                          }`}
+                        >
+                          Reject
+                        </button>
                         <select
                           aria-label={`Correction status for ${df.title}`}
                           value={df.resolution_status ?? 'open'}

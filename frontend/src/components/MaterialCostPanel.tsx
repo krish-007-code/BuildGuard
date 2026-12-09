@@ -300,7 +300,7 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
               <tfoot>
                 <tr className="border-t border-[var(--border-strong)] bg-[var(--bg-chrome)] font-bold">
                   <td colSpan={compact ? 3 : 4} className="py-3 px-3 type-body">
-                    Total predicted construction cost (
+                    Conceptual estimate (screening only), approx +/-30% (
                     {finishTier.charAt(0).toUpperCase() + finishTier.slice(1)} tier ·{' '}
                     {analysis.currency})
                   </td>
@@ -308,7 +308,7 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
                     {analysis.totalCostFormatted}
                   </td>
                   <td className="py-3 px-3 text-right cad-tabular type-secondary text-[var(--text-muted)]">
-                    100.0%
+                    ±30%
                   </td>
                 </tr>
               </tfoot>
@@ -317,9 +317,9 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
         </div>
 
         <p className="type-secondary text-[var(--text-muted)]">
-          Indicative parametric cost prediction derived from BIM geometry, concrete/steel grades,
-          foundation type, glazing area, stairs, finishes, and furniture count. Verify final tender
-          amounts with local vendor quotes.
+          Conceptual estimate (screening only), approx +/-30% derived from BIM geometry,
+          concrete/steel grades, foundation type, glazing area, stairs, finishes, and furniture
+          count. Not a substitute for a licensed structural/civil engineer&apos;s survey.
         </p>
       </div>
     </div>

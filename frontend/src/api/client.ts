@@ -21,7 +21,6 @@ import type {
   ToleranceSettings,
   TokenResponse,
   User,
-  UserRole,
 } from './types';
 
 const TOKEN_KEY = 'bg_access_token';
@@ -96,8 +95,30 @@ async function request<T>(path: string, init: RequestInit = {}, allowRefresh = t
     headers.set('Content-Type', 'application/json');
   }
 
-  const skipRefreshPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh']);
-  const resp = await fetch(`${API_BASE}/api/v1${path}`, { ...init, headers });
+  const skipRefreshPaths = new Set([
+    '/auth/login',
+    '/auth/register',
+    '/auth/refresh',
+    '/auth/otp/login',
+  ]);
+  const method = (init.method ?? 'GET').toUpperCase();
+  const maxRetries = method === 'GET' ? 2 : 0;
+  let resp: Response | null = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      resp = await fetch(`${API_BASE}/api/v1${path}`, { ...init, headers });
+      if (![502, 503, 504].includes(resp.status) || attempt === maxRetries) {
+        break;
+      }
+    } catch (err) {
+      if (attempt === maxRetries || init.signal?.aborted) throw err;
+    }
+    const backoffMs = 700 * 2 ** attempt;
+    await new Promise((resolve) => window.setTimeout(resolve, backoffMs));
+  }
+  if (!resp) {
+    throw new ApiError(503, 'Service unavailable after retry');
+  }
   if (
     resp.status === 401 &&
     allowRefresh &&
@@ -143,10 +164,39 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  register: (payload: { email: string; full_name: string; password: string; role: UserRole }) =>
+  register: (payload: {
+    email: string;
+    full_name: string;
+    password: string;
+    role: 'engineer' | 'viewer';
+  }) =>
     request<TokenResponse>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  requestEmailOtp: (email: string, purpose: 'login' | 'verify_email' = 'login') =>
+    request<{ message: string; expires_in_sec?: number; dev_otp?: string }>('/auth/otp/request', {
+      method: 'POST',
+      body: JSON.stringify({ email, purpose }),
+    }),
+
+  verifyEmailOtp: (email: string, code: string) =>
+    request<User>('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ email, code }),
+    }),
+
+  loginWithOtp: (email: string, code: string) =>
+    request<TokenResponse>('/auth/otp/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, code }),
+    }),
+
+  updatePrivacyConsent: (external_ai_consent: boolean) =>
+    request<User>('/auth/privacy', {
+      method: 'PATCH',
+      body: JSON.stringify({ external_ai_consent }),
     }),
 
   logout: (): void => {
@@ -206,18 +256,32 @@ export const api = {
 
   createProjectFromPhoto: (
     file: File,
-    opts?: { projectName?: string; location?: string; projectId?: string }
+    opts?: {
+      projectName?: string;
+      location?: string;
+      projectId?: string;
+      knownHeightM?: number;
+      knownFloorHeightM?: number;
+      knownWidthM?: number;
+      externalAiConsent?: boolean;
+    }
   ) => {
     const fd = new FormData();
     fd.append('file', file);
     if (opts?.projectName) fd.append('project_name', opts.projectName);
     if (opts?.location) fd.append('location', opts.location);
     if (opts?.projectId) fd.append('project_id', opts.projectId);
+    if (opts?.knownHeightM) fd.append('known_height_m', String(opts.knownHeightM));
+    if (opts?.knownFloorHeightM) fd.append('known_floor_height_m', String(opts.knownFloorHeightM));
+    if (opts?.knownWidthM) fd.append('known_width_m', String(opts.knownWidthM));
+    if (opts?.externalAiConsent) fd.append('external_ai_consent', 'true');
     return request<PhotoToBimResult>('/projects/from-photo', {
       method: 'POST',
       body: fd,
     });
   },
+
+  cloneProject: (id: string) => request<Project>(`/projects/${id}/clone`, { method: 'POST' }),
 
   deleteProjectPhoto: (id: string) =>
     request<Project>(`/projects/${id}/photo`, { method: 'DELETE' }),
@@ -404,6 +468,7 @@ export const api = {
     defectId: string,
     payload: {
       resolution_status?: 'open' | 'in_progress' | 'resolved';
+      review_status?: 'unreviewed' | 'confirmed' | 'rejected';
       severity?: 'critical' | 'minor' | 'missing' | 'uncertain';
       notes?: string;
     }

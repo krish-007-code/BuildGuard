@@ -399,6 +399,25 @@ export function generateBuildPreviewElements(
     const beamSpecs = computeShapeBeamSpecs(draft.shape, hw, hd);
 
     if (fl.rebar) {
+      const colSpots = computeShapeColumnCoords(draft.shape, sw, sd, draft.pillarsPerFloor);
+      colSpots.forEach(({ nx, nz }, i) => {
+        out.push({
+          id: `preview-pillar-rebar-${fl.floorNumber}-${i}`,
+          project_id: projId,
+          level_id: `lvl-${fl.floorNumber}`,
+          ifc_global_id: null,
+          ifc_type: 'IfcReinforcingBar',
+          category: 'Rebar',
+          name: `L${fl.floorNumber} Pillar Steel Rods ${i + 1}`,
+          planned_x: nx * hw,
+          planned_y: yCursor + h * 0.5,
+          planned_z: nz * hd,
+          dim_x: 0.64,
+          dim_y: h,
+          dim_z: 0.64,
+          properties_json: { shape: draft.shape, color_hex: ironColor },
+        });
+      });
       out.push({
         id: `preview-rebar-${fl.floorNumber}`,
         project_id: projId,
@@ -418,6 +437,24 @@ export function generateBuildPreviewElements(
     }
 
     if (fl.slab) {
+      if (fl.floorNumber === 1) {
+        out.push({
+          id: `preview-plinth-slab-${fl.floorNumber}`,
+          project_id: projId,
+          level_id: `lvl-${fl.floorNumber}`,
+          ifc_global_id: null,
+          ifc_type: 'IfcSlab',
+          category: 'Slabs',
+          name: `L${fl.floorNumber} Base Plinth Slab`,
+          planned_x: 0,
+          planned_y: 0.14,
+          planned_z: 0,
+          dim_x: sw,
+          dim_y: 0.28,
+          dim_z: sd,
+          properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
+        });
+      }
       out.push({
         id: `preview-slab-${fl.floorNumber}`,
         project_id: projId,
@@ -582,6 +619,18 @@ export function buildDraftToFloorsPayload(
           : []),
         ...(fl.rebar
           ? [
+              ...computeShapeColumnCoords(draft.shape, sw, sd, draft.pillarsPerFloor).map(
+                (c, p) => ({
+                  id: `pr-${fl.floorNumber}-${p}`,
+                  name: `L${fl.floorNumber} Pillar Steel Rods ${p + 1}`,
+                  type: 'Rebar',
+                  x: Number(c.nx.toFixed(2)),
+                  z: Number(c.nz.toFixed(2)),
+                  dx: 0.64,
+                  dz: 0.64,
+                  color_hex: ironColor,
+                })
+              ),
               {
                 id: `r-${fl.floorNumber}`,
                 name: `L${fl.floorNumber} ${IRON_GRADES[draft.ironGrade].label}`,

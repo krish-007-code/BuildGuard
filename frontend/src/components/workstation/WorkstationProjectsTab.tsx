@@ -1,4 +1,4 @@
-import { Camera, FolderPlus, Trash2 } from 'lucide-react';
+import { Camera, Copy, FolderPlus, Trash2 } from 'lucide-react';
 import type { Project } from '../../api/types';
 import { AuthorizedImage } from '../AuthorizedImage';
 import { ShapeBuildingIllustration } from '../ShapeBuildingIllustration';
@@ -11,6 +11,7 @@ interface WorkstationProjectsTabProps {
   photoBimPending?: boolean;
   onOpenNewProjectModal: () => void;
   onReconstructFromPhoto?: (file: File) => void;
+  onCloneProject?: (id: string) => Promise<void>;
   onSelectProjectTab: (projectId: string, tab: 'scan-compare' | 'defect-vision') => void;
   onDeleteProject: (id: string) => Promise<void>;
   onDeletePhoto?: (id: string) => Promise<void>;
@@ -24,6 +25,7 @@ export function WorkstationProjectsTab({
   photoBimPending = false,
   onOpenNewProjectModal,
   onReconstructFromPhoto,
+  onCloneProject,
   onSelectProjectTab,
   onDeleteProject,
   onDeletePhoto,
@@ -83,7 +85,8 @@ export function WorkstationProjectsTab({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
           {projects.map((p) => {
             const isSelected = p.id === activeProjectId;
-            const lockedBaseline = p.is_demo && !isAdmin;
+            const isSample = Boolean(p.is_sample || p.is_demo);
+            const lockedBaseline = isSample && !isAdmin;
             return (
               <div
                 key={p.id}
@@ -121,6 +124,11 @@ export function WorkstationProjectsTab({
                     <span className="absolute top-2 left-2 px-3 py-1 rounded-[8px] type-secondary font-bold bg-[var(--bg-panel)] text-[var(--text-main)] border border-[var(--border-thin)]">
                       {p.category}
                     </span>
+                    {isSample && (
+                      <span className="absolute top-2 right-2 px-2.5 py-1 rounded-[8px] type-secondary font-bold bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-thin)]">
+                        Sample project
+                      </span>
+                    )}
                   </div>
                   <div className="p-4 space-y-1">
                     <h2 className="type-section-heading text-[var(--text-main)]">{p.name}</h2>
@@ -151,6 +159,16 @@ export function WorkstationProjectsTab({
                     >
                       Defects
                     </button>
+                    {canEdit && isSample && onCloneProject && (
+                      <button
+                        type="button"
+                        onClick={() => void onCloneProject(p.id)}
+                        className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] font-bold type-secondary text-[var(--text-main)] flex items-center gap-1 cad-transition cursor-pointer"
+                        title="Clone sample project to your editable workspace"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> Clone
+                      </button>
+                    )}
                   </div>
                   {canEdit && projects.length > 1 && (
                     <button

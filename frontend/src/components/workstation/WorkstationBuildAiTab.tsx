@@ -412,7 +412,7 @@ export function WorkstationBuildAiTab({
               {(
                 [
                   ['pillars', `Pillars (${buildPillarsPerFloor})`],
-                  ['rebar', 'Iron rebar'],
+                  ['rebar', 'Steel rods (pillars)'],
                   ['slab', 'Cement slab'],
                   ['beams', 'Steel beams'],
                   ['stairs', 'Interior steps'],

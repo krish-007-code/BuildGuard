@@ -8,6 +8,7 @@ import { LoginGate } from '../components/LoginGate';
 import { MaterialCostPanel } from '../components/MaterialCostPanel';
 import { Modals } from '../components/Modals';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { DEFAULT_BUILD_DRAFT, generateBuildPreviewElements } from '../viewer/buildDraftUtils';
 
 describe('Resilience & UI Component Safety', () => {
   beforeEach(() => {
@@ -267,5 +268,24 @@ describe('Resilience & UI Component Safety', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply 3-point alignment' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid coordinate format');
     expect(onRunManualAlign).not.toHaveBeenCalled();
+  });
+
+  it('blocks admin role option in LoginGate registration, supports OTP tab, and generates pillar rebar + plinth/top slabs', () => {
+    render(<LoginGate />);
+    fireEvent.click(screen.getByRole('tab', { name: /Create Account/i }));
+    expect(screen.queryByRole('option', { name: /Admin/i })).toBeNull();
+    expect(screen.getByRole('option', { name: /Structural Engineer/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Email \+ OTP/i }));
+    expect(screen.getByRole('button', { name: /Send OTP/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Privacy & Terms/i }));
+    expect(
+      screen.getByRole('dialog', { name: /Privacy Policy and Engineering Terms/i })
+    ).toBeInTheDocument();
+
+    const preview = generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'p-rebar-slab');
+    expect(preview.some((el) => el.name.includes('Base Plinth Slab'))).toBe(true);
+    expect(preview.some((el) => el.name.includes('Pillar Steel Rods'))).toBe(true);
   });
 });

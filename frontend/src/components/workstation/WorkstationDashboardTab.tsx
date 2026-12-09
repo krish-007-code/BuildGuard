@@ -62,6 +62,10 @@ interface WorkstationDashboardTabProps {
   pdfPending: boolean;
   photoBimPending?: boolean;
   photoAnalysis?: PhotoToBimResult | null;
+  photoScaleFloorHeight?: string;
+  photoExternalAiConsent?: boolean;
+  onSetPhotoScaleFloorHeight?: (val: string) => void;
+  onSetPhotoExternalAiConsent?: (next: boolean) => void;
   showBuildingDimensions: boolean;
   showMeasurementsPanel: boolean;
   dashStyleMode: 'Realistic' | 'Deviation Heatmap';
@@ -100,6 +104,10 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
   pdfPending,
   photoBimPending = false,
   photoAnalysis = null,
+  photoScaleFloorHeight = '3.2',
+  photoExternalAiConsent = false,
+  onSetPhotoScaleFloorHeight,
+  onSetPhotoExternalAiConsent,
   showBuildingDimensions,
   showMeasurementsPanel,
   dashStyleMode,
@@ -133,28 +141,63 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
       {/* Overview Title & Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="type-page-title text-[var(--text-main)]">Construction Overview</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="type-page-title text-[var(--text-main)]">Construction Overview</h1>
+            {(activeProject.is_sample || activeProject.is_demo) && (
+              <span className="px-2.5 py-0.5 rounded-[8px] type-secondary font-bold bg-[var(--bg-panel)] text-[var(--text-muted)] border border-[var(--border-thin)]">
+                Sample project
+              </span>
+            )}
+          </div>
           <p className="type-secondary text-[var(--text-muted)] mt-1">{activeProject.name}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && onReconstructFromPhoto && (
-            <label className="min-h-[40px] px-4 py-2 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body flex items-center gap-2 cad-transition cursor-pointer">
-              <Camera className="w-4 h-4 text-[var(--accent)]" />
-              <span>{photoBimPending ? 'Analyzing Photo...' : 'Photo -> 3D BIM'}</span>
-              <input
-                aria-label="Upload construction photo for 3D BIM cost and defect analysis"
-                type="file"
-                accept=".png,.jpg,.jpeg,.webp"
-                disabled={photoBimPending}
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) onReconstructFromPhoto(f);
-                  e.currentTarget.value = '';
-                }}
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] px-2 py-1">
+              <label className="min-h-[36px] px-3 py-1 rounded-[6px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body flex items-center gap-2 cad-transition cursor-pointer">
+                <Camera className="w-4 h-4 text-[var(--accent)]" />
+                <span>{photoBimPending ? 'Analyzing Photo...' : 'Photo -> 3D BIM'}</span>
+                <input
+                  aria-label="Upload construction photo for 3D BIM cost and defect analysis"
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp"
+                  disabled={photoBimPending}
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) onReconstructFromPhoto(f);
+                    e.currentTarget.value = '';
+                  }}
+                />
+              </label>
+              {onSetPhotoScaleFloorHeight && (
+                <label className="flex items-center gap-1 type-secondary text-[var(--text-muted)]">
+                  <span>Floor (m)</span>
+                  <input
+                    aria-label="Known typical floor height in meters"
+                    type="number"
+                    min={2.4}
+                    max={6.0}
+                    step={0.1}
+                    value={photoScaleFloorHeight}
+                    onChange={(e) => onSetPhotoScaleFloorHeight(e.target.value)}
+                    className="w-16 min-h-[32px] px-1.5 rounded-[6px] border border-[var(--border-thin)] bg-[var(--bg-panel)] text-[var(--text-main)] cad-tabular"
+                  />
+                </label>
+              )}
+              {onSetPhotoExternalAiConsent && (
+                <label className="flex items-center gap-1 type-secondary text-[var(--text-muted)] cursor-pointer">
+                  <input
+                    aria-label="Allow external Gemini AI photo analysis"
+                    type="checkbox"
+                    checked={photoExternalAiConsent}
+                    onChange={(e) => onSetPhotoExternalAiConsent(e.target.checked)}
+                  />
+                  <span>Gemini AI consent</span>
+                </label>
+              )}
+            </div>
           )}
           <button
             type="button"
@@ -207,13 +250,40 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
                   ? 'Gemini Vision + BOQ'
                   : 'OpenCV Photogrammetry + BOQ'}
               </span>
+              <span className="px-2 py-0.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-thin)] text-[var(--text-main)] type-secondary font-bold">
+                {photoAnalysis.scale_status === 'calibrated' ? 'Calibrated' : 'Unscaled'} ·{' '}
+                {Math.round((photoAnalysis.confidence ?? 0.5) * 100)}% conf
+              </span>
             </div>
-            <p className="type-secondary text-[var(--text-muted)]">{photoAnalysis.summary}</p>
+            <p className="type-secondary text-[var(--text-muted)]">
+              {photoAnalysis.accuracy_note ?? photoAnalysis.summary}
+            </p>
             <p className="type-secondary cad-tabular text-[var(--text-main)] font-bold">
-              Est. Cost: ₹{(photoAnalysis.estimated_cost_inr / 1e5).toFixed(1)} L ($
-              {photoAnalysis.estimated_cost_usd.toLocaleString()}) · Concrete{' '}
-              {photoAnalysis.concrete_m3} m³ · Steel {photoAnalysis.steel_tonnes} t ·{' '}
-              {photoAnalysis.defects.length} visual defect(s) logged
+              {photoAnalysis.cost_label ?? 'Conceptual estimate (screening only), approx +/-30%'}: ₹
+              {(
+                (photoAnalysis.estimated_cost_inr_low ?? photoAnalysis.estimated_cost_inr * 0.7) /
+                1e5
+              ).toFixed(1)}
+              –
+              {(
+                (photoAnalysis.estimated_cost_inr_high ?? photoAnalysis.estimated_cost_inr * 1.3) /
+                1e5
+              ).toFixed(1)}{' '}
+              L ($
+              {(
+                photoAnalysis.estimated_cost_usd_low ??
+                Math.round(photoAnalysis.estimated_cost_usd * 0.7)
+              ).toLocaleString()}
+              –$
+              {(
+                photoAnalysis.estimated_cost_usd_high ??
+                Math.round(photoAnalysis.estimated_cost_usd * 1.3)
+              ).toLocaleString()}
+              ) · Concrete {photoAnalysis.concrete_m3} m³ · Steel {photoAnalysis.steel_tonnes} t ·{' '}
+              {photoAnalysis.defects.length} candidate area(s) for human review
+            </p>
+            <p className="type-secondary text-[var(--text-muted)] italic">
+              Not a substitute for a licensed structural/civil engineer&apos;s survey.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -229,7 +299,7 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
               onClick={() => onSetSimpleTab('defect-vision')}
               className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] type-secondary font-bold cursor-pointer"
             >
-              Inspect {photoAnalysis.defects.length} Defect(s)
+              Review {photoAnalysis.defects.length} Candidate(s)
             </button>
           </div>
         </div>

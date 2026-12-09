@@ -6,6 +6,9 @@ export interface User {
   full_name: string;
   role: UserRole;
   is_active: boolean;
+  email_verified?: boolean;
+  external_ai_consent?: boolean;
+  daily_ai_count?: number;
   created_at: string;
 }
 
@@ -14,6 +17,7 @@ export interface TokenResponse {
   refresh_token?: string | null;
   token_type: string;
   user: User;
+  dev_verification_otp?: string | null;
 }
 
 export interface Project {
@@ -30,6 +34,9 @@ export interface Project {
   plot_depth: number;
   show_crane: boolean;
   is_demo: boolean;
+  is_sample?: boolean;
+  reconstruction_confidence?: number | null;
+  accuracy_note?: string | null;
   photo_path: string | null;
   health_score: number;
   progress_4d: number;
@@ -274,6 +281,8 @@ export interface DefectOut {
   metric_label: string;
   source: 'manual' | 'opencv_experimental';
   resolution_status?: 'open' | 'in_progress' | 'resolved';
+  confidence?: number;
+  review_status?: 'unreviewed' | 'confirmed' | 'rejected' | string;
   notes: string;
   created_at: string;
 }
@@ -446,6 +455,8 @@ export interface PhotoDetectedDefectOut {
   bbox_y_pct: number;
   bbox_w_pct: number;
   bbox_h_pct: number;
+  confidence?: number;
+  review_status?: 'unreviewed' | 'confirmed' | 'rejected' | string;
   notes: string;
   source: string;
 }
@@ -459,12 +470,22 @@ export interface PhotoToBimResult {
   floors: number;
   footprint_shape: string;
   structural_system: string;
+  scaled?: boolean;
+  scale_status?: 'calibrated' | 'unscaled' | string;
+  confidence?: number;
+  accuracy_note?: string;
+  cost_label?: string;
+  uncertainty_pct?: number;
   concrete_m3: number;
   steel_tonnes: number;
   glazing_m2: number;
   gross_floor_area_m2: number;
   estimated_cost_inr: number;
+  estimated_cost_inr_low?: number;
+  estimated_cost_inr_high?: number;
   estimated_cost_usd: number;
+  estimated_cost_usd_low?: number;
+  estimated_cost_usd_high?: number;
   defects: PhotoDetectedDefectOut[];
   disclaimer: string;
 }
