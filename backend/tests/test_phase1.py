@@ -142,13 +142,25 @@ async def test_settings_and_schema_export(client: httpx.AsyncClient) -> None:
     )
     assert glob_denied.status_code == 403
 
-    # Project-scoped tolerance validation rejects invalid ordering (minor <= match -> 400)
-    bad_upd = await client.patch(
+    # Starter sample project settings mutation must be forbidden (403) for non-admins
+    starter_denied = await client.patch(
         "/api/v1/settings?project_id=demo-meridian-tower",
+        headers=eng_hdrs,
+        json={"match_threshold_mm": 4.0},
+    )
+    assert starter_denied.status_code == 403
+
+    # Project-scoped tolerance validation on owned project rejects invalid ordering (minor <= match -> 400)
+    proj_r = await client.post("/api/v1/projects", headers=eng_hdrs, json={"name": "Tolerance Test Site"})
+    assert proj_r.status_code == 201
+    own_pid = proj_r.json()["id"]
+    bad_upd = await client.patch(
+        f"/api/v1/settings?project_id={own_pid}",
         headers=eng_hdrs,
         json={"match_threshold_mm": 30.0, "minor_threshold_mm": 10.0},
     )
     assert bad_upd.status_code == 400
+    await client.delete(f"/api/v1/projects/{own_pid}", headers=eng_hdrs)
 
     schema_file = Path(__file__).resolve().parents[1] / "schema.sql"
     assert schema_file.is_file()

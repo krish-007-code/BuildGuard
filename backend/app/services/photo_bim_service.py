@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 
+from app.core.config import settings
 from app.core.logging_utils import log_event
 
 logger = logging.getLogger("buildguard.photo_bim")
@@ -39,6 +40,12 @@ SHAPE_FILL_FACTORS: dict[str, float] = {
     "cylinder": 0.785,
 }
 
+SURVEY_DISCLAIMER = "Not a substitute for a licensed structural/civil engineer's survey."
+
+
+def conceptual_estimate_label() -> str:
+    return f"Conceptual estimate (screening only), approx +/-{settings.COST_UNCERTAINTY_PCT}%"
+
 
 @dataclass
 class PhotoDetectedDefect:
@@ -51,6 +58,8 @@ class PhotoDetectedDefect:
     bbox_h_pct: float
     metric_label: str
     notes: str
+    confidence: float = 0.55
+    review_status: str = "unreviewed"
 
 
 @dataclass
@@ -72,7 +81,17 @@ class PhotoBimAnalysis:
     glazing_m2: float
     gross_floor_area_m2: float
     estimated_cost_inr: float
+    estimated_cost_inr_low: float
+    estimated_cost_inr_high: float
     estimated_cost_usd: float
+    estimated_cost_usd_low: float
+    estimated_cost_usd_high: float
+    scaled: bool
+    scale_status: str  # "calibrated" | "unscaled"
+    confidence: float
+    accuracy_note: str
+    cost_label: str
+    uncertainty_pct: int
     summary: str
     defects: list[PhotoDetectedDefect]
 
@@ -87,7 +106,7 @@ def compute_photo_boq_estimate(
     foundation_type: str,
     pillars_per_floor: int,
 ) -> tuple[float, float, float, float, float, float]:
-    """Compute deterministic structural BOQ quantities and INR/USD cost estimate."""
+    """Compute conceptual structural BOQ quantities and screening INR/USD cost estimate."""
     fill = SHAPE_FILL_FACTORS.get(footprint_shape, 1.0)
     gfa_m2 = round(plot_width_m * plot_depth_m * fill * floors, 1)
     pillar_elements = floors * pillars_per_floor
@@ -98,7 +117,6 @@ def compute_photo_boq_estimate(
     steel_tonnes = round(concrete_m3 * 0.115 * sys_steel_mult, 1)
     glazing_m2 = round((2.0 * (plot_width_m + plot_depth_m)) * (floors * 2.1) * 0.35, 1)
 
-    # Standard deterministic civil BOQ unit rates (INR / m3 concrete, INR / tonne rebar, finishes + MEP)
     cost_inr = round(
         concrete_m3 * 7600.0 + steel_tonnes * 69500.0 + glazing_m2 * 4850.0 + gfa_m2 * 14500.0,
         0,
@@ -137,6 +155,16 @@ def build_photo_floors_payload(
                     "z": az,
                 }
             )
+            elements.append(
+                {
+                    "name": f"L{idx + 1} Pillar Steel Rods {tag}",
+                    "type": "Rebar",
+                    "x": ax,
+                    "z": az,
+                    "dx": 0.62,
+                    "dz": 0.62,
+                }
+            )
         elements.append({"name": f"L{idx + 1} Beam N", "type": "Beams", "x": 0.0, "z": -0.95})
         elements.append({"name": f"L{idx + 1} Beam S", "type": "Beams", "x": 0.0, "z": 0.95})
         elements.append({"name": f"L{idx + 1} Wall W", "type": "Walls", "x": -0.95, "z": 0.0})
@@ -161,6 +189,123 @@ def build_photo_floors_payload(
     return floor_list
 
 
+def extract_surface_defect_candidates(
+    gray: np.ndarray,
+    *,
+    max_candidates: int = 4,
+) -> list[PhotoDetectedDefect]:
+    """
+    Detect filtered surface crack/void candidate areas for human review.
+    Suppresses blank images, soft shadow gradients, and uniform high-frequency texture noise.
+    """
+    h, w = gray.shape[:2]
+    if h < 16 or w < 16:
+        return []
+
+    global_std = float(np.std(gray))
+    if global_std < 8.5:
+        return []
+
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    edges = cv2.Canny(blurred, 55, 165)
+    global_edge_density = float(np.mean(edges > 0))
+    # Uniform repetitive texture (heavy foliage/gravel/noise without coherent crack morphology)
+    if global_edge_density > 0.34:
+        return []
+
+    dilated = cv2.dilate(edges, np.ones((3, 3), np.uint8), iterations=1)
+    contours, _ = cv2.findContours(dilated, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+
+    img_area = float(w * h)
+    min_area = img_area * settings.DEFECT_MIN_AREA_RATIO
+    max_area = img_area * settings.DEFECT_MAX_AREA_RATIO
+    min_len_px = max(settings.DEFECT_MIN_LENGTH_PX, int(min(w, h) * 0.05))
+    min_edge_density = settings.DEFECT_MIN_EDGE_DENSITY
+
+    defects: list[PhotoDetectedDefect] = []
+    seen_boxes: list[tuple[int, int, int, int]] = []
+    gray_mean = float(np.mean(gray))
+
+    for cnt in sorted(contours, key=cv2.contourArea, reverse=True):
+        x, y, cw, ch = cv2.boundingRect(cnt)
+        bbox_area = float(cw * ch)
+        cnt_area = float(cv2.contourArea(cnt))
+        if bbox_area < min_area or cnt_area > max_area:
+            continue
+        if max(cw, ch) < min_len_px:
+            continue
+
+        rect = cv2.minAreaRect(cnt)
+        rw, rh = rect[1]
+        major = max(rw, rh, float(max(cw, ch)))
+        minor = max(1.0, min(rw, rh) if min(rw, rh) > 0 else float(min(cw, ch)))
+        elongation = major / minor
+
+        roi = gray[y : y + ch, x : x + cw]
+        roi_edges = edges[y : y + ch, x : x + cw]
+        edge_density = float(np.mean(roi_edges > 0))
+        roi_std = float(np.std(roi))
+        roi_mean = float(np.mean(roi))
+
+        effective_edge_min = min_edge_density * (0.65 if elongation >= 2.2 else 1.0)
+        if edge_density < effective_edge_min or roi_std < 12.0:
+            continue
+        # Reject uniform textured patches unless distinctly elongated
+        if edge_density > max(0.38, global_edge_density * 2.5) and elongation < 2.2:
+            continue
+
+        if any(
+            abs(x - sx) < w * 0.04 and abs(y - sy) < h * 0.04 and abs(cw - sw) < w * 0.06
+            for sx, sy, sw, _ in seen_boxes
+        ):
+            continue
+
+        contrast_pct = round(roi_std / max(1.0, roi_mean) * 100.0, 1)
+        is_dark_void = roi_mean < gray_mean * 0.72 and contrast_pct >= 24.0
+        is_crack = elongation >= 2.2
+
+        if not is_crack and not is_dark_void and contrast_pct < 26.0:
+            continue
+
+        seen_boxes.append((x, y, cw, ch))
+        if is_crack:
+            d_type = "Surface Crack / Linear Seam"
+            title = f"Linear Candidate #{len(defects) + 1}"
+            sev = "critical" if contrast_pct > 36.0 else "minor"
+            conf = round(
+                float(np.clip(0.45 + min(0.35, elongation * 0.05) + min(0.12, contrast_pct / 400.0), 0.35, 0.90)), 2
+            )
+        elif is_dark_void:
+            d_type = "Honeycomb / Moisture Void"
+            title = f"Void / Dark Zone Candidate #{len(defects) + 1}"
+            sev = "minor" if contrast_pct > 25.0 else "uncertain"
+            conf = round(float(np.clip(0.40 + min(0.25, contrast_pct / 200.0), 0.35, 0.80)), 2)
+        else:
+            d_type = "Facade / Formwork Irregularity"
+            title = f"Surface Candidate #{len(defects) + 1}"
+            sev = "uncertain"
+            conf = round(float(np.clip(0.35 + min(0.20, edge_density), 0.30, 0.70)), 2)
+
+        defects.append(
+            PhotoDetectedDefect(
+                title=title,
+                defect_type=d_type,
+                severity=sev,
+                bbox_x_pct=round((x / w) * 100.0, 2),
+                bbox_y_pct=round((y / h) * 100.0, 2),
+                bbox_w_pct=round((cw / w) * 100.0, 2),
+                bbox_h_pct=round((ch / h) * 100.0, 2),
+                metric_label=f"Contrast {contrast_pct}% · Conf {int(conf * 100)}%",
+                notes="Candidate area for human review (automated OpenCV filter); confirm on site.",
+                confidence=conf,
+                review_status="unreviewed",
+            )
+        )
+        if len(defects) >= max_candidates:
+            break
+    return defects
+
+
 def _analyze_with_opencv(
     raw_bytes: bytes, custom_name: str | None = None
 ) -> tuple[dict[str, Any], list[PhotoDetectedDefect], int, int]:
@@ -181,7 +326,6 @@ def _analyze_with_opencv(
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
 
-    # Estimate architectural proportions and floor periodicity from Sobel horizontal bands
     sobel_y = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
     row_energy = sobel_y.mean(axis=1)
     row_smooth = np.convolve(row_energy, np.ones(max(3, h // 40)) / max(3, h // 40), mode="same")
@@ -204,7 +348,6 @@ def _analyze_with_opencv(
     plot_depth = round(float(np.clip(plot_width * (0.78 if aspect > 1.2 else 0.88), 8.0, 22.0)), 1)
     floor_height = 3.2 if floors <= 4 else 3.4
 
-    # Material inference from color/saturation distribution
     sat_mean = float(hsv[:, :, 1].mean())
     blue_ratio = float(np.mean((hsv[:, :, 0] >= 85) & (hsv[:, :, 0] <= 130) & (hsv[:, :, 1] > 45)))
     if blue_ratio > 0.18:
@@ -214,7 +357,6 @@ def _analyze_with_opencv(
     else:
         structural_system = "rcc"
 
-    # Shape estimate from foreground massing distribution
     edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 55, 165)
     thirds = np.array_split(edges, 3, axis=1)
     l_mass, c_mass, r_mass = [float(t.mean()) if t.size > 0 else 0.0 for t in thirds]
@@ -225,57 +367,7 @@ def _analyze_with_opencv(
     else:
         footprint_shape = "rectangle"
 
-    # Surface defect / anomaly detection using morphological crack & spall contours
-    dilated = cv2.dilate(edges, np.ones((3, 3), np.uint8), iterations=1)
-    contours, _ = cv2.findContours(dilated, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-    defects: list[PhotoDetectedDefect] = []
-    min_area = (w * h) * 0.0012
-    max_area = (w * h) * 0.35
-    seen_boxes: list[tuple[int, int, int, int]] = []
-    for cnt in sorted(contours, key=cv2.contourArea, reverse=True):
-        x, y, cw, ch = cv2.boundingRect(cnt)
-        area = cw * ch
-        if area < min_area or area > max_area:
-            continue
-        # Skip nearly duplicate / concentric boxes already captured
-        if any(
-            abs(x - sx) < w * 0.04 and abs(y - sy) < h * 0.04 and abs(cw - sw) < w * 0.06
-            for sx, sy, sw, _ in seen_boxes
-        ):
-            continue
-        seen_boxes.append((x, y, cw, ch))
-        roi = gray[y : y + ch, x : x + cw]
-        contrast_pct = round(float(np.std(roi) / max(1.0, float(np.mean(roi))) * 100.0), 1)
-        ratio = max(cw, ch) / max(1, min(cw, ch))
-        if ratio >= 2.8:
-            d_type = "Surface Crack / Linear Seam"
-            title = f"Linear Anomaly #{len(defects) + 1}"
-            sev = "critical" if contrast_pct > 36.0 else "minor"
-        elif float(np.mean(roi)) < float(np.mean(gray)) * 0.72:
-            d_type = "Honeycomb / Moisture Void"
-            title = f"Dark Masonry/Concrete Zone #{len(defects) + 1}"
-            sev = "minor" if contrast_pct > 25.0 else "uncertain"
-        else:
-            d_type = "Facade / Formwork Irregularity"
-            title = f"Surface Region #{len(defects) + 1}"
-            sev = "uncertain"
-
-        defects.append(
-            PhotoDetectedDefect(
-                title=title,
-                defect_type=d_type,
-                severity=sev,
-                bbox_x_pct=round((x / w) * 100.0, 2),
-                bbox_y_pct=round((y / h) * 100.0, 2),
-                bbox_w_pct=round((cw / w) * 100.0, 2),
-                bbox_h_pct=round((ch / h) * 100.0, 2),
-                metric_label=f"Contrast {contrast_pct}%",
-                notes="OpenCV edge/contrast anomaly candidate extracted from photo; inspect on site.",
-            )
-        )
-        if len(defects) >= 4:
-            break
-
+    defects = extract_surface_defect_candidates(gray, max_candidates=4)
     clean_title = (custom_name or "").strip() or f"Photo BIM Structure ({floors}F {footprint_shape.upper()})"
     geo = {
         "building_name": clean_title,
@@ -290,7 +382,7 @@ def _analyze_with_opencv(
         "summary": (
             f"OpenCV photogrammetry estimated a {floors}-floor {structural_system.upper()} "
             f"{footprint_shape} structure (~{plot_width}m x {plot_depth}m) "
-            f"with {len(defects)} visual inspection zone(s)."
+            f"with {len(defects)} candidate area(s) for human review."
         ),
     }
     return geo, defects, width_px, height_px
@@ -302,7 +394,7 @@ def _try_gemini_photo_analysis(
     api_key: str,
     fallback_geo: dict[str, Any],
 ) -> tuple[dict[str, Any], list[PhotoDetectedDefect]] | None:
-    """Optionally enrich photo-to-BIM extraction & defect localization with Gemini Vision."""
+    """Optionally enrich photo-to-BIM extraction & candidate localization with Gemini Vision."""
     if not api_key.strip():
         return None
     try:
@@ -322,20 +414,21 @@ def _try_gemini_photo_analysis(
             '  "floors": integer 1..12,\n'
             '  "plot_width_m": number 6..40,\n'
             '  "plot_depth_m": number 6..35,\n'
-            '  "floor_height_m": number 2.8..4.5,\n'
+            '  "floor_height_m": number 2.4..6.0,\n'
             '  "pillars_per_floor": integer 4 or 6,\n'
             '  "summary": "2-sentence construction & structural observation noting photo estimation limits",\n'
             '  "defects": [\n'
             "    {\n"
-            '      "title": "short defect title",\n'
+            '      "title": "short candidate title",\n'
             '      "defect_type": "Structural Crack | Spalling | Exposed Rebar | Dampness | Formwork Alignment",\n'
             '      "severity": "critical | minor | uncertain",\n'
+            '      "confidence": number 0.2..0.95,\n'
             '      "bbox_x_pct": 0..90,\n'
             '      "bbox_y_pct": 0..90,\n'
             '      "bbox_w_pct": 5..60,\n'
             '      "bbox_h_pct": 5..60,\n'
             '      "metric_label": "short visual estimate",\n'
-            '      "notes": "concise engineering note"\n'
+            '      "notes": "concise candidate note for human review"\n'
             "    }\n"
             "  ]\n"
             "}"
@@ -370,7 +463,7 @@ def _try_gemini_photo_analysis(
         width_m = round(float(np.clip(float(parsed.get("plot_width_m", fallback_geo["plot_width_m"])), 6.0, 45.0)), 1)
         depth_m = round(float(np.clip(float(parsed.get("plot_depth_m", fallback_geo["plot_depth_m"])), 6.0, 40.0)), 1)
         floor_h = round(
-            float(np.clip(float(parsed.get("floor_height_m", fallback_geo["floor_height_m"])), 2.8, 4.5)), 2
+            float(np.clip(float(parsed.get("floor_height_m", fallback_geo["floor_height_m"])), 2.4, 6.0)), 2
         )
         pillars = 6 if int(parsed.get("pillars_per_floor", 4)) >= 6 else 4
 
@@ -400,6 +493,7 @@ def _try_gemini_photo_analysis(
                 by = round(float(np.clip(float(item.get("bbox_y_pct", 15.0)), 0.0, 92.0)), 2)
                 bw = round(float(np.clip(float(item.get("bbox_w_pct", 20.0)), 3.0, 98.0 - bx)), 2)
                 bh = round(float(np.clip(float(item.get("bbox_h_pct", 20.0)), 3.0, 98.0 - by)), 2)
+                conf = round(float(np.clip(float(item.get("confidence", 0.62)), 0.15, 0.95)), 2)
                 defects.append(
                     PhotoDetectedDefect(
                         title=str(item.get("title", "Observed Anomaly"))[:120],
@@ -409,8 +503,12 @@ def _try_gemini_photo_analysis(
                         bbox_y_pct=by,
                         bbox_w_pct=bw,
                         bbox_h_pct=bh,
-                        metric_label=str(item.get("metric_label", "Vision check"))[:60],
-                        notes=str(item.get("notes", "Vision-assisted finding; confirm with on-site inspection."))[:500],
+                        metric_label=str(item.get("metric_label", "Vision candidate"))[:60],
+                        notes=str(
+                            item.get("notes", "Vision-assisted candidate area for human review; confirm on site.")
+                        )[:500],
+                        confidence=conf,
+                        review_status="unreviewed",
                     )
                 )
         return geo, defects
@@ -425,8 +523,18 @@ def analyze_building_photo(
     ext: str,
     gemini_api_key: str = "",
     custom_name: str | None = None,
+    known_height_m: float | None = None,
+    known_floor_height_m: float | None = None,
+    known_width_m: float | None = None,
 ) -> PhotoBimAnalysis:
-    """Analyze a construction/building photo into a 3D BIM model specification, BOQ cost estimate, and defects."""
+    """Analyze a construction photo into calibrated/unscaled 3D BIM spec, conceptual +/-30% BOQ, and candidates."""
+    if known_floor_height_m is not None and not (2.4 <= known_floor_height_m <= 6.0):
+        raise ValueError("Typical floor height must be between 2.4m and 6.0m")
+    if known_height_m is not None and not (2.4 <= known_height_m <= 220.0):
+        raise ValueError("Known building height must be between 2.4m and 220.0m")
+    if known_width_m is not None and not (3.0 <= known_width_m <= 200.0):
+        raise ValueError("Known facade width must be between 3.0m and 200.0m")
+
     cv_geo, cv_defects, width_px, height_px = _analyze_with_opencv(raw_bytes, custom_name=custom_name)
     mime_map = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
     mime = mime_map.get(ext.lower(), "image/jpeg")
@@ -443,15 +551,52 @@ def analyze_building_photo(
         geo, defects = cv_geo, cv_defects
         mode = "opencv_photogrammetry"
 
+    floors = int(geo["floors"])
+    floor_h = float(geo["floor_height_m"])
+    plot_width = float(geo["plot_width_m"])
+    plot_depth = float(geo["plot_depth_m"])
+
+    has_scale = any(v is not None for v in (known_height_m, known_floor_height_m, known_width_m))
+    if known_floor_height_m is not None:
+        floor_h = round(float(known_floor_height_m), 2)
+    if known_height_m is not None:
+        if known_floor_height_m is None:
+            floor_h = round(float(np.clip(known_height_m / max(1, floors), 2.4, 6.0)), 2)
+        else:
+            floors = max(1, min(60, round(known_height_m / floor_h)))
+    if known_width_m is not None:
+        aspect_ratio = plot_depth / max(1.0, plot_width)
+        plot_width = round(float(known_width_m), 1)
+        plot_depth = round(float(np.clip(plot_width * aspect_ratio, 4.0, 200.0)), 1)
+
+    res_bonus = 0.08 if min(width_px, height_px) >= 480 else 0.0
+    if has_scale:
+        scale_status = "calibrated"
+        base_conf = 0.72 if mode == "gemini_vision" else 0.64
+        confidence = round(float(np.clip(base_conf + res_bonus, 0.55, 0.88)), 2)
+        accuracy_note = (
+            f"Calibrated against user reference dimension ({conceptual_estimate_label()}). {SURVEY_DISCLAIMER}"
+        )
+    else:
+        scale_status = "unscaled"
+        confidence = round(float(np.clip(0.34 + res_bonus, 0.25, 0.48)), 2)
+        accuracy_note = (
+            f"UNSCALED single-photo approximation (no metric reference provided; {conceptual_estimate_label()}). "
+            f"{SURVEY_DISCLAIMER}"
+        )
+
     concrete_m3, steel_tonnes, glazing_m2, gfa_m2, cost_inr, cost_usd = compute_photo_boq_estimate(
-        plot_width_m=float(geo["plot_width_m"]),
-        plot_depth_m=float(geo["plot_depth_m"]),
-        floors=int(geo["floors"]),
+        plot_width_m=plot_width,
+        plot_depth_m=plot_depth,
+        floors=floors,
         footprint_shape=str(geo["footprint_shape"]),
         structural_system=str(geo["structural_system"]),
         foundation_type=str(geo["foundation_type"]),
         pillars_per_floor=int(geo["pillars_per_floor"]),
     )
+    unc_pct = int(settings.COST_UNCERTAINTY_PCT)
+    low_mult = max(0.1, 1.0 - (unc_pct / 100.0))
+    high_mult = 1.0 + (unc_pct / 100.0)
 
     return PhotoBimAnalysis(
         analysis_mode=mode,
@@ -459,10 +604,10 @@ def analyze_building_photo(
         footprint_shape=str(geo["footprint_shape"]),
         foundation_type=str(geo["foundation_type"]),
         structural_system=str(geo["structural_system"]),
-        floors=int(geo["floors"]),
-        plot_width_m=float(geo["plot_width_m"]),
-        plot_depth_m=float(geo["plot_depth_m"]),
-        floor_height_m=float(geo["floor_height_m"]),
+        floors=floors,
+        plot_width_m=plot_width,
+        plot_depth_m=plot_depth,
+        floor_height_m=floor_h,
         pillars_per_floor=int(geo["pillars_per_floor"]),
         width_px=width_px,
         height_px=height_px,
@@ -471,7 +616,17 @@ def analyze_building_photo(
         glazing_m2=glazing_m2,
         gross_floor_area_m2=gfa_m2,
         estimated_cost_inr=cost_inr,
+        estimated_cost_inr_low=round(cost_inr * low_mult, 0),
+        estimated_cost_inr_high=round(cost_inr * high_mult, 0),
         estimated_cost_usd=cost_usd,
+        estimated_cost_usd_low=round(cost_usd * low_mult, 0),
+        estimated_cost_usd_high=round(cost_usd * high_mult, 0),
+        scaled=has_scale,
+        scale_status=scale_status,
+        confidence=confidence,
+        accuracy_note=accuracy_note,
+        cost_label=conceptual_estimate_label(),
+        uncertainty_pct=unc_pct,
         summary=str(geo["summary"]),
         defects=defects,
     )

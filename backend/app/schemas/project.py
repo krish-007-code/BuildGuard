@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -39,6 +39,25 @@ class ProjectUpdate(BaseModel):
     show_crane: bool | None = None
 
 
+class ProjectMemberCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=255)
+    role: Literal["editor", "viewer"] = "viewer"
+
+
+class ProjectMemberOut(BaseModel):
+    id: str
+    project_id: str
+    user_id: str
+    user_email: str = ""
+    user_full_name: str = ""
+    role: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class LevelOut(BaseModel):
     id: str
     project_id: str
@@ -74,6 +93,9 @@ class ElementOut(BaseModel):
 class ProjectOut(ProjectBase):
     id: str
     is_demo: bool
+    is_sample: bool = False
+    reconstruction_confidence: float | None = None
+    accuracy_note: str | None = None
     photo_path: str | None
     health_score: float
     progress_4d: float

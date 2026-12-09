@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -14,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.upload_utils import assert_path_within_storage, sanitize_upload_filename
+from app.core.storage import load_artifact_bytes, store_artifact_file
+from app.core.upload_utils import sanitize_upload_filename
 from app.models.entities import (
     AlignmentRun,
     BuildDesign,
@@ -114,14 +113,15 @@ def generate_project_report(
         settings_row=settings_row,
         db=db,
     )
+    stored_pdf_ref = store_artifact_file(f"reports/{report_id}.pdf", pdf_path, content_type="application/pdf")
 
     rep = Report(
         id=report_id,
         project_id=project_id,
         title=payload.title.strip(),
-        file_path=str(pdf_path),
+        file_path=stored_pdf_ref,
         reviewer_name=current_user.full_name,
-        is_demo=project.is_demo,
+        is_demo=bool(project.is_demo or project.is_sample),
         summary_json=summary,
         created_by=current_user.id,
     )
@@ -145,13 +145,18 @@ def download_report_pdf(
     report_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> FileResponse:
+) -> Response:
     rep = db.get(Report, report_id)
     if rep is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF report not found")
     _ = get_authorized_project(db, rep.project_id, current_user)
-    safe_path = assert_path_within_storage(Path(rep.file_path), settings.storage_path)
-    if not safe_path.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF report not found")
+    try:
+        pdf_bytes = load_artifact_bytes(rep.file_path)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF report not found") from exc
     safe_filename = sanitize_upload_filename(f"{rep.title}.pdf", "audit_report.pdf")
-    return FileResponse(safe_path, media_type="application/pdf", filename=safe_filename)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
+    )

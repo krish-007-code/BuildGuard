@@ -91,7 +91,7 @@ def submit_review(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ReviewOut:
-    proj = get_authorized_project(db, payload.project_id, current_user)
+    proj = get_authorized_project(db, payload.project_id, current_user, allow_shared_template=False, require_write=True)
     el = db.get(Element, payload.element_id)
     if el is None or el.project_id != proj.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element or project not found")

@@ -2,16 +2,13 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from io import BytesIO
 from pathlib import Path
 from typing import Any, Literal
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
-from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,9 +17,12 @@ from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.upload_utils import assert_path_within_storage, read_upload_bounded
+from app.core.guardrails import sanitize_and_validate_image_bytes
+from app.core.storage import load_artifact_bytes, store_artifact_bytes
+from app.core.upload_utils import read_upload_bounded
 from app.models.entities import Defect, Element, Photo, User
 from app.services.audit import record_audit
+from app.services.photo_bim_service import extract_surface_defect_candidates
 
 router = APIRouter(tags=["DefectVision Photos & Defects"])
 
@@ -57,6 +57,8 @@ class DefectCreate(BaseModel):
     bbox_h_pct: float = Field(gt=0.0, le=100.0)
     metric_label: str = Field(default="", max_length=80)
     source: str = Field(default="manual", pattern="^(manual|opencv_experimental|gemini_vision)$")
+    confidence: float = Field(default=0.75, ge=0.0, le=1.0)
+    review_status: Literal["unreviewed", "confirmed", "rejected"] = "unreviewed"
     notes: str = Field(default="", max_length=2000)
 
 
@@ -64,6 +66,7 @@ class DefectUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     resolution_status: Literal["open", "in_progress", "resolved"] | None = None
+    review_status: Literal["unreviewed", "confirmed", "rejected"] | None = None
     severity: Literal["critical", "minor", "missing", "uncertain"] | None = None
     notes: str | None = Field(default=None, max_length=2000)
 
@@ -82,6 +85,8 @@ class DefectOut(BaseModel):
     metric_label: str
     source: str
     resolution_status: str = "open"
+    confidence: float = 0.5
+    review_status: str = "unreviewed"
     notes: str
     created_at: datetime
 
@@ -123,7 +128,7 @@ async def upload_inspection_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> PhotoOut:
-    _proj = get_authorized_project(db, project_id, current_user)
+    _proj = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
     if element_id is not None:
         el = db.get(Element, element_id)
         if el is None or el.project_id != project_id:
@@ -133,28 +138,19 @@ async def upload_inspection_photo(
     if ext not in ALLOWED_IMAGE_EXTS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Allowed image formats: PNG, JPG, WEBP")
 
-    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    max_bytes = settings.PHOTO_MAX_UPLOAD_MB * 1024 * 1024
     raw = await read_upload_bounded(
         file,
         max_bytes=max_bytes,
         empty_detail="Invalid image file size",
         oversized_detail="Invalid image file size",
     )
-
-    def _decode_image_size(payload_bytes: bytes) -> tuple[int, int]:
-        with Image.open(BytesIO(payload_bytes)) as img:
-            size = img.size
-            img.verify()
-        return size
-
-    try:
-        width_px, height_px = await run_in_threadpool(_decode_image_size, raw)
-    except (UnidentifiedImageError, OSError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Corrupt image file") from exc
+    clean_raw, width_px, height_px, img_content_type = await run_in_threadpool(
+        sanitize_and_validate_image_bytes, raw, ext
+    )
 
     photo_id = str(uuid.uuid4())
-    dest = settings.storage_path / "photos" / f"insp_{photo_id}{ext}"
-    dest.write_bytes(raw)
+    stored_ref = store_artifact_bytes(f"photos/insp_{photo_id}{ext}", clean_raw, content_type=img_content_type)
 
     photo = Photo(
         id=photo_id,
@@ -162,7 +158,7 @@ async def upload_inspection_photo(
         element_id=element_id,
         title=title.strip(),
         location_label=location_label.strip(),
-        file_path=str(dest),
+        file_path=stored_ref,
         width_px=width_px,
         height_px=height_px,
         uploaded_by=current_user.id,
@@ -187,16 +183,20 @@ def get_photo_image(
     photo_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> FileResponse:
+) -> Response:
     photo = db.get(Photo, photo_id)
     if photo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
     _ = get_authorized_project(db, photo.project_id, current_user)
-    photos_root = (settings.storage_path / "photos").resolve()
-    candidate = Path(photo.file_path).resolve()
-    if photos_root not in candidate.parents or not candidate.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
-    return FileResponse(candidate)
+    try:
+        data = load_artifact_bytes(photo.file_path)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found") from exc
+    ext = Path(photo.file_path).suffix.lower()
+    media = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(
+        ext, "image/jpeg"
+    )
+    return Response(content=data, media_type=media)
 
 
 @router.get("/defects/photo/{photo_id}", response_model=list[DefectOut])
@@ -219,7 +219,7 @@ def create_defect_box(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> DefectOut:
-    _ = get_authorized_project(db, payload.project_id, current_user)
+    _ = get_authorized_project(db, payload.project_id, current_user, allow_shared_template=False, require_write=True)
     photo = db.get(Photo, payload.photo_id)
     if photo is None or photo.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found for project")
@@ -236,6 +236,8 @@ def create_defect_box(
         bbox_h_pct=payload.bbox_h_pct,
         metric_label=payload.metric_label.strip(),
         source=payload.source,
+        confidence=payload.confidence,
+        review_status=payload.review_status,
         notes=payload.notes.strip(),
         created_by=current_user.id,
     )
@@ -266,7 +268,7 @@ def update_defect_box(
     df = db.get(Defect, defect_id)
     if df is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
-    _ = get_authorized_project(db, df.project_id, current_user)
+    _ = get_authorized_project(db, df.project_id, current_user, allow_shared_template=False, require_write=True)
     updates = payload.model_dump(exclude_unset=True)
     for k, v in updates.items():
         if isinstance(v, str):
@@ -279,7 +281,7 @@ def update_defect_box(
         entity_id=df.id,
         project_id=df.project_id,
         user_id=current_user.id,
-        details={"resolution_status": df.resolution_status},
+        details={"resolution_status": df.resolution_status, "review_status": df.review_status},
     )
     db.commit()
     db.refresh(df)
@@ -296,7 +298,7 @@ def delete_defect_box(
     df = db.get(Defect, defect_id)
     if df is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
-    _ = get_authorized_project(db, df.project_id, current_user)
+    _ = get_authorized_project(db, df.project_id, current_user, allow_shared_template=False, require_write=True)
     pid = df.project_id
     record_audit(
         db,
@@ -317,50 +319,45 @@ async def suggest_cracks_opencv(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> dict[str, Any]:
-    """Optional OpenCV edge/contour crack suggestion explicitly marked experimental."""
+    """Filtered OpenCV edge/contour candidate areas for human review."""
     photo = db.get(Photo, photo_id)
     if photo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
     _ = get_authorized_project(db, photo.project_id, current_user)
-    safe_photo_path = assert_path_within_storage(Path(photo.file_path), settings.storage_path)
-    if not safe_photo_path.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    try:
+        raw_bytes = load_artifact_bytes(photo.file_path)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found") from exc
 
-    def _detect_edges(file_path: str) -> list[dict[str, Any]]:
-        raw_bytes = np.fromfile(file_path, dtype=np.uint8)
-        img = cv2.imdecode(raw_bytes, cv2.IMREAD_GRAYSCALE)
+    def _detect_edges(payload_bytes: bytes) -> list[dict[str, Any]]:
+        arr = np.frombuffer(payload_bytes, dtype=np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_GRAYSCALE)
         if img is None:
             raise ValueError("Unable to decode image")
-        h, w = img.shape[:2]
-        blur = cv2.GaussianBlur(img, (5, 5), 0)
-        edges = cv2.Canny(blur, 60, 170)
-        kernel = np.ones((5, 5), np.uint8)
-        dilated = cv2.dilate(edges, kernel, iterations=1)
-        contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-        out: list[dict[str, Any]] = []
-        for cnt in sorted(contours, key=cv2.contourArea, reverse=True)[:5]:
-            x, y, cw, ch = cv2.boundingRect(cnt)
-            if cw * ch < (w * h) * 0.002:
-                continue
-            out.append(
-                {
-                    "bbox_x_pct": round((x / w) * 100.0, 2),
-                    "bbox_y_pct": round((y / h) * 100.0, 2),
-                    "bbox_w_pct": round((cw / w) * 100.0, 2),
-                    "bbox_h_pct": round((ch / h) * 100.0, 2),
-                    "label": "Experimental OpenCV Edge Candidate — needs human check",
-                }
-            )
-        return out
+        candidates = extract_surface_defect_candidates(img, max_candidates=5)
+        return [
+            {
+                "bbox_x_pct": c.bbox_x_pct,
+                "bbox_y_pct": c.bbox_y_pct,
+                "bbox_w_pct": c.bbox_w_pct,
+                "bbox_h_pct": c.bbox_h_pct,
+                "confidence": c.confidence,
+                "review_status": c.review_status,
+                "severity": c.severity,
+                "label": f"Candidate area for human review · {c.metric_label}",
+            }
+            for c in candidates
+        ]
 
     try:
-        suggestions = await run_in_threadpool(_detect_edges, str(safe_photo_path))
+        suggestions = await run_in_threadpool(_detect_edges, raw_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     return {
         "photo_id": photo_id,
-        "experimental_warning": "Experimental OpenCV edge detector — needs human check. Not a structural diagnosis.",
+        "experimental_warning": (
+            "Experimental OpenCV candidate areas for human review — requires confirmation/rejection by an engineer."
+        ),
         "suggestions": suggestions,
     }

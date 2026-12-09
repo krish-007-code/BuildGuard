@@ -87,6 +87,46 @@ def health_check() -> JSONResponse:
     return JSONResponse(status_code=200, content={"status": "ok", "app": settings.APP_NAME, "db": "ok"})
 
 
+@app.get("/health/ready", tags=["Health"])
+def readiness_check() -> JSONResponse:
+    """Deep readiness probe checking SQL database, object storage backend, and optional Redis."""
+    checks: dict[str, str] = {"db": "ok", "storage": settings.STORAGE_BACKEND.lower(), "redis": "not_configured"}
+    healthy = True
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+    except Exception:
+        checks["db"] = "unavailable"
+        healthy = False
+
+    if settings.STORAGE_BACKEND.strip().lower() == "s3":
+        try:
+            from app.core.storage import get_storage
+
+            _ = get_storage().exists("health-probe")
+            checks["storage"] = "s3_ok"
+        except Exception:
+            checks["storage"] = "s3_unavailable"
+            healthy = False
+
+    if settings.REDIS_URL and settings.REDIS_URL.strip():
+        try:
+            import redis
+
+            r = redis.from_url(settings.REDIS_URL, socket_connect_timeout=2)
+            r.ping()
+            checks["redis"] = "ok"
+        except Exception:
+            checks["redis"] = "unavailable"
+            if settings.APP_ENV.lower() == "production":
+                healthy = False
+
+    return JSONResponse(
+        status_code=200 if healthy else 503,
+        content={"status": "ready" if healthy else "degraded", "app": settings.APP_NAME, **checks},
+    )
+
+
 def _resolve_frontend_dist() -> Path | None:
     env_dir = os.environ.get("FRONTEND_DIST_DIR")
     candidates = [

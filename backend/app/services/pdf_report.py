@@ -119,7 +119,33 @@ def build_audit_pdf(
     floor_reports = inspection["floor_reports"]
     overall_decision = inspection["overall_decision"]
 
+    from app.services.photo_bim_service import SURVEY_DISCLAIMER, conceptual_estimate_label
+
     story.append(Paragraph("BuildGuard AI — Constructed Building & Floor Inspection Report", styles["Title"]))
+    if bool(project.is_sample or project.is_demo):
+        story.append(
+            Paragraph(
+                "<b><font color='#B91C1C'>SAMPLE DATA, NOT A REAL MEASUREMENT:</font></b> "
+                "This report summarizes a starter baseline template for illustration only.",
+                styles["Normal"],
+            )
+        )
+        story.append(Spacer(1, 2 * mm))
+    if project.accuracy_note or project.reconstruction_confidence is not None:
+        conf_pct = (
+            f"{int(round(project.reconstruction_confidence * 100))}%"
+            if project.reconstruction_confidence is not None
+            else "N/A"
+        )
+        story.append(
+            Paragraph(
+                f"<b>{escape(conceptual_estimate_label())}</b> · Confidence: {conf_pct}<br/>"
+                f"{escape(project.accuracy_note or '')}<br/>"
+                f"<i>{escape(SURVEY_DISCLAIMER)}</i>",
+                styles["Normal"],
+            )
+        )
+        story.append(Spacer(1, 2 * mm))
     story.append(
         Paragraph(
             f"<b>Building:</b> {escape(b['building_name'])} | <b>Category:</b> {escape(project.category)} | "
@@ -246,8 +272,9 @@ def build_audit_pdf(
     story.append(Spacer(1, 4 * mm))
     story.append(
         Paragraph(
-            "<i>Engineering Disclaimer: BuildGuard AI flags geometric deviations and floor-level inspection states "
-            "against configured tolerances. Final site sign-off requires licensed structural review.</i>",
+            f"<i>{escape(conceptual_estimate_label())}. {escape(SURVEY_DISCLAIMER)} "
+            "BuildGuard AI flags geometric deviations and candidate areas for human review against configured "
+            "tolerances. Final site sign-off requires licensed structural review.</i>",
             styles["Normal"],
         )
     )

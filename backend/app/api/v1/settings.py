@@ -40,7 +40,7 @@ def update_settings(
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> SettingsOut:
     if project_id:
-        _ = get_authorized_project(db, project_id, current_user)
+        _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
         row = db.scalar(select(Setting).where(Setting.project_id == project_id))
         if row is None:
             row = Setting(project_id=project_id)

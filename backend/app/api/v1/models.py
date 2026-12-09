@@ -5,9 +5,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,7 +15,8 @@ from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
-from app.core.upload_utils import assert_path_within_storage, read_upload_bounded, sanitize_upload_filename
+from app.core.storage import load_artifact_bytes, store_artifact_file
+from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
 from app.core.ws import ws_hub
 from app.models.entities import BimModel, Element, Level, User
 from app.services.audit import record_audit
@@ -55,7 +55,7 @@ def list_project_models(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[BimModelOut]:
-    _ = get_authorized_project(db, project_id, current_user)
+    _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
     rows = list(
         db.scalars(select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc()))
     )
@@ -69,7 +69,7 @@ async def upload_ifc_model(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> BimModelOut:
-    _ = get_authorized_project(db, project_id, current_user)
+    _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
 
     orig_name = sanitize_upload_filename(file.filename, "model.ifc")
     if Path(orig_name).suffix.lower() != ".ifc":
@@ -90,12 +90,13 @@ async def upload_ifc_model(
     model_id = str(uuid.uuid4())
     dest = settings.storage_path / "ifc" / f"{model_id}_{orig_name}"
     dest.write_bytes(raw)
+    stored_ref = store_artifact_file(f"ifc/{model_id}_{orig_name}", dest, content_type="application/octet-stream")
 
     bim_model = BimModel(
         id=model_id,
         project_id=project_id,
         name=orig_name,
-        file_path=str(dest),
+        file_path=stored_ref,
         file_format="ifc",
         file_size_bytes=len(raw),
         parse_status="parsing",
@@ -199,16 +200,21 @@ def download_ifc_file(
     model_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> FileResponse:
+) -> Response:
     bim_model = db.get(BimModel, model_id)
     if bim_model is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found")
     _ = get_authorized_project(db, bim_model.project_id, current_user)
-    safe_path = assert_path_within_storage(Path(bim_model.file_path), settings.storage_path)
-    if not safe_path.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found")
+    try:
+        data = load_artifact_bytes(bim_model.file_path)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found") from exc
     safe_name = sanitize_upload_filename(bim_model.name, "model.ifc")
-    return FileResponse(safe_path, media_type="application/octet-stream", filename=safe_name)
+    return Response(
+        content=data,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
 
 
 @router.patch("/elements/{element_id}", response_model=dict[str, Any])
@@ -221,7 +227,7 @@ def update_element(
     el = db.get(Element, element_id)
     if el is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found")
-    _ = get_authorized_project(db, el.project_id, current_user)
+    _ = get_authorized_project(db, el.project_id, current_user, allow_shared_template=False, require_write=True)
     updates = payload.model_dump(exclude_unset=True)
     for k, v in updates.items():
         setattr(el, k, v)

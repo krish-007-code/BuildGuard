@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_authorized_project, get_current_user
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.guardrails import enforce_ai_access_and_quota
 from app.core.logging_utils import log_event
 from app.models.entities import Deviation, Element, Setting, User
 from app.schemas.ai import DiagnoseRequest, LlmStructuredResponse
@@ -156,6 +157,7 @@ def diagnose_findings(
 ) -> dict[str, Any]:
     _ = request
     project = get_authorized_project(db, payload.project_id, current_user)
+    enforce_ai_access_and_quota(db, current_user, consume=payload.run_floor_audit)
 
     settings_row = db.scalar(select(Setting).where(Setting.project_id == project.id))
     if settings_row is None:
@@ -165,7 +167,7 @@ def diagnose_findings(
     base_minor_mm = settings_row.minor_threshold_mm if settings_row else 25.0
 
     updated_stamp = project.updated_at.isoformat() if project.updated_at else "0"
-    tol_stamp = f"{base_match_mm}:{base_minor_mm}"
+    tol_stamp = f"{base_match_mm}:{base_minor_mm}:{int(bool(current_user.external_ai_consent))}"
     key = _cache_key(payload, updated_stamp, tol_stamp)
     now_mono = time.monotonic()
     if not payload.run_floor_audit and key in _AI_CACHE:
@@ -177,7 +179,8 @@ def diagnose_findings(
 
     inspection = inspect_project_floors(db, project, settings_row=settings_row)
     persisted_reviews = 0
-    if payload.run_floor_audit and current_user.role in ("admin", "engineer"):
+    is_readonly_sample = bool(project.is_sample or project.is_demo) and current_user.role != "admin"
+    if payload.run_floor_audit and current_user.role in ("admin", "engineer") and not is_readonly_sample:
         persisted_reviews = persist_ai_floor_reviews(
             db, project_id=project.id, inspection=inspection, user=current_user
         )
@@ -327,10 +330,14 @@ def diagnose_findings(
 
     fallback_used = False
     mode = "rule_based"
-    badge = "Deterministic Context Engine (No API key)"
+    badge = (
+        "Deterministic Engine (External AI Disabled)"
+        if not current_user.external_ai_consent
+        else "Deterministic Context Engine (No API key)"
+    )
     explanation = _build_deterministic_explanation(decision, decision_reason, building_details, floor_reports, el, dev)
 
-    if settings.GEMINI_API_KEY.strip():
+    if settings.GEMINI_API_KEY.strip() and current_user.external_ai_consent:
         try:
             structured = _call_gemini_with_retry(facts, payload.question)
             mode = "gemini"

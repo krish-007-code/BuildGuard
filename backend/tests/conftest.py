@@ -23,7 +23,7 @@ def _cleanup_test_db() -> object:
         Path(f"{_TEST_DB_PATH}{suffix}").unlink(missing_ok=True)
 
 
-@pytest.fixture(scope="module", autouse=True)
+@pytest.fixture(scope="function", autouse=True)
 def _reset_rate_limit_buckets() -> object:
     from app.core.security_middleware import RateLimitMiddleware
 

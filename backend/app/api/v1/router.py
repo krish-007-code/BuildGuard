@@ -7,6 +7,7 @@ from app.api.v1 import (
     build_designs,
     defects,
     deviations,
+    jobs,
     models,
     projects,
     reports,
@@ -29,4 +30,5 @@ api_v1_router.include_router(defects.router)
 api_v1_router.include_router(ai.router)
 api_v1_router.include_router(build_designs.router)
 api_v1_router.include_router(settings.router)
+api_v1_router.include_router(jobs.router)
 api_v1_router.include_router(ws.router)

@@ -1,14 +1,11 @@
 import shutil
 import time
 import uuid
-from io import BytesIO
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
-from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -16,6 +13,8 @@ from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.build_designs import _compute_rough_estimates, materialize_design_bim
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.guardrails import enforce_ai_access_and_quota, sanitize_and_validate_image_bytes
+from app.core.storage import get_storage, load_artifact_bytes, store_artifact_bytes
 from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
 from app.models.entities import (
     AlignmentRun,
@@ -27,6 +26,7 @@ from app.models.entities import (
     Level,
     Photo,
     Project,
+    ProjectMember,
     Report,
     Review,
     Scan,
@@ -36,12 +36,14 @@ from app.schemas.project import (
     ElementOut,
     LevelOut,
     ProjectCreate,
+    ProjectMemberCreate,
+    ProjectMemberOut,
     ProjectOut,
     ProjectTreeOut,
     ProjectUpdate,
 )
 from app.services.audit import record_audit
-from app.services.photo_bim_service import analyze_building_photo, build_photo_floors_payload
+from app.services.photo_bim_service import SURVEY_DISCLAIMER, analyze_building_photo, build_photo_floors_payload
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -69,6 +71,9 @@ def _serialize_project_with_counts(
         plot_depth=project.plot_depth,
         show_crane=project.show_crane,
         is_demo=project.is_demo,
+        is_sample=bool(project.is_sample or project.is_demo),
+        reconstruction_confidence=project.reconstruction_confidence,
+        accuracy_note=project.accuracy_note,
         photo_path=project.photo_path,
         health_score=project.health_score,
         progress_4d=project.progress_4d,
@@ -113,7 +118,15 @@ def list_projects(
 ) -> list[ProjectOut]:
     base_stmt = select(Project)
     if current_user.role != "admin":
-        base_stmt = base_stmt.where(or_(Project.created_by == current_user.id, Project.is_demo.is_(True)))
+        member_pids = select(ProjectMember.project_id).where(ProjectMember.user_id == current_user.id)
+        base_stmt = base_stmt.where(
+            or_(
+                Project.created_by == current_user.id,
+                Project.is_demo.is_(True),
+                Project.is_sample.is_(True),
+                Project.id.in_(member_pids),
+            )
+        )
     total = int(db.scalar(select(func.count()).select_from(base_stmt.subquery())) or 0)
     response.headers["X-Total-Count"] = str(total)
     rows = list(db.scalars(base_stmt.order_by(Project.created_at.desc()).offset(skip).limit(limit)))
@@ -153,6 +166,7 @@ def create_project(
         plot_depth=payload.plot_depth,
         show_crane=payload.show_crane,
         is_demo=False,
+        is_sample=False,
         health_score=100.0,
         progress_4d=0.0,
         rms_error_mm=None,
@@ -196,13 +210,22 @@ async def reconstruct_bim_from_building_photo(
     project_name: str | None = Form(None),
     location: str | None = Form(None),
     project_id: str | None = Form(None),
+    known_height_m: float | None = Form(None),
+    known_floor_height_m: float | None = Form(None),
+    known_width_m: float | None = Form(None),
+    external_ai_consent: bool = Form(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> dict[str, Any]:
     """
-    Analyze a real construction/building photo into a parametric 3D BIM model (with IFC4 export),
-    BOQ construction cost estimate (INR & USD), and localized inspection defect annotations.
+    Analyze a building photo into a calibrated/unscaled 3D BIM model (with IFC4 export),
+    conceptual screening BOQ (+/-30%), and surface candidate areas for human review.
     """
+    if project_id:
+        _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+
+    enforce_ai_access_and_quota(db, current_user, consume=True)
+
     orig_name = sanitize_upload_filename(file.filename, "building_photo.jpg")
     ext = Path(orig_name).suffix.lower()
     if ext not in ALLOWED_IMAGE_EXTS:
@@ -211,33 +234,40 @@ async def reconstruct_bim_from_building_photo(
             detail="Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp",
         )
 
-    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
-    size_detail = f"Image size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB"
+    max_bytes = settings.PHOTO_MAX_UPLOAD_MB * 1024 * 1024
+    size_detail = f"Image size must be between 1 byte and {settings.PHOTO_MAX_UPLOAD_MB} MB"
     raw = await read_upload_bounded(
         file,
         max_bytes=max_bytes,
         empty_detail=size_detail,
         oversized_detail=size_detail,
     )
+    clean_raw, _, _, img_content_type = await run_in_threadpool(sanitize_and_validate_image_bytes, raw, ext)
+    use_gemini = bool(external_ai_consent or current_user.external_ai_consent)
 
     try:
         analysis = await run_in_threadpool(
             analyze_building_photo,
-            raw,
+            clean_raw,
             ext=ext,
-            gemini_api_key=settings.GEMINI_API_KEY,
+            gemini_api_key=settings.GEMINI_API_KEY if use_gemini else "",
             custom_name=project_name,
+            known_height_m=known_height_m,
+            known_floor_height_m=known_floor_height_m,
+            known_width_m=known_width_m,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     if project_id:
-        project = get_authorized_project(db, project_id, current_user)
+        project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
         project.footprint_shape = analysis.footprint_shape
         project.foundation_type = analysis.foundation_type
         project.structural_system = analysis.structural_system
         project.plot_width = analysis.plot_width_m
         project.plot_depth = analysis.plot_depth_m
+        project.reconstruction_confidence = analysis.confidence
+        project.accuracy_note = analysis.accuracy_note
     else:
         project = Project(
             name=analysis.building_name,
@@ -252,22 +282,23 @@ async def reconstruct_bim_from_building_photo(
             plot_depth=analysis.plot_depth_m,
             show_crane=True,
             is_demo=False,
+            is_sample=False,
+            reconstruction_confidence=analysis.confidence,
+            accuracy_note=analysis.accuracy_note,
             health_score=max(65.0, round(96.0 - len(analysis.defects) * 6.0, 1)),
             progress_4d=45.0,
             rms_error_mm=None,
-            telemetry_json={"source": analysis.analysis_mode},
+            telemetry_json={"source": analysis.analysis_mode, "scale_status": analysis.scale_status},
             trend_4d_json=[],
             created_by=current_user.id,
         )
         db.add(project)
         db.flush()
 
-    photos_dir = settings.storage_path / "photos"
-    photos_dir.mkdir(parents=True, exist_ok=True)
+    storage = get_storage()
     for old_ext in ALLOWED_IMAGE_EXTS:
-        (photos_dir / f"project_{project.id}{old_ext}").unlink(missing_ok=True)
-    proj_photo_path = photos_dir / f"project_{project.id}{ext}"
-    proj_photo_path.write_bytes(raw)
+        storage.delete(f"photos/project_{project.id}{old_ext}")
+    _ = store_artifact_bytes(f"photos/project_{project.id}{ext}", clean_raw, content_type=img_content_type)
     project.photo_path = f"/api/v1/projects/{project.id}/photo?v={int(time.time())}"
 
     floors_payload = build_photo_floors_payload(
@@ -299,15 +330,14 @@ async def reconstruct_bim_from_building_photo(
     bim_info = materialize_design_bim(design, db, current_user, generate_scan=False)
 
     insp_photo_id = str(uuid.uuid4())
-    insp_path = photos_dir / f"insp_{insp_photo_id}{ext}"
-    insp_path.write_bytes(raw)
+    insp_stored = store_artifact_bytes(f"photos/insp_{insp_photo_id}{ext}", clean_raw, content_type=img_content_type)
     photo_row = Photo(
         id=insp_photo_id,
         project_id=project.id,
         element_id=None,
         title=f"{analysis.building_name} — Source Photo",
         location_label=(location or "").strip() or "Uploaded Building Photo",
-        file_path=str(insp_path),
+        file_path=insp_stored,
         width_px=analysis.width_px,
         height_px=analysis.height_px,
         uploaded_by=current_user.id,
@@ -330,6 +360,8 @@ async def reconstruct_bim_from_building_photo(
             bbox_h_pct=d.bbox_h_pct,
             metric_label=d.metric_label,
             source=defect_source,
+            confidence=d.confidence,
+            review_status=d.review_status,
             notes=d.notes,
             created_by=current_user.id,
         )
@@ -346,6 +378,8 @@ async def reconstruct_bim_from_building_photo(
                 "bbox_y_pct": df.bbox_y_pct,
                 "bbox_w_pct": df.bbox_w_pct,
                 "bbox_h_pct": df.bbox_h_pct,
+                "confidence": df.confidence,
+                "review_status": df.review_status,
                 "notes": df.notes,
                 "source": df.source,
             }
@@ -360,9 +394,11 @@ async def reconstruct_bim_from_building_photo(
         user_id=current_user.id,
         details={
             "analysis_mode": analysis.analysis_mode,
+            "scale_status": analysis.scale_status,
+            "confidence": analysis.confidence,
             "floors": analysis.floors,
             "shape": analysis.footprint_shape,
-            "defects": len(saved_defects),
+            "candidates": len(saved_defects),
         },
     )
     db.commit()
@@ -377,17 +413,24 @@ async def reconstruct_bim_from_building_photo(
         "floors": analysis.floors,
         "footprint_shape": analysis.footprint_shape,
         "structural_system": analysis.structural_system,
+        "scaled": analysis.scaled,
+        "scale_status": analysis.scale_status,
+        "confidence": analysis.confidence,
+        "accuracy_note": analysis.accuracy_note,
+        "cost_label": analysis.cost_label,
+        "uncertainty_pct": analysis.uncertainty_pct,
         "concrete_m3": analysis.concrete_m3,
         "steel_tonnes": analysis.steel_tonnes,
         "glazing_m2": analysis.glazing_m2,
         "gross_floor_area_m2": analysis.gross_floor_area_m2,
         "estimated_cost_inr": analysis.estimated_cost_inr,
+        "estimated_cost_inr_low": analysis.estimated_cost_inr_low,
+        "estimated_cost_inr_high": analysis.estimated_cost_inr_high,
         "estimated_cost_usd": analysis.estimated_cost_usd,
+        "estimated_cost_usd_low": analysis.estimated_cost_usd_low,
+        "estimated_cost_usd_high": analysis.estimated_cost_usd_high,
         "defects": saved_defects,
-        "disclaimer": (
-            "Single-photo architectural BIM & BOQ estimate; verify structural geometry, rebar ratios, "
-            "and surface defects on site with a licensed engineer."
-        ),
+        "disclaimer": f"{analysis.cost_label}. {SURVEY_DISCLAIMER}",
     }
 
 
@@ -408,7 +451,7 @@ def update_project(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ProjectOut:
-    project = get_authorized_project(db, project_id, current_user)
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
 
     updates = payload.model_dump(exclude_unset=True)
     for key, val in updates.items():
@@ -470,6 +513,9 @@ def delete_project(
 
     storage_root = settings.storage_path.resolve()
     for fp in file_paths:
+        if str(fp).startswith("s3://"):
+            get_storage().delete(str(fp))
+            continue
         try:
             resolved = fp.resolve()
             if storage_root in resolved.parents and resolved.is_file():
@@ -485,6 +531,167 @@ def delete_project(
             pass
 
 
+@router.post("/{project_id}/clone", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
+def clone_project_to_workspace(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> ProjectOut:
+    """Create an editable copy-on-write clone of any accessible starter or owned project."""
+    source = get_authorized_project(db, project_id, current_user, allow_shared_template=True, require_write=False)
+    cloned = Project(
+        name=f"{source.name} (Copy)",
+        category=source.category,
+        type_tag=source.type_tag,
+        location=source.location,
+        client=current_user.full_name,
+        footprint_shape=source.footprint_shape,
+        foundation_type=source.foundation_type,
+        structural_system=source.structural_system,
+        plot_width=source.plot_width,
+        plot_depth=source.plot_depth,
+        show_crane=source.show_crane,
+        is_demo=False,
+        is_sample=False,
+        health_score=100.0,
+        progress_4d=0.0,
+        rms_error_mm=None,
+        telemetry_json={"cloned_from": source.id},
+        trend_4d_json=[],
+        created_by=current_user.id,
+    )
+    db.add(cloned)
+    db.flush()
+
+    level_map: dict[str, str] = {}
+    for lvl in db.scalars(select(Level).where(Level.project_id == source.id).order_by(Level.floor_number.asc())):
+        nl = Level(
+            project_id=cloned.id,
+            floor_number=lvl.floor_number,
+            name=lvl.name,
+            elevation_m=lvl.elevation_m,
+            height_m=lvl.height_m,
+            scale=lvl.scale,
+            stage=lvl.stage,
+        )
+        db.add(nl)
+        db.flush()
+        level_map[lvl.id] = nl.id
+
+    for el in db.scalars(select(Element).where(Element.project_id == source.id)):
+        db.add(
+            Element(
+                project_id=cloned.id,
+                level_id=level_map.get(el.level_id or ""),
+                ifc_type=el.ifc_type,
+                category=el.category,
+                name=el.name,
+                planned_x=el.planned_x,
+                planned_y=el.planned_y,
+                planned_z=el.planned_z,
+                dim_x=el.dim_x,
+                dim_y=el.dim_y,
+                dim_z=el.dim_z,
+                bbox_json=el.bbox_json,
+                properties_json=el.properties_json,
+            )
+        )
+
+    record_audit(
+        db,
+        action="project.clone",
+        entity_type="project",
+        entity_id=cloned.id,
+        project_id=cloned.id,
+        user_id=current_user.id,
+        details={"source_project_id": source.id},
+    )
+    db.commit()
+    db.refresh(cloned)
+    return _serialize_project(db, cloned)
+
+
+@router.get("/{project_id}/members", response_model=list[ProjectMemberOut])
+def list_project_members(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[ProjectMemberOut]:
+    _ = get_authorized_project(db, project_id, current_user)
+    rows = list(db.scalars(select(ProjectMember).where(ProjectMember.project_id == project_id)))
+    out: list[ProjectMemberOut] = []
+    for row in rows:
+        u = db.get(User, row.user_id)
+        item = ProjectMemberOut.model_validate(row)
+        item.user_email = u.email if u else ""
+        item.user_full_name = u.full_name if u else ""
+        out.append(item)
+    return out
+
+
+@router.post("/{project_id}/members", response_model=ProjectMemberOut, status_code=status.HTTP_201_CREATED)
+def invite_project_member(
+    project_id: str,
+    payload: ProjectMemberCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> ProjectMemberOut:
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+    if current_user.role != "admin" and project.created_by != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Only project owners or admins can invite members"
+        )
+    target = db.scalar(select(User).where(User.email == payload.email.strip().lower()))
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User with that email not found")
+
+    existing = db.scalar(
+        select(ProjectMember).where(ProjectMember.project_id == project_id, ProjectMember.user_id == target.id)
+    )
+    if existing is not None:
+        existing.role = payload.role
+        row = existing
+    else:
+        row = ProjectMember(project_id=project_id, user_id=target.id, role=payload.role, invited_by=current_user.id)
+        db.add(row)
+    record_audit(
+        db,
+        action="project.member_upsert",
+        entity_type="project_member",
+        entity_id=target.id,
+        project_id=project_id,
+        user_id=current_user.id,
+        details={"email": target.email, "role": payload.role},
+    )
+    db.commit()
+    db.refresh(row)
+    item = ProjectMemberOut.model_validate(row)
+    item.user_email = target.email
+    item.user_full_name = target.full_name
+    return item
+
+
+@router.delete("/{project_id}/members/{member_user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_project_member(
+    project_id: str,
+    member_user_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> None:
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+    if current_user.role != "admin" and project.created_by != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Only project owners or admins can remove members"
+        )
+    row = db.scalar(
+        select(ProjectMember).where(ProjectMember.project_id == project_id, ProjectMember.user_id == member_user_id)
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    db.delete(row)
+    db.commit()
+
+
 @router.post("/{project_id}/photo", response_model=ProjectOut)
 async def upload_project_photo(
     project_id: str,
@@ -492,7 +699,7 @@ async def upload_project_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ProjectOut:
-    project = get_authorized_project(db, project_id, current_user)
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
 
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_IMAGE_EXTS:
@@ -501,32 +708,20 @@ async def upload_project_photo(
             detail="Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp",
         )
 
-    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
-    size_detail = f"Image size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB"
+    max_bytes = settings.PHOTO_MAX_UPLOAD_MB * 1024 * 1024
+    size_detail = f"Image size must be between 1 byte and {settings.PHOTO_MAX_UPLOAD_MB} MB"
     raw = await read_upload_bounded(
         file,
         max_bytes=max_bytes,
         empty_detail=size_detail,
         oversized_detail=size_detail,
     )
+    clean_raw, _, _, img_content_type = await run_in_threadpool(sanitize_and_validate_image_bytes, raw, ext)
 
-    def _verify_image_sync(payload_bytes: bytes) -> None:
-        with Image.open(BytesIO(payload_bytes)) as img:
-            img.verify()
-
-    try:
-        await run_in_threadpool(_verify_image_sync, raw)
-    except (UnidentifiedImageError, OSError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Corrupt image file") from exc
-
-    photos_dir = settings.storage_path / "photos"
-    photos_dir.mkdir(parents=True, exist_ok=True)
+    storage = get_storage()
     for old_ext in ALLOWED_IMAGE_EXTS:
-        (photos_dir / f"project_{project.id}{old_ext}").unlink(missing_ok=True)
-
-    rel_path = Path("photos") / f"project_{project.id}{ext}"
-    dest = settings.storage_path / rel_path
-    dest.write_bytes(raw)
+        storage.delete(f"photos/project_{project.id}{old_ext}")
+    _ = store_artifact_bytes(f"photos/project_{project.id}{ext}", clean_raw, content_type=img_content_type)
     project.photo_path = f"/api/v1/projects/{project.id}/photo?v={int(time.time())}"
 
     record_audit(
@@ -536,7 +731,10 @@ async def upload_project_photo(
         entity_id=project.id,
         project_id=project.id,
         user_id=current_user.id,
-        details={"filename": sanitize_upload_filename(file.filename, f"project_{project.id}{ext}"), "bytes": len(raw)},
+        details={
+            "filename": sanitize_upload_filename(file.filename, f"project_{project.id}{ext}"),
+            "bytes": len(clean_raw),
+        },
     )
     db.commit()
     db.refresh(project)
@@ -549,11 +747,12 @@ def delete_project_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ProjectOut:
-    project = get_authorized_project(db, project_id, current_user)
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
 
-    photos_dir = settings.storage_path / "photos"
+    storage = get_storage()
     for old_ext in ALLOWED_IMAGE_EXTS:
-        (photos_dir / f"project_{project_id}{old_ext}").unlink(missing_ok=True)
+        storage.delete(f"photos/project_{project_id}{old_ext}")
+        (settings.storage_path / "photos" / f"project_{project_id}{old_ext}").unlink(missing_ok=True)
 
     project.photo_path = None
     record_audit(
@@ -575,13 +774,16 @@ def get_project_photo(
     project_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> FileResponse:
+) -> Response:
     project = get_authorized_project(db, project_id, current_user)
-    photos_dir = (settings.storage_path / "photos").resolve()
+    media_map = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
     for ext in ALLOWED_IMAGE_EXTS:
-        candidate = (photos_dir / f"project_{project.id}{ext}").resolve()
-        if candidate.parent == photos_dir and candidate.is_file():
-            return FileResponse(candidate)
+        key = f"photos/project_{project.id}{ext}"
+        try:
+            raw = load_artifact_bytes(key)
+            return Response(content=raw, media_type=media_map.get(ext, "image/jpeg"))
+        except FileNotFoundError:
+            pass
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project photo not found")
 
 

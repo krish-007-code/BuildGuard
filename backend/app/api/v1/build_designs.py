@@ -18,6 +18,7 @@ from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.storage import store_artifact_file
 from app.models.entities import (
     AlignmentRun,
     BimModel,
@@ -256,7 +257,7 @@ def save_build_design(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> BuildDesignOut:
-    proj = get_authorized_project(db, payload.project_id, current_user)
+    proj = get_authorized_project(db, payload.project_id, current_user, allow_shared_template=False, require_write=True)
 
     concrete, steel, gfa = _compute_rough_estimates(
         payload.plot_width, payload.plot_depth, payload.floors_json, payload.footprint_shape
@@ -300,7 +301,7 @@ def promote_design_to_planned_bim(
     design = db.get(BuildDesign, design_id)
     if design is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Build design not found")
-    _ = get_authorized_project(db, design.project_id, current_user)
+    _ = get_authorized_project(db, design.project_id, current_user, allow_shared_template=False, require_write=True)
     return materialize_design_bim(design, db, current_user, generate_scan=True)
 
 
@@ -424,10 +425,26 @@ def materialize_design_bim(
 
         cursor_y += f_h
 
+    # Add top Roof Slab so top-floor pillars are properly enclosed in 3D and IFC4 exports
+    if design.floors_json:
+        top_fl = design.floors_json[-1]
+        top_scale = float(top_fl.get("scale", 1.0))
+        roof_bw = design.plot_width * top_scale
+        roof_bd = design.plot_depth * top_scale
+        roof_name = "Roof Slab"
+        roof_props: dict[str, Any] = {"shape": design.footprint_shape, "roof_slab": True}
+        if top_fl.get("slabColorHex"):
+            roof_props["color_hex"] = top_fl["slabColorHex"]
+        extra_meta_by_name[roof_name] = roof_props
+        add_box(
+            "IfcSlab", roof_name, 0.0, cursor_y + 0.125, 0.0, roof_bw, 0.25, roof_bd, shape_hint=design.footprint_shape
+        )
+
     ifc_id = str(uuid.uuid4())
     ifc_path = settings.storage_path / "ifc" / f"buildai_{ifc_id}.ifc"
     ifc.write(str(ifc_path))
     parsed = parse_ifc_file(ifc_path)
+    stored_ifc_ref = store_artifact_file(f"ifc/buildai_{ifc_id}.ifc", ifc_path, content_type="application/octet-stream")
 
     db.execute(delete(Deviation).where(Deviation.project_id == design.project_id))
     for old_el in db.scalars(select(Element).where(Element.project_id == design.project_id)):
@@ -440,7 +457,7 @@ def materialize_design_bim(
         id=ifc_id,
         project_id=design.project_id,
         name=f"{design.name}.ifc",
-        file_path=str(ifc_path),
+        file_path=stored_ifc_ref,
         file_format="ifc",
         file_size_bytes=ifc_path.stat().st_size,
         schema_version=parsed.schema_version,
@@ -559,11 +576,14 @@ def materialize_design_bim(
         loaded = load_point_cloud(ply_path)
         octree_dir = settings.storage_path / "octrees" / scan_id
         build_spatial_octree(loaded.points, loaded.colors, octree_dir)
+        stored_ply_ref = store_artifact_file(
+            f"scans/buildai_scan_{scan_id}.ply", ply_path, content_type="application/octet-stream"
+        )
         scan_row = Scan(
             id=scan_id,
             project_id=design.project_id,
             name=f"{design.name} As-Built Scan.ply",
-            file_path=str(ply_path),
+            file_path=stored_ply_ref,
             file_format="ply",
             file_size_bytes=ply_path.stat().st_size,
             point_count=len(loaded.points),

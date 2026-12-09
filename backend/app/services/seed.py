@@ -335,6 +335,25 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                         properties_json={"seeded_demo": True, "shape": shape},
                     )
                 )
+    if floors >= 1:
+        top_scale = 1.0 if shape != "y-wing" else round(max(0.45, 1.0 - (floors - 1) * 0.055), 2)
+        roof_y = round(floors * 3.5, 2)
+        db.add(
+            Element(
+                project_id=proj.id,
+                level_id=lvl.id,
+                ifc_type="IfcSlab",
+                category="Slabs",
+                name="Roof Slab",
+                planned_x=0.0,
+                planned_y=roof_y,
+                planned_z=0.0,
+                dim_x=round(proj.plot_width * top_scale, 2),
+                dim_y=0.3,
+                dim_z=round(proj.plot_depth * top_scale, 2),
+                properties_json={"seeded_demo": True, "shape": shape, "roof_slab": True},
+            )
+        )
 
 
 def _upgrade_untouched_demo_shapes(db: Session) -> None:
@@ -343,6 +362,8 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
         "demo-aurelia-spire": 10,
         "demo-solstice-exchange": 8,
         "demo-kairo-pavilion": 5,
+        "demo-veyra-atrium": 6,
+        "demo-nyx-terminal": 4,
     }
     for pid, fl_cnt in demo_floor_map.items():
         proj = db.get(Project, pid)
@@ -360,6 +381,30 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
                 db.delete(old_lv)
             db.flush()
             _populate_demo_building_elements(db, proj, fl_cnt)
+            continue
+        has_roof = db.scalar(select(Element.id).where(Element.project_id == pid, Element.name == "Roof Slab").limit(1))
+        if has_roof is None and fl_cnt >= 1:
+            top_lvl = db.scalar(
+                select(Level).where(Level.project_id == pid).order_by(Level.floor_number.desc()).limit(1)
+            )
+            shape = proj.footprint_shape or "rectangle"
+            top_scale = 1.0 if shape != "y-wing" else round(max(0.45, 1.0 - (fl_cnt - 1) * 0.055), 2)
+            db.add(
+                Element(
+                    project_id=proj.id,
+                    level_id=top_lvl.id if top_lvl else None,
+                    ifc_type="IfcSlab",
+                    category="Slabs",
+                    name="Roof Slab",
+                    planned_x=0.0,
+                    planned_y=round(fl_cnt * 3.5, 2),
+                    planned_z=0.0,
+                    dim_x=round(proj.plot_width * top_scale, 2),
+                    dim_y=0.3,
+                    dim_z=round(proj.plot_depth * top_scale, 2),
+                    properties_json={"seeded_demo": True, "shape": shape, "roof_slab": True},
+                )
+            )
 
 
 def seed_initial_data(db: Session) -> None:
@@ -384,9 +429,13 @@ def seed_initial_data(db: Session) -> None:
                     role=role,
                     hashed_password=hash_password(raw_pw),
                     is_active=True,
+                    email_verified=True,
+                    external_ai_consent=True,
                 )
                 db.add(existing)
                 db.flush()
+            elif not existing.email_verified:
+                existing.email_verified = True
             if role == "admin":
                 admin_user = existing
     elif settings.INITIAL_ADMIN_EMAIL and settings.INITIAL_ADMIN_PASSWORD:
@@ -400,6 +449,8 @@ def seed_initial_data(db: Session) -> None:
                     role="admin",
                     hashed_password=hash_password(settings.INITIAL_ADMIN_PASSWORD),
                     is_active=True,
+                    email_verified=True,
+                    external_ai_consent=True,
                 )
                 db.add(existing_admin)
                 db.flush()
@@ -530,6 +581,8 @@ def seed_initial_data(db: Session) -> None:
     for spec in demo_projects:
         existing_proj = db.get(Project, spec["id"])
         if existing_proj is not None:
+            if not existing_proj.is_sample:
+                existing_proj.is_sample = True
             continue
         proj = Project(
             id=spec["id"],
@@ -545,10 +598,11 @@ def seed_initial_data(db: Session) -> None:
             plot_depth=spec["plot_depth"],
             show_crane=spec["show_crane"],
             is_demo=True,
+            is_sample=True,
             health_score=spec["health_score"],
             progress_4d=spec["progress_4d"],
             rms_error_mm=None,
-            telemetry_json={"seeded": True, "note": "Baseline reference building"},
+            telemetry_json={"seeded": True, "note": "Sample starter building"},
             trend_4d_json=[20.0, 35.0, 48.0, 62.0, 74.0, spec["progress_4d"]],
             created_by=admin_user.id if admin_user else None,
         )

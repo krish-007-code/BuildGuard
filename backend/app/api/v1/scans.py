@@ -17,6 +17,7 @@ from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
+from app.core.storage import store_artifact_file
 from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
 from app.models.entities import Scan, User
 from app.services.audit import record_audit
@@ -54,7 +55,7 @@ def list_project_scans(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ScanOut]:
-    _ = get_authorized_project(db, project_id, current_user)
+    _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
     rows = list(db.scalars(select(Scan).where(Scan.project_id == project_id).order_by(Scan.created_at.desc())))
     return [ScanOut.model_validate(r) for r in rows]
 
@@ -66,7 +67,7 @@ async def upload_scan(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ScanOut:
-    _ = get_authorized_project(db, project_id, current_user)
+    _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
 
     orig_name = sanitize_upload_filename(file.filename, "scan.ply")
     ext = Path(orig_name).suffix.lower()
@@ -94,19 +95,25 @@ async def upload_scan(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid PCD header")
     if ext == ".xyz":
         try:
-            sample_text = raw[:4096].decode("utf-8", errors="strict")
-            first_coords = next(
-                (
-                    ln.strip()
-                    for ln in sample_text.splitlines()
-                    if ln.strip() and not ln.strip().startswith("#") and not ln.strip().startswith("//")
-                ),
-                "",
-            )
-            parts = first_coords.replace(",", " ").split()
+            text = raw.decode("utf-8", errors="strict")
+            non_empty_lines = [
+                ln.strip()
+                for ln in text.splitlines()
+                if ln.strip() and not ln.strip().startswith("#") and not ln.strip().startswith("//")
+            ]
+            if not non_empty_lines:
+                raise ValueError("Missing XYZ coordinates")
+            if len(non_empty_lines) > settings.MAX_XYZ_POINTS:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"XYZ point cloud exceeds maximum point cap ({settings.MAX_XYZ_POINTS:,} points)",
+                )
+            parts = non_empty_lines[0].replace(",", " ").split()
             if len(parts) < 3:
                 raise ValueError("Missing XYZ coordinates")
             _ = [float(v) for v in parts[:3]]
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid XYZ coordinate format"
@@ -134,11 +141,12 @@ async def upload_scan(
             detail="Failed to parse scan file. Ensure it is a valid PLY, PCD, LAS, LAZ, or XYZ point cloud.",
         ) from exc
 
+    stored_scan_ref = store_artifact_file(f"scans/{scan_id}_{orig_name}", dest, content_type="application/octet-stream")
     scan = Scan(
         id=scan_id,
         project_id=project_id,
         name=orig_name,
-        file_path=str(dest),
+        file_path=stored_scan_ref,
         file_format=ext.lstrip("."),
         file_size_bytes=len(raw),
         point_count=int(len(loaded.points)),

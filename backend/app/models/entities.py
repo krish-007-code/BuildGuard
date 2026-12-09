@@ -37,6 +37,16 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(24), nullable=False, default="engineer", index=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    failed_login_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    token_valid_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    daily_ai_date: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    daily_ai_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    external_ai_consent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    otp_code_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    otp_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    otp_purpose: Mapped[str | None] = mapped_column(String(24), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
@@ -56,6 +66,9 @@ class Project(Base):
     plot_depth: Mapped[float] = mapped_column(Float, nullable=False, default=10.5)
     show_crane: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0", index=True)
+    reconstruction_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    accuracy_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     photo_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     health_score: Mapped[float] = mapped_column(Float, nullable=False, default=100.0)
     progress_4d: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
@@ -308,6 +321,10 @@ class Defect(Base):
     resolution_status: Mapped[str] = mapped_column(
         String(24), nullable=False, default="open", server_default="open", index=True
     )
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.5, server_default="0.5")
+    review_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="unreviewed", server_default="unreviewed", index=True
+    )
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     created_by: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -405,3 +422,42 @@ class RevokedToken(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     revoked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ProjectMember(Base):
+    __tablename__ = "project_members"
+    __table_args__ = (Index("ix_project_members_proj_user", "project_id", "user_id", unique=True),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    role: Mapped[str] = mapped_column(String(24), nullable=False, default="viewer", server_default="viewer")
+    invited_by: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class BackgroundJob(Base):
+    __tablename__ = "background_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("projects.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    job_type: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="queued", index=True)
+    progress_pct: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    message: Mapped[str] = mapped_column(String(240), nullable=False, default="Queued")
+    result_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)

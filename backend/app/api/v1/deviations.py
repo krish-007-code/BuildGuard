@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -10,9 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
-from app.core.config import settings
 from app.core.database import get_db
-from app.core.upload_utils import assert_path_within_storage
+from app.core.storage import materialize_artifact_temp_path
 from app.models.entities import AlignmentRun, Deviation, Element, Scan, Setting, User
 from app.services.alignment_service import compute_element_deviations
 from app.services.audit import record_audit
@@ -55,7 +53,7 @@ def compute_deviations_for_run(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Completed alignment run not found",
         )
-    _ = get_authorized_project(db, run.project_id, current_user)
+    _ = get_authorized_project(db, run.project_id, current_user, allow_shared_template=False, require_write=True)
     scan = db.get(Scan, run.scan_id)
     if scan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
@@ -71,8 +69,8 @@ def compute_deviations_for_run(
         db.add(settings_row)
         db.flush()
 
-    safe_scan_path = assert_path_within_storage(Path(scan.file_path), settings.storage_path)
-    loaded = load_point_cloud(safe_scan_path)
+    with materialize_artifact_temp_path(scan.file_path, suffix=f".{scan.file_format}") as safe_scan_path:
+        loaded = load_point_cloud(safe_scan_path)
     outcomes = compute_element_deviations(
         loaded.points,
         run.transform_matrix_json,

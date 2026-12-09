@@ -35,7 +35,13 @@ def test_production_config_rejects_weak_secrets() -> None:
     with pytest.raises(RuntimeError):
         short.validate_runtime()
 
-    strong = Settings(APP_ENV="production", JWT_SECRET_KEY="x" * 40)
+    strong = Settings(
+        APP_ENV="production",
+        JWT_SECRET_KEY="x" * 40,
+        STORAGE_BACKEND="s3",
+        S3_BUCKET="bg-bucket",
+        REDIS_URL="redis://localhost:6379/0",
+    )
     strong.validate_runtime()
 
 
@@ -102,20 +108,32 @@ async def test_health_readiness_and_auth_protections(client: httpx.AsyncClient) 
 
     demo_hdrs = eng1_hdrs
 
-    # Invalid file signatures fail cleanly with 400
-    bad_ifc = await client.post(
+    # Non-admin engineer cannot mutate starter sample projects (403)
+    starter_ifc_denied = await client.post(
         "/api/v1/models/upload/demo-meridian-tower",
+        headers=demo_hdrs,
+        files={"file": ("bad.ifc", b"NOT_AN_IFC_HEADER", "application/octet-stream")},
+    )
+    assert starter_ifc_denied.status_code == 403
+
+    # Invalid file signatures on user-owned project fail cleanly with 400
+    upload_proj = await client.post("/api/v1/projects", headers=demo_hdrs, json={"name": "Upload Sig Check"})
+    assert upload_proj.status_code == 201
+    up_pid = upload_proj.json()["id"]
+    bad_ifc = await client.post(
+        f"/api/v1/models/upload/{up_pid}",
         headers=demo_hdrs,
         files={"file": ("bad.ifc", b"NOT_AN_IFC_HEADER", "application/octet-stream")},
     )
     assert bad_ifc.status_code == 400
 
     bad_pcd = await client.post(
-        "/api/v1/scans/upload/demo-meridian-tower",
+        f"/api/v1/scans/upload/{up_pid}",
         headers=demo_hdrs,
         files={"file": ("bad.pcd", b"CORRUPT_HEADER_DATA", "application/octet-stream")},
     )
     assert bad_pcd.status_code == 400
+    await client.delete(f"/api/v1/projects/{up_pid}", headers=demo_hdrs)
 
 
 @pytest.mark.anyio
@@ -167,21 +185,29 @@ async def test_jwt_refresh_rotation_and_type_isolation(client: httpx.AsyncClient
     assert refreshed["access_token"]
     assert refreshed["refresh_token"]
 
-    # Replaying the already-consumed refresh token must be rejected (401)
-    replay_r = await client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
-    assert replay_r.status_code == 401
-
     ok_me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {refreshed['access_token']}"})
     assert ok_me.status_code == 200
 
-    # Logout revokes the active refresh token cleanly so it cannot be reused afterward
+    # Replaying an already-consumed refresh token triggers reuse detection (401) and invalidates sessions
+    replay_r = await client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
+    assert replay_r.status_code == 401
+    revoked_me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {refreshed['access_token']}"})
+    assert revoked_me.status_code == 401
+
+    # Fresh login + explicit logout revokes active refresh token cleanly
+    fresh_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    assert fresh_login.status_code == 200
+    fresh_toks = fresh_login.json()
     logout_r = await client.post(
         "/api/v1/auth/logout",
-        headers={"Authorization": f"Bearer {refreshed['access_token']}"},
-        json={"refresh_token": refreshed["refresh_token"]},
+        headers={"Authorization": f"Bearer {fresh_toks['access_token']}"},
+        json={"refresh_token": fresh_toks["refresh_token"]},
     )
     assert logout_r.status_code == 204
-    after_logout = await client.post("/api/v1/auth/refresh", json={"refresh_token": refreshed["refresh_token"]})
+    after_logout = await client.post("/api/v1/auth/refresh", json={"refresh_token": fresh_toks["refresh_token"]})
     assert after_logout.status_code == 401
 
 
@@ -248,7 +274,7 @@ async def test_defect_correction_tracking_lifecycle(client: httpx.AsyncClient) -
         json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
     )
     hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
-    pid = (await client.get("/api/v1/projects", headers=hdrs)).json()[0]["id"]
+    starter_pid = (await client.get("/api/v1/projects", headers=hdrs)).json()[0]["id"]
 
     # Create a real synthetic PNG inspection photo with a dark diagonal crack
     buf = io.BytesIO()
@@ -257,6 +283,19 @@ async def test_defect_correction_tracking_lifecycle(client: httpx.AsyncClient) -
     draw.line([(40, 30), (260, 170)], fill=(20, 20, 25), width=5)
     img.save(buf, format="PNG")
     buf.seek(0)
+
+    # Starter sample building refuses non-admin uploads (403)
+    denied_r = await client.post(
+        f"/api/v1/photos/upload/{starter_pid}",
+        headers=hdrs,
+        data={"title": "Denied Upload", "location_label": "L1"},
+        files={"file": ("crack.png", buf.getvalue(), "image/png")},
+    )
+    assert denied_r.status_code == 403
+
+    own_proj = await client.post("/api/v1/projects", headers=hdrs, json={"name": "Defect Lifecycle Site"})
+    assert own_proj.status_code == 201
+    pid = own_proj.json()["id"]
 
     photo_r = await client.post(
         f"/api/v1/photos/upload/{pid}",
@@ -317,9 +356,10 @@ async def test_defect_correction_tracking_lifecycle(client: httpx.AsyncClient) -
     assert res_r.status_code == 200
     assert res_r.json()["resolution_status"] == "resolved"
 
-    # Clean up test defect box so demo data count remains unaffected
+    # Clean up test project and defect
     del_r = await client.delete(f"/api/v1/defects/{df_id}", headers=hdrs)
     assert del_r.status_code == 204
+    assert (await client.delete(f"/api/v1/projects/{pid}", headers=hdrs)).status_code == 204
 
 
 def test_normalize_database_url_postgres_and_sqlite() -> None:

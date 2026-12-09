@@ -108,7 +108,8 @@ async def test_all_eight_shapes_validation_and_ifc4_export_alignment(client: htt
             assert dl.content.lstrip().startswith(b"ISO-10303-21;")
             ifc = ifcopenshell.file.from_string(dl.content.decode("utf-8"))
             assert str(ifc.schema) == "IFC4"
-            assert len(ifc.by_type("IfcSlab")) == 1
+            assert len(ifc.by_type("IfcSlab")) == 2
+            assert {s.Name for s in ifc.by_type("IfcSlab")} == {"L1 Slab", "Roof Slab"}
             assert len(ifc.by_type("IfcColumn")) == 1
             assert len(ifc.by_type("IfcWindow")) == 1
             assert isinstance(BytesIO(dl.content), BytesIO)

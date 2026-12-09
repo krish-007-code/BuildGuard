@@ -168,7 +168,7 @@ def start_auto_alignment(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> AlignmentRunOut:
-    _ = get_authorized_project(db, payload.project_id, current_user)
+    _ = get_authorized_project(db, payload.project_id, current_user, allow_shared_template=False, require_write=True)
     scan = db.get(Scan, payload.scan_id)
     if scan is None or scan.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found for project")
@@ -217,7 +217,7 @@ def run_manual_alignment(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> AlignmentRunOut:
-    _ = get_authorized_project(db, payload.project_id, current_user)
+    _ = get_authorized_project(db, payload.project_id, current_user, allow_shared_template=False, require_write=True)
     scan = db.get(Scan, payload.scan_id)
     if scan is None or scan.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found for project")
@@ -285,7 +285,7 @@ def load_demo_benchmark_into_project(
     from app.services.ifc_parser import parse_ifc_file
     from app.services.scan_service import build_spatial_octree
 
-    project = get_authorized_project(db, project_id, current_user)
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
 
     bench_dir = settings.storage_path / "demo_benchmark" / project_id
     bench = generate_benchmark_building(bench_dir)

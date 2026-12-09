@@ -10,6 +10,10 @@ sqlalchemy==2.1.9
 alembic==1.20.1
 psycopg[binary]==3.2.6
 
+# Storage & Cache Backends (pinned)
+boto3==1.44.21
+redis==8.2.0
+
 # Auth & Security (pinned)
 pyjwt==2.15.1
 pwdlib[argon2]==0.4.2
@@ -32,5 +36,6 @@ google-genai==3.6.1
 pytest==9.2.0
 pytest-cov==7.1.0
 httpx==0.29.0
+moto[s3]==5.2.7
 ruff==0.15.6
 mypy==1.19.1

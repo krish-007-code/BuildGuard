@@ -80,7 +80,6 @@ async def test_cross_project_deviation_idor_octree_bounds_and_pdf_404(
 
     projects = (await client.get("/api/v1/projects", headers=hdrs)).json()
     assert len(projects) >= 2
-    p1_id = projects[0]["id"]
     p2_id = projects[1]["id"]
 
     # Create temporary alignment run on p1 and verify p2 cannot read it via alignment_run_id override
@@ -101,13 +100,18 @@ async def test_cross_project_deviation_idor_octree_bounds_and_pdf_404(
     assert miss_rep.status_code == 404
 
     # Bounded MAX_UPLOAD_MB enforces clean 400 rejection without buffering large payloads
+    own_proj = await client.post("/api/v1/projects", headers=hdrs, json={"name": "Max Upload Limit Test"})
+    assert own_proj.status_code == 201
+    own_pid = own_proj.json()["id"]
     monkeypatch.setattr(settings, "MAX_UPLOAD_MB", 0)
     oversized_ifc = await client.post(
-        f"/api/v1/models/upload/{p1_id}",
+        f"/api/v1/models/upload/{own_pid}",
         headers=hdrs,
         files={"file": ("tiny.ifc", b"ISO-10303-21;", "application/octet-stream")},
     )
     assert oversized_ifc.status_code == 400
+    monkeypatch.undo()
+    await client.delete(f"/api/v1/projects/{own_pid}", headers=hdrs)
 
 
 @pytest.mark.anyio
