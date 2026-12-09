@@ -1,23 +1,27 @@
 import shutil
 import time
+import uuid
 from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
+from app.api.v1.build_designs import _compute_rough_estimates, materialize_design_bim
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
 from app.models.entities import (
     AlignmentRun,
     BimModel,
+    BuildDesign,
+    Defect,
     Deviation,
     Element,
     Level,
@@ -37,6 +41,7 @@ from app.schemas.project import (
     ProjectUpdate,
 )
 from app.services.audit import record_audit
+from app.services.photo_bim_service import analyze_building_photo, build_photo_floors_payload
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -104,11 +109,14 @@ def list_projects(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[ProjectOut]:
-    total = int(db.scalar(select(func.count(Project.id))) or 0)
+    base_stmt = select(Project)
+    if current_user.role != "admin":
+        base_stmt = base_stmt.where(or_(Project.created_by == current_user.id, Project.is_demo.is_(True)))
+    total = int(db.scalar(select(func.count()).select_from(base_stmt.subquery())) or 0)
     response.headers["X-Total-Count"] = str(total)
-    rows = list(db.scalars(select(Project).order_by(Project.created_at.desc()).offset(skip).limit(limit)))
+    rows = list(db.scalars(base_stmt.order_by(Project.created_at.desc()).offset(skip).limit(limit)))
     pids = [r.id for r in rows]
     lvl_counts = _grouped_counts(db, Level, pids)
     el_counts = _grouped_counts(db, Element, pids)
@@ -182,15 +190,214 @@ def create_project(
     return _serialize_project(db, project)
 
 
+@router.post("/from-photo", response_model=dict[str, Any], status_code=status.HTTP_201_CREATED)
+async def reconstruct_bim_from_building_photo(
+    file: UploadFile = File(...),
+    project_name: str | None = Form(None),
+    location: str | None = Form(None),
+    project_id: str | None = Form(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> dict[str, Any]:
+    """
+    Analyze a real construction/building photo into a parametric 3D BIM model (with IFC4 export),
+    BOQ construction cost estimate (INR & USD), and localized inspection defect annotations.
+    """
+    orig_name = sanitize_upload_filename(file.filename, "building_photo.jpg")
+    ext = Path(orig_name).suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp",
+        )
+
+    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    size_detail = f"Image size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB"
+    raw = await read_upload_bounded(
+        file,
+        max_bytes=max_bytes,
+        empty_detail=size_detail,
+        oversized_detail=size_detail,
+    )
+
+    try:
+        analysis = await run_in_threadpool(
+            analyze_building_photo,
+            raw,
+            ext=ext,
+            gemini_api_key=settings.GEMINI_API_KEY,
+            custom_name=project_name,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    if project_id:
+        project = get_authorized_project(db, project_id, current_user)
+        project.footprint_shape = analysis.footprint_shape
+        project.foundation_type = analysis.foundation_type
+        project.structural_system = analysis.structural_system
+        project.plot_width = analysis.plot_width_m
+        project.plot_depth = analysis.plot_depth_m
+    else:
+        project = Project(
+            name=analysis.building_name,
+            category="Photo BIM Reconstruction",
+            type_tag="PhotoBIM",
+            location=(location or "").strip() or "Field Site Photo",
+            client=current_user.full_name,
+            footprint_shape=analysis.footprint_shape,
+            foundation_type=analysis.foundation_type,
+            structural_system=analysis.structural_system,
+            plot_width=analysis.plot_width_m,
+            plot_depth=analysis.plot_depth_m,
+            show_crane=True,
+            is_demo=False,
+            health_score=max(65.0, round(96.0 - len(analysis.defects) * 6.0, 1)),
+            progress_4d=45.0,
+            rms_error_mm=None,
+            telemetry_json={"source": analysis.analysis_mode},
+            trend_4d_json=[],
+            created_by=current_user.id,
+        )
+        db.add(project)
+        db.flush()
+
+    photos_dir = settings.storage_path / "photos"
+    photos_dir.mkdir(parents=True, exist_ok=True)
+    for old_ext in ALLOWED_IMAGE_EXTS:
+        (photos_dir / f"project_{project.id}{old_ext}").unlink(missing_ok=True)
+    proj_photo_path = photos_dir / f"project_{project.id}{ext}"
+    proj_photo_path.write_bytes(raw)
+    project.photo_path = f"/api/v1/projects/{project.id}/photo?v={int(time.time())}"
+
+    floors_payload = build_photo_floors_payload(
+        floors=analysis.floors,
+        floor_height_m=analysis.floor_height_m,
+        pillars_per_floor=analysis.pillars_per_floor,
+        footprint_shape=analysis.footprint_shape,
+    )
+    concrete, steel, gfa = _compute_rough_estimates(
+        analysis.plot_width_m, analysis.plot_depth_m, floors_payload, analysis.footprint_shape
+    )
+    design = BuildDesign(
+        project_id=project.id,
+        name=analysis.building_name,
+        footprint_shape=analysis.footprint_shape,
+        foundation_type=analysis.foundation_type,
+        structural_system=analysis.structural_system,
+        plot_width=analysis.plot_width_m,
+        plot_depth=analysis.plot_depth_m,
+        floors_json=floors_payload,
+        rough_concrete_m3=concrete,
+        rough_steel_tons=steel,
+        gross_floor_area_m2=gfa,
+        created_by=current_user.id,
+    )
+    db.add(design)
+    db.flush()
+
+    bim_info = materialize_design_bim(design, db, current_user, generate_scan=False)
+
+    insp_photo_id = str(uuid.uuid4())
+    insp_path = photos_dir / f"insp_{insp_photo_id}{ext}"
+    insp_path.write_bytes(raw)
+    photo_row = Photo(
+        id=insp_photo_id,
+        project_id=project.id,
+        element_id=None,
+        title=f"{analysis.building_name} — Source Photo",
+        location_label=(location or "").strip() or "Uploaded Building Photo",
+        file_path=str(insp_path),
+        width_px=analysis.width_px,
+        height_px=analysis.height_px,
+        uploaded_by=current_user.id,
+    )
+    db.add(photo_row)
+    db.flush()
+
+    defect_source = "gemini_vision" if analysis.analysis_mode == "gemini_vision" else "opencv_experimental"
+    saved_defects: list[dict[str, Any]] = []
+    for d in analysis.defects:
+        df = Defect(
+            project_id=project.id,
+            photo_id=photo_row.id,
+            title=d.title,
+            defect_type=d.defect_type,
+            severity=d.severity,
+            bbox_x_pct=d.bbox_x_pct,
+            bbox_y_pct=d.bbox_y_pct,
+            bbox_w_pct=d.bbox_w_pct,
+            bbox_h_pct=d.bbox_h_pct,
+            metric_label=d.metric_label,
+            source=defect_source,
+            notes=d.notes,
+            created_by=current_user.id,
+        )
+        db.add(df)
+        db.flush()
+        saved_defects.append(
+            {
+                "id": df.id,
+                "title": df.title,
+                "defect_type": df.defect_type,
+                "severity": df.severity,
+                "metric_label": df.metric_label,
+                "bbox_x_pct": df.bbox_x_pct,
+                "bbox_y_pct": df.bbox_y_pct,
+                "bbox_w_pct": df.bbox_w_pct,
+                "bbox_h_pct": df.bbox_h_pct,
+                "notes": df.notes,
+                "source": df.source,
+            }
+        )
+
+    record_audit(
+        db,
+        action="project.from_photo",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=project.id,
+        user_id=current_user.id,
+        details={
+            "analysis_mode": analysis.analysis_mode,
+            "floors": analysis.floors,
+            "shape": analysis.footprint_shape,
+            "defects": len(saved_defects),
+        },
+    )
+    db.commit()
+    db.refresh(project)
+
+    return {
+        "project": _serialize_project(db, project).model_dump(mode="json"),
+        "bim_model_id": bim_info["bim_model_id"],
+        "photo_id": photo_row.id,
+        "analysis_mode": analysis.analysis_mode,
+        "summary": analysis.summary,
+        "floors": analysis.floors,
+        "footprint_shape": analysis.footprint_shape,
+        "structural_system": analysis.structural_system,
+        "concrete_m3": analysis.concrete_m3,
+        "steel_tonnes": analysis.steel_tonnes,
+        "glazing_m2": analysis.glazing_m2,
+        "gross_floor_area_m2": analysis.gross_floor_area_m2,
+        "estimated_cost_inr": analysis.estimated_cost_inr,
+        "estimated_cost_usd": analysis.estimated_cost_usd,
+        "defects": saved_defects,
+        "disclaimer": (
+            "Single-photo architectural BIM & BOQ estimate; verify structural geometry, rebar ratios, "
+            "and surface defects on site with a licensed engineer."
+        ),
+    }
+
+
 @router.get("/{project_id}", response_model=ProjectOut)
 def get_project(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> ProjectOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
     return _serialize_project(db, project)
 
 
@@ -201,9 +408,7 @@ def update_project(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ProjectOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
 
     updates = payload.model_dump(exclude_unset=True)
     for key, val in updates.items():
@@ -229,15 +434,7 @@ def delete_project(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> None:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-
-    if project.is_demo and current_user.email == "demo@buildguard.local":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Demo session cannot delete shared showcase projects; create your own project to test deletion.",
-        )
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False)
 
     file_paths: list[Path] = []
     dir_paths: list[Path] = []
@@ -295,9 +492,7 @@ async def upload_project_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ProjectOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
 
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_IMAGE_EXTS:
@@ -354,9 +549,7 @@ def delete_project_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ProjectOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
 
     photos_dir = settings.storage_path / "photos"
     for old_ext in ALLOWED_IMAGE_EXTS:
@@ -381,11 +574,9 @@ def delete_project_photo(
 def get_project_photo(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> FileResponse:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
     photos_dir = (settings.storage_path / "photos").resolve()
     for ext in ALLOWED_IMAGE_EXTS:
         candidate = (photos_dir / f"project_{project.id}{ext}").resolve()
@@ -398,11 +589,9 @@ def get_project_photo(
 def get_project_browser_tree(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> ProjectTreeOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
 
     levels = list(db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc())))
     bim_models = list(
@@ -456,8 +645,9 @@ def list_project_elements(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=2000, ge=1, le=5000),
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[ElementOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     stmt = select(Element).where(Element.project_id == project_id)
     if level_id:
         stmt = stmt.where(Element.level_id == level_id)
@@ -473,11 +663,9 @@ def list_project_elements(
 def get_project_dashboard(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
 
     levels = list(db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc())))
     elements = list(db.scalars(select(Element).where(Element.project_id == project_id)))

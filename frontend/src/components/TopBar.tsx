@@ -45,7 +45,6 @@ const RIBBON_TABS: RibbonTab[] = [
 interface TopBarProps {
   projects: Project[];
   activeProject: Project | null;
-  onLoadBenchmark?: () => void;
   onRunAutoAlign?: () => void;
   onComputeDeviations?: () => void;
   onOpenAiInspector?: () => void;
@@ -56,7 +55,6 @@ interface TopBarProps {
 export function TopBar({
   projects,
   activeProject,
-  onLoadBenchmark,
   onRunAutoAlign,
   onComputeDeviations,
   onOpenAiInspector,
@@ -124,15 +122,6 @@ export function TopBar({
               </option>
             ))}
           </select>
-
-          {activeProject?.is_demo && (
-            <span
-              title="Seeded fictional project for demonstration"
-              className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]"
-            >
-              Demo data
-            </span>
-          )}
 
           <button
             type="button"
@@ -333,12 +322,6 @@ export function TopBar({
               label="Upload Scan"
               disabled={!canEdit}
               onClick={() => setScanUploadModalOpen(true)}
-            />
-            <RibbonBtn
-              icon={<Building2 className="w-4 h-4 text-amber-400" />}
-              label="Load 5F Benchmark"
-              disabled={!canEdit}
-              onClick={() => onLoadBenchmark?.()}
             />
             <RibbonSep />
             <RibbonBtn

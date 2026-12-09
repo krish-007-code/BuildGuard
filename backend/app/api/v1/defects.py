@@ -16,12 +16,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.upload_utils import assert_path_within_storage, read_upload_bounded
-from app.models.entities import Defect, Element, Photo, Project, User
+from app.models.entities import Defect, Element, Photo, User
 from app.services.audit import record_audit
 
 router = APIRouter(tags=["DefectVision Photos & Defects"])
@@ -56,7 +56,7 @@ class DefectCreate(BaseModel):
     bbox_w_pct: float = Field(gt=0.0, le=100.0)
     bbox_h_pct: float = Field(gt=0.0, le=100.0)
     metric_label: str = Field(default="", max_length=80)
-    source: str = Field(default="manual", pattern="^(manual|opencv_experimental)$")
+    source: str = Field(default="manual", pattern="^(manual|opencv_experimental|gemini_vision)$")
     notes: str = Field(default="", max_length=2000)
 
 
@@ -106,8 +106,9 @@ def _photo_to_out(p: Photo) -> PhotoOut:
 def list_project_photos(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[PhotoOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     rows = list(db.scalars(select(Photo).where(Photo.project_id == project_id).order_by(Photo.created_at.desc())))
     return [_photo_to_out(r) for r in rows]
 
@@ -122,9 +123,7 @@ async def upload_inspection_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> PhotoOut:
-    proj = db.get(Project, project_id)
-    if proj is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    _proj = get_authorized_project(db, project_id, current_user)
     if element_id is not None:
         el = db.get(Element, element_id)
         if el is None or el.project_id != project_id:
@@ -187,11 +186,12 @@ async def upload_inspection_photo(
 def get_photo_image(
     photo_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> FileResponse:
     photo = db.get(Photo, photo_id)
     if photo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    _ = get_authorized_project(db, photo.project_id, current_user)
     photos_root = (settings.storage_path / "photos").resolve()
     candidate = Path(photo.file_path).resolve()
     if photos_root not in candidate.parents or not candidate.is_file():
@@ -203,8 +203,12 @@ def get_photo_image(
 def list_photo_defects(
     photo_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[DefectOut]:
+    photo = db.get(Photo, photo_id)
+    if photo is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    _ = get_authorized_project(db, photo.project_id, current_user)
     rows = list(db.scalars(select(Defect).where(Defect.photo_id == photo_id).order_by(Defect.created_at.desc())))
     return [DefectOut.model_validate(r) for r in rows]
 
@@ -215,6 +219,7 @@ def create_defect_box(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> DefectOut:
+    _ = get_authorized_project(db, payload.project_id, current_user)
     photo = db.get(Photo, payload.photo_id)
     if photo is None or photo.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found for project")
@@ -261,6 +266,7 @@ def update_defect_box(
     df = db.get(Defect, defect_id)
     if df is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
+    _ = get_authorized_project(db, df.project_id, current_user)
     updates = payload.model_dump(exclude_unset=True)
     for k, v in updates.items():
         if isinstance(v, str):
@@ -290,6 +296,7 @@ def delete_defect_box(
     df = db.get(Defect, defect_id)
     if df is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
+    _ = get_authorized_project(db, df.project_id, current_user)
     pid = df.project_id
     record_audit(
         db,
@@ -308,12 +315,13 @@ def delete_defect_box(
 async def suggest_cracks_opencv(
     photo_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(require_roles("admin", "engineer")),
+    current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> dict[str, Any]:
     """Optional OpenCV edge/contour crack suggestion explicitly marked experimental."""
     photo = db.get(Photo, photo_id)
     if photo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    _ = get_authorized_project(db, photo.project_id, current_user)
     safe_photo_path = assert_path_within_storage(Path(photo.file_path), settings.storage_path)
     if not safe_photo_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")

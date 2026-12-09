@@ -9,15 +9,15 @@ from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_authorized_project, get_current_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
-from app.models.entities import Deviation, Element, Project, Setting, User
+from app.models.entities import Deviation, Element, Setting, User
 from app.schemas.ai import DiagnoseRequest, LlmStructuredResponse
 from app.services.audit import record_audit
 from app.services.decision_engine import evaluate_construction_context
@@ -155,9 +155,7 @@ def diagnose_findings(
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     _ = request
-    project = db.get(Project, payload.project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, payload.project_id, current_user)
 
     settings_row = db.scalar(select(Setting).where(Setting.project_id == project.id))
     if settings_row is None:

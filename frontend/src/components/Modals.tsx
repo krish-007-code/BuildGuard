@@ -195,8 +195,8 @@ export function Modals({
     if (!scanFile) return;
     setUploadError(null);
     const lower = scanFile.name.toLowerCase();
-    if (!['.ply', '.pcd', '.las', '.laz'].some((ext) => lower.endsWith(ext))) {
-      setUploadError('Unsupported scan format. Allowed: .ply, .pcd, .las, .laz');
+    if (!['.ply', '.pcd', '.las', '.laz', '.xyz'].some((ext) => lower.endsWith(ext))) {
+      setUploadError('Unsupported scan format. Allowed: .ply, .pcd, .las, .laz, .xyz');
       return;
     }
     if (scanFile.size <= 0 || scanFile.size > 250 * 1024 * 1024) {
@@ -345,7 +345,7 @@ export function Modals({
             <input
               aria-label="Point cloud scan file"
               type="file"
-              accept=".ply,.pcd,.las,.laz"
+              accept=".ply,.pcd,.las,.laz,.xyz"
               required
               onChange={(e) => {
                 setUploadError(null);

@@ -12,13 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
 from app.core.upload_utils import assert_path_within_storage, read_upload_bounded, sanitize_upload_filename
 from app.core.ws import ws_hub
-from app.models.entities import BimModel, Element, Level, Project, User
+from app.models.entities import BimModel, Element, Level, User
 from app.services.audit import record_audit
 from app.services.ifc_parser import parse_ifc_file
 
@@ -53,8 +53,9 @@ class ElementUpdate(BaseModel):
 def list_project_models(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[BimModelOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     rows = list(
         db.scalars(select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc()))
     )
@@ -68,9 +69,7 @@ async def upload_ifc_model(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> BimModelOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    _ = get_authorized_project(db, project_id, current_user)
 
     orig_name = sanitize_upload_filename(file.filename, "model.ifc")
     if Path(orig_name).suffix.lower() != ".ifc":
@@ -199,11 +198,12 @@ async def upload_ifc_model(
 def download_ifc_file(
     model_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> FileResponse:
     bim_model = db.get(BimModel, model_id)
     if bim_model is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found")
+    _ = get_authorized_project(db, bim_model.project_id, current_user)
     safe_path = assert_path_within_storage(Path(bim_model.file_path), settings.storage_path)
     if not safe_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="IFC file not found")
@@ -221,6 +221,7 @@ def update_element(
     el = db.get(Element, element_id)
     if el is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found")
+    _ = get_authorized_project(db, el.project_id, current_user)
     updates = payload.model_dump(exclude_unset=True)
     for k, v in updates.items():
         setattr(el, k, v)

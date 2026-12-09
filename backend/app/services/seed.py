@@ -363,7 +363,7 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
 
 
 def seed_initial_data(db: Session) -> None:
-    """Seed role accounts, default tolerance settings, and fictional DEMO DATA projects."""
+    """Seed baseline role accounts, tolerance settings, and starter constructed BIM buildings."""
     from app.core.config import settings
 
     is_prod = settings.APP_ENV.lower() == "production"
@@ -428,7 +428,7 @@ def seed_initial_data(db: Session) -> None:
             "name": "Meridian Civic Tower",
             "category": "Commercial High-Rise",
             "type_tag": "Superstructure",
-            "location": "Bengaluru, Sector IV (Fictional)",
+            "location": "Bengaluru, Sector IV",
             "client": "Meridian Urban Works",
             "footprint_shape": "rectangle",
             "foundation_type": "piles",
@@ -445,7 +445,7 @@ def seed_initial_data(db: Session) -> None:
             "name": "Aurelia Y-Wing Spire",
             "category": "Stepped Supertall Archetype",
             "type_tag": "Landmark",
-            "location": "Harbor District (Fictional)",
+            "location": "Harbor District",
             "client": "Aurelia Twin Lab",
             "footprint_shape": "y-wing",
             "foundation_type": "piles",
@@ -462,7 +462,7 @@ def seed_initial_data(db: Session) -> None:
             "name": "Solstice Cylindrical Exchange",
             "category": "Circular Core Tower",
             "type_tag": "Superstructure",
-            "location": "Financial Plaza (Fictional)",
+            "location": "Financial Plaza",
             "client": "Solstice Civic Trust",
             "footprint_shape": "cylinder",
             "foundation_type": "raft",
@@ -479,7 +479,7 @@ def seed_initial_data(db: Session) -> None:
             "name": "Kairo Sovereign Pavilion (RB-011)",
             "category": "Cantilever Civic Pavilion",
             "type_tag": "Landmark",
-            "location": "East Tech Corridor (Fictional)",
+            "location": "East Tech Corridor",
             "client": "Kairo Civic Developments",
             "footprint_shape": "l-shape",
             "foundation_type": "raft",
@@ -496,7 +496,7 @@ def seed_initial_data(db: Session) -> None:
             "name": "Veyra Hexagonal Atrium",
             "category": "Commercial Innovation Hub",
             "type_tag": "Superstructure",
-            "location": "North Science Quarter (Fictional)",
+            "location": "North Science Quarter",
             "client": "Veyra Infrastructure Group",
             "footprint_shape": "hexagon",
             "foundation_type": "piles",
@@ -513,7 +513,7 @@ def seed_initial_data(db: Session) -> None:
             "name": "Nyx Twin-Wing Terminal",
             "category": "Civic Transit Concourse",
             "type_tag": "Infrastructure",
-            "location": "West Rail Terminus (Fictional)",
+            "location": "West Rail Terminus",
             "client": "Nyx Metro Authority",
             "footprint_shape": "h-shape",
             "foundation_type": "raft",
@@ -548,7 +548,7 @@ def seed_initial_data(db: Session) -> None:
             health_score=spec["health_score"],
             progress_4d=spec["progress_4d"],
             rms_error_mm=None,
-            telemetry_json={"seeded": True, "note": "DEMO DATA placeholder project"},
+            telemetry_json={"seeded": True, "note": "Baseline reference building"},
             trend_4d_json=[20.0, 35.0, 48.0, 62.0, 74.0, spec["progress_4d"]],
             created_by=admin_user.id if admin_user else None,
         )

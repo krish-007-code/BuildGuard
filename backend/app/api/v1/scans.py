@@ -13,12 +13,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import log_event
 from app.core.upload_utils import read_upload_bounded, sanitize_upload_filename
-from app.models.entities import Project, Scan, User
+from app.models.entities import Scan, User
 from app.services.audit import record_audit
 from app.services.scan_service import (
     build_spatial_octree,
@@ -31,7 +31,7 @@ from app.services.scan_service import (
 logger = logging.getLogger("buildguard.scans")
 router = APIRouter(prefix="/scans", tags=["Scans"])
 
-ALLOWED_SCAN_EXTS = {".ply", ".pcd", ".las", ".laz"}
+ALLOWED_SCAN_EXTS = {".ply", ".pcd", ".las", ".laz", ".xyz"}
 
 
 class ScanOut(BaseModel):
@@ -52,8 +52,9 @@ class ScanOut(BaseModel):
 def list_project_scans(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[ScanOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     rows = list(db.scalars(select(Scan).where(Scan.project_id == project_id).order_by(Scan.created_at.desc())))
     return [ScanOut.model_validate(r) for r in rows]
 
@@ -65,16 +66,14 @@ async def upload_scan(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ScanOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    _ = get_authorized_project(db, project_id, current_user)
 
     orig_name = sanitize_upload_filename(file.filename, "scan.ply")
     ext = Path(orig_name).suffix.lower()
     if ext not in ALLOWED_SCAN_EXTS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Unsupported scan format. Allowed: .ply, .pcd, .las, .laz",
+            detail="Unsupported scan format. Allowed: .ply, .pcd, .las, .laz, .xyz",
         )
 
     max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
@@ -93,6 +92,25 @@ async def upload_scan(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid LAS/LAZ header")
     if ext == ".pcd" and (b"VERSION" not in raw[:512] or b"FIELDS" not in raw[:512]):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid PCD header")
+    if ext == ".xyz":
+        try:
+            sample_text = raw[:4096].decode("utf-8", errors="strict")
+            first_coords = next(
+                (
+                    ln.strip()
+                    for ln in sample_text.splitlines()
+                    if ln.strip() and not ln.strip().startswith("#") and not ln.strip().startswith("//")
+                ),
+                "",
+            )
+            parts = first_coords.replace(",", " ").split()
+            if len(parts) < 3:
+                raise ValueError("Missing XYZ coordinates")
+            _ = [float(v) for v in parts[:3]]
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid XYZ coordinate format"
+            ) from exc
 
     scan_id = str(uuid.uuid4())
     dest = settings.storage_path / "scans" / f"{scan_id}_{orig_name}"
@@ -113,7 +131,7 @@ async def upload_scan(
         )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to parse scan file. Ensure it is a valid PLY, PCD, LAS, or LAZ point cloud.",
+            detail="Failed to parse scan file. Ensure it is a valid PLY, PCD, LAS, LAZ, or XYZ point cloud.",
         ) from exc
 
     scan = Scan(
@@ -151,11 +169,12 @@ def get_scan_points_lod(
     max_points: int = 120000,
     transform: str | None = None,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     scan = db.get(Scan, scan_id)
     if scan is None or not scan.octree_dir:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
+    _ = get_authorized_project(db, scan.project_id, current_user)
 
     pts, cols = read_octree_points(Path(scan.octree_dir), max_points=min(500000, max(1000, max_points)))
     if transform:
@@ -180,11 +199,12 @@ def get_scan_points_lod(
 def get_scan_octree_manifest(
     scan_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     scan = db.get(Scan, scan_id)
     if scan is None or not scan.octree_dir:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
+    _ = get_authorized_project(db, scan.project_id, current_user)
     manifest = read_octree_manifest(Path(scan.octree_dir))
     return {"scan_id": scan.id, **manifest}
 
@@ -195,11 +215,13 @@ def get_scan_octree_chunk(
     octant: int,
     transform: str | None = None,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> Response:
     if octant < 0 or octant > 7:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Octant must be between 0 and 7")
     scan = db.get(Scan, scan_id)
+    if scan is not None:
+        _ = get_authorized_project(db, scan.project_id, current_user)
     if scan is None or not scan.octree_dir:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
 

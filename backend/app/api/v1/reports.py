@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.upload_utils import assert_path_within_storage, sanitize_upload_filename
@@ -22,7 +22,6 @@ from app.models.entities import (
     Deviation,
     Element,
     Level,
-    Project,
     Report,
     Review,
     Setting,
@@ -60,8 +59,9 @@ def list_project_reports(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[ReportOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     stmt = select(Report).where(Report.project_id == project_id)
     total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
     response.headers["X-Total-Count"] = str(total)
@@ -76,9 +76,7 @@ def generate_project_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ReportOut:
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
 
     levels = list(db.scalars(select(Level).where(Level.project_id == project_id).order_by(Level.floor_number.asc())))
     elements = list(db.scalars(select(Element).where(Element.project_id == project_id).order_by(Element.name.asc())))
@@ -146,11 +144,12 @@ def generate_project_report(
 def download_report_pdf(
     report_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> FileResponse:
     rep = db.get(Report, report_id)
     if rep is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF report not found")
+    _ = get_authorized_project(db, rep.project_id, current_user)
     safe_path = assert_path_within_storage(Path(rep.file_path), settings.storage_path)
     if not safe_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PDF report not found")

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import SessionLocal, get_db
@@ -137,8 +137,9 @@ def _execute_auto_alignment(run_id: str, project_id: str, scan_id: str) -> None:
 def list_alignment_runs(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[AlignmentRunOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     rows = list(
         db.scalars(
             select(AlignmentRun).where(AlignmentRun.project_id == project_id).order_by(AlignmentRun.created_at.desc())
@@ -151,11 +152,12 @@ def list_alignment_runs(
 def get_alignment_run(
     run_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> AlignmentRunOut:
     run = db.get(AlignmentRun, run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alignment run not found")
+    _ = get_authorized_project(db, run.project_id, current_user)
     return AlignmentRunOut.model_validate(run)
 
 
@@ -166,6 +168,7 @@ def start_auto_alignment(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> AlignmentRunOut:
+    _ = get_authorized_project(db, payload.project_id, current_user)
     scan = db.get(Scan, payload.scan_id)
     if scan is None or scan.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found for project")
@@ -214,6 +217,7 @@ def run_manual_alignment(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> AlignmentRunOut:
+    _ = get_authorized_project(db, payload.project_id, current_user)
     scan = db.get(Scan, payload.scan_id)
     if scan is None or scan.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found for project")
@@ -281,9 +285,7 @@ def load_demo_benchmark_into_project(
     from app.services.ifc_parser import parse_ifc_file
     from app.services.scan_service import build_spatial_octree
 
-    project = db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = get_authorized_project(db, project_id, current_user)
 
     bench_dir = settings.storage_path / "demo_benchmark" / project_id
     bench = generate_benchmark_building(bench_dir)

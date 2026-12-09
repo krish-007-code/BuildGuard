@@ -8,10 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.database import get_db
-from app.models.entities import AuditLog, Deviation, Element, Project, Review, User
+from app.models.entities import AuditLog, Deviation, Element, Review, User
 from app.services.audit import record_audit
 
 router = APIRouter(prefix="/reviews", tags=["Reviews & Audit"])
@@ -63,8 +63,9 @@ def list_project_reviews(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=500, ge=1, le=2000),
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[ReviewOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     stmt = select(Review).where(Review.project_id == project_id)
     if element_id:
         stmt = stmt.where(Review.element_id == element_id)
@@ -90,9 +91,9 @@ def submit_review(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> ReviewOut:
-    proj = db.get(Project, payload.project_id)
+    proj = get_authorized_project(db, payload.project_id, current_user)
     el = db.get(Element, payload.element_id)
-    if proj is None or el is None or el.project_id != proj.id:
+    if el is None or el.project_id != proj.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element or project not found")
 
     dev_id = payload.deviation_id
@@ -136,8 +137,9 @@ def list_project_audit(
     project_id: str,
     entity_id: str | None = None,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[AuditEntryOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     stmt = select(AuditLog).where(AuditLog.project_id == project_id)
     if entity_id:
         stmt = stmt.where(AuditLog.entity_id == entity_id)

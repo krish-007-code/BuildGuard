@@ -101,26 +101,6 @@ def build_audit_pdf(
     story: list[Any] = []
     now_str = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
-    if project.is_demo:
-        banner = Table(
-            [["DEMO DATA — FICTIONAL PROJECT FOR ENGINEERING DEMONSTRATION"]],
-            colWidths=[178 * mm],
-        )
-        banner.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FEF3C7")),
-                    ("TEXTCOLOR", (0, 0), (-1, -1), _PENDING_COLOR),
-                    ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
-                    ("FONTSIZE", (0, 0), (-1, -1), 8.5),
-                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-                    ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#D97706")),
-                ]
-            )
-        )
-        story.append(banner)
-        story.append(Spacer(1, 4 * mm))
-
     inspection = inspect_project_floors(
         db,
         project,

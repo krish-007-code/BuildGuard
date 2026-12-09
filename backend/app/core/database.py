@@ -7,19 +7,31 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from app.core.config import settings
 
 
+def normalize_database_url(url: str) -> str:
+    """Normalize PostgreSQL URLs to use psycopg v3 driver while preserving SQLite."""
+    clean = url.strip()
+    if clean.startswith("postgres://"):
+        return "postgresql+psycopg://" + clean[len("postgres://") :]
+    if clean.startswith("postgresql://"):
+        return "postgresql+psycopg://" + clean[len("postgresql://") :]
+    return clean
+
+
 def _make_engine_args(url: str) -> dict[str, Any]:
     if url.startswith("sqlite"):
         return {"connect_args": {"check_same_thread": False}}
     return {"pool_pre_ping": True}
 
 
+DATABASE_URL = normalize_database_url(settings.DATABASE_URL)
+
 # Ensure storage directory exists before SQLite file creation
-if settings.DATABASE_URL.startswith("sqlite"):
+if DATABASE_URL.startswith("sqlite"):
     _ = settings.storage_path
 
-engine = create_engine(settings.DATABASE_URL, **_make_engine_args(settings.DATABASE_URL))
+engine = create_engine(DATABASE_URL, **_make_engine_args(DATABASE_URL))
 
-if settings.DATABASE_URL.startswith("sqlite"):
+if DATABASE_URL.startswith("sqlite"):
 
     @event.listens_for(engine, "connect")
     def _set_sqlite_pragma(dbapi_connection: Any, _connection_record: Any) -> None:

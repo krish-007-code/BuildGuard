@@ -19,7 +19,7 @@ class LoadedScan:
 
 
 def load_point_cloud(file_path: Path) -> LoadedScan:
-    """Load PLY, PCD, or LAS/LAZ point cloud into world Y-up coordinates (meters)."""
+    """Load PLY, PCD, XYZ, or LAS/LAZ point cloud into world Y-up coordinates (meters)."""
     ext = file_path.suffix.lower()
     if ext in {".ply", ".pcd"}:
         pcd = o3d.io.read_point_cloud(file_path)
@@ -28,6 +28,33 @@ def load_point_cloud(file_path: Path) -> LoadedScan:
             raise ValueError("Point cloud contains zero points")
         if pcd.has_colors():
             cols = np.asarray(pcd.colors, dtype=np.float32)
+        else:
+            cols = np.full((pts.shape[0], 3), 0.72, dtype=np.float32)
+    elif ext == ".xyz":
+        rows: list[list[float]] = []
+        with file_path.open("r", encoding="utf-8", errors="strict") as fh:
+            for raw_line in fh:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or line.startswith("//"):
+                    continue
+                parts = line.replace(",", " ").split()
+                if len(parts) < 3:
+                    raise ValueError("XYZ row must have at least X Y Z columns")
+                vals = [float(v) for v in parts[:6]]
+                rows.append(vals)
+        if not rows:
+            raise ValueError("XYZ point cloud contains zero points")
+        col_count = len(rows[0])
+        if any(len(r) != col_count for r in rows):
+            raise ValueError("Inconsistent column counts in XYZ point cloud")
+        arr = np.asarray(rows, dtype=np.float32)
+        if not np.all(np.isfinite(arr)):
+            raise ValueError("XYZ point cloud contains non-finite coordinates")
+        pts = arr[:, :3]
+        if col_count >= 6:
+            rgb = arr[:, 3:6]
+            scale = 255.0 if float(rgb.max()) > 1.0 else 1.0
+            cols = np.clip(rgb / scale, 0.0, 1.0).astype(np.float32)
         else:
             cols = np.full((pts.shape[0], 3), 0.72, dtype=np.float32)
     elif ext in {".las", ".laz"}:

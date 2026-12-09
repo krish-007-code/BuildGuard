@@ -71,9 +71,12 @@ async def test_read_upload_bounded_empty_and_oversized() -> None:
 async def test_cross_project_deviation_idor_octree_bounds_and_pdf_404(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    demo_r = await client.post("/api/v1/auth/demo-session")
-    assert demo_r.status_code == 200
-    hdrs = {"Authorization": f"Bearer {demo_r.json()['access_token']}"}
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    assert login_r.status_code == 200
+    hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
 
     projects = (await client.get("/api/v1/projects", headers=hdrs)).json()
     assert len(projects) >= 2
@@ -123,9 +126,12 @@ async def test_ws_auth_element_bounds_alignment_validation_and_project_cleanup(
     assert len(hub._latest) == 256
     assert "job-0" not in hub._latest and "job-269" in hub._latest
 
-    demo_r = await client.post("/api/v1/auth/demo-session")
-    assert demo_r.status_code == 200
-    token = demo_r.json()["access_token"]
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    assert login_r.status_code == 200
+    token = login_r.json()["access_token"]
     hdrs = {"Authorization": f"Bearer {token}"}
 
     # WebSocket rejects unauthenticated and invalid tokens, accepts valid buildguard.jwt subprotocol

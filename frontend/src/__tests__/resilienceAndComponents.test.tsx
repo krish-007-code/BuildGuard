@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, clearPrewarmedDemoSession } from '../api/client';
+import { api } from '../api/client';
 import { AuthorizedImage } from '../components/AuthorizedImage';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoginGate } from '../components/LoginGate';
@@ -12,7 +12,6 @@ import { useWorkstationStore } from '../stores/useWorkstationStore';
 describe('Resilience & UI Component Safety', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    clearPrewarmedDemoSession();
     useWorkstationStore.setState({ user: null });
   });
 
@@ -66,68 +65,73 @@ describe('Resilience & UI Component Safety', () => {
     expect(screen.getByRole('button', { name: 'Reload Workstation' })).toBeInTheDocument();
   });
 
-  it('handles LoginGate demo session launch and displays error alerts on failure', async () => {
-    vi.spyOn(api, 'probeHealth').mockResolvedValue(true);
-    const demoSpy = vi
-      .spyOn(api, 'demoSession')
-      .mockRejectedValueOnce(new Error('Backend warming up'))
+  it('handles LoginGate sign-in and account registration with clear error alerts', async () => {
+    const loginSpy = vi
+      .spyOn(api, 'login')
+      .mockRejectedValueOnce(new Error('Invalid email or password'))
       .mockResolvedValueOnce({
         access_token: 'tok_abc',
         refresh_token: 'ref_abc',
         token_type: 'bearer',
         user: {
           id: 'u1',
-          email: 'demo@buildguard.local',
-          full_name: 'Demo Engineer',
+          email: 'priya@buildguard.io',
+          full_name: 'Priya Nair',
           role: 'engineer',
           is_active: true,
           created_at: '2026-12-08T00:00:00Z',
         },
       });
 
-    render(<LoginGate autoEnterEnabled={false} />);
-    const btn = screen.getByRole('button', { name: /Start your construction/i });
-    fireEvent.click(btn);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Backend warming up');
-
-    fireEvent.click(btn);
-    await waitFor(() => {
-      expect(useWorkstationStore.getState().user?.email).toBe('demo@buildguard.local');
+    render(<LoginGate />);
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: 'priya@buildguard.io' },
     });
-    expect(demoSpy).toHaveBeenCalledTimes(2);
+    fireEvent.change(screen.getByLabelText(/Password/i), {
+      target: { value: 'wrongpass' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Sign in to Workstation/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+
+    fireEvent.change(screen.getByLabelText(/Password/i), {
+      target: { value: 'EngineerPass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Sign in to Workstation/i }));
+    await waitFor(() => {
+      expect(useWorkstationStore.getState().user?.email).toBe('priya@buildguard.io');
+    });
+    expect(loginSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('opens instantaneously using pre-warmed demo session without blocking probeHealth', async () => {
-    const probeSpy = vi.spyOn(api, 'probeHealth');
-    const demoSpy = vi.spyOn(api, 'demoSession');
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          access_token: 'warm_tok',
-          refresh_token: 'warm_ref',
-          token_type: 'bearer',
-          user: {
-            id: 'u-warm',
-            email: 'demo@buildguard.local',
-            full_name: 'Demo Engineer',
-            role: 'engineer',
-            is_active: true,
-            created_at: '2026-12-08T00:00:00Z',
-          },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
+  it('registers new user accounts via Create Account tab cleanly', async () => {
+    useWorkstationStore.getState().setUser(null);
+    const registerSpy = vi.spyOn(api, 'register').mockResolvedValue({
+      access_token: 'reg_tok',
+      refresh_token: 'reg_ref',
+      token_type: 'bearer',
+      user: {
+        id: 'u-reg',
+        email: 'arjun@site.in',
+        full_name: 'Arjun Rao',
+        role: 'engineer',
+        is_active: true,
+        created_at: '2026-12-08T00:00:00Z',
+      },
+    });
 
-    await api.prewarmDemoSession();
-    render(<LoginGate autoEnterEnabled={false} />);
-    fireEvent.click(screen.getByRole('button', { name: /Start your construction/i }));
+    render(<LoginGate />);
+    fireEvent.click(screen.getByRole('tab', { name: /Create Account/i }));
+    fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Arjun Rao' } });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: 'arjun@site.in' },
+    });
+    fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: 'StrongPass123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create account & Enter/i }));
 
     await waitFor(() => {
-      expect(useWorkstationStore.getState().user?.id).toBe('u-warm');
+      expect(useWorkstationStore.getState().user?.id).toBe('u-reg');
     });
-    expect(probeSpy).not.toHaveBeenCalled();
-    expect(demoSpy).not.toHaveBeenCalled();
+    expect(registerSpy).toHaveBeenCalledTimes(1);
   });
 
   it('switches MaterialCostPanel currency/tier and neutralizes CSV formula injection payloads', async () => {

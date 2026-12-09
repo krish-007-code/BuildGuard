@@ -70,7 +70,7 @@ export function ProjectsView({
             Projects &amp; digital twins
           </h1>
           <p className="type-secondary text-[var(--text-muted)] mt-1">
-            Stored in database. Seeded projects carry a Demo data badge.
+            Structural digital twins &amp; site projects persisted in workspace database.
           </p>
         </div>
 
@@ -158,11 +158,6 @@ export function ProjectsView({
                       {proj.category}
                     </span>
                     <div className="flex items-center gap-2">
-                      {proj.is_demo && (
-                        <span className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]">
-                          Demo data
-                        </span>
-                      )}
                       {canEdit && (
                         <button
                           type="button"

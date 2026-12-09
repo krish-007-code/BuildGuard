@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import {
   Calculator,
+  Camera,
   Download,
   FileText,
   Hammer,
@@ -18,6 +19,7 @@ import type {
   DeviationOut,
   ElementItem,
   LevelItem,
+  PhotoToBimResult,
   Project,
 } from '../../api/types';
 import type { SimpleTabId } from '../../stores/useWorkstationStore';
@@ -58,6 +60,8 @@ interface WorkstationDashboardTabProps {
   activeCostAnalysis: BuildingCostAnalysis;
   buildingMetrics: BuildingMeasurementsSummary;
   pdfPending: boolean;
+  photoBimPending?: boolean;
+  photoAnalysis?: PhotoToBimResult | null;
   showBuildingDimensions: boolean;
   showMeasurementsPanel: boolean;
   dashStyleMode: 'Realistic' | 'Deviation Heatmap';
@@ -65,6 +69,7 @@ interface WorkstationDashboardTabProps {
   onSetSimpleTab: (tab: SimpleTabId) => void;
   onOpenCostModal: () => void;
   onDownloadPdf: () => void;
+  onReconstructFromPhoto?: (file: File) => void;
   onToggleBuildingDimensions: () => void;
   onToggleMeasurementsPanel: () => void;
   onSave3dSnapshot: () => void;
@@ -93,6 +98,8 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
   activeCostAnalysis,
   buildingMetrics,
   pdfPending,
+  photoBimPending = false,
+  photoAnalysis = null,
   showBuildingDimensions,
   showMeasurementsPanel,
   dashStyleMode,
@@ -100,6 +107,7 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
   onSetSimpleTab,
   onOpenCostModal,
   onDownloadPdf,
+  onReconstructFromPhoto,
   onToggleBuildingDimensions,
   onToggleMeasurementsPanel,
   onSave3dSnapshot,
@@ -112,6 +120,13 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
 }: WorkstationDashboardTabProps) {
   const flaggedCount =
     (dashCounts.minor ?? 0) + (dashCounts.critical ?? 0) + (dashCounts.missing ?? 0);
+  const hasScanTelemetry =
+    activeProject.scan_count > 0 || Boolean(latestRun) || deviations.length > 0;
+  const rmseDisplay =
+    (latestRun?.inlier_rmse_m !== null && latestRun?.inlier_rmse_m !== undefined) ||
+    (activeProject.rms_error_mm !== null && activeProject.rms_error_mm !== undefined)
+      ? `±${rmseMm.toFixed(1)} mm`
+      : 'No scan aligned';
 
   return (
     <div className="space-y-4 cad-panel-enter">
@@ -119,13 +134,28 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="type-page-title text-[var(--text-main)]">Construction Overview</h1>
-          <p className="type-secondary text-[var(--text-muted)] mt-1">
-            {activeProject.name}
-            {activeProject.is_demo ? ' · Demo data' : ''}
-          </p>
+          <p className="type-secondary text-[var(--text-muted)] mt-1">{activeProject.name}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canEdit && onReconstructFromPhoto && (
+            <label className="min-h-[40px] px-4 py-2 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body flex items-center gap-2 cad-transition cursor-pointer">
+              <Camera className="w-4 h-4 text-[var(--accent)]" />
+              <span>{photoBimPending ? 'Analyzing Photo...' : 'Photo -> 3D BIM'}</span>
+              <input
+                aria-label="Upload construction photo for 3D BIM cost and defect analysis"
+                type="file"
+                accept=".png,.jpg,.jpeg,.webp"
+                disabled={photoBimPending}
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) onReconstructFromPhoto(f);
+                  e.currentTarget.value = '';
+                }}
+              />
+            </label>
+          )}
           <button
             type="button"
             onClick={() => onSetSimpleTab('build-ai')}
@@ -158,6 +188,52 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
           </button>
         </div>
       </div>
+
+      {photoAnalysis && photoAnalysis.project.id === activeProject.id && (
+        <div
+          role="region"
+          aria-label="Photo to 3D BIM Reconstruction Summary"
+          className="stitch-card border border-[var(--accent-border)] bg-[var(--bg-panel)] p-4 flex flex-wrap items-center justify-between gap-4"
+        >
+          <div className="space-y-1 min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="type-section-heading text-[var(--text-main)]">
+                Photo BIM Reconstruction ({photoAnalysis.floors}F{' '}
+                {photoAnalysis.footprint_shape.toUpperCase()} ·{' '}
+                {photoAnalysis.structural_system.toUpperCase()})
+              </span>
+              <span className="px-2 py-0.5 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent)] type-secondary font-bold">
+                {photoAnalysis.analysis_mode === 'gemini_vision'
+                  ? 'Gemini Vision + BOQ'
+                  : 'OpenCV Photogrammetry + BOQ'}
+              </span>
+            </div>
+            <p className="type-secondary text-[var(--text-muted)]">{photoAnalysis.summary}</p>
+            <p className="type-secondary cad-tabular text-[var(--text-main)] font-bold">
+              Est. Cost: ₹{(photoAnalysis.estimated_cost_inr / 1e5).toFixed(1)} L ($
+              {photoAnalysis.estimated_cost_usd.toLocaleString()}) · Concrete{' '}
+              {photoAnalysis.concrete_m3} m³ · Steel {photoAnalysis.steel_tonnes} t ·{' '}
+              {photoAnalysis.defects.length} visual defect(s) logged
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenCostModal}
+              className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] type-secondary font-bold cursor-pointer"
+            >
+              Cost Breakdown
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetSimpleTab('defect-vision')}
+              className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] type-secondary font-bold cursor-pointer"
+            >
+              Inspect {photoAnalysis.defects.length} Defect(s)
+            </button>
+          </div>
+        </div>
+      )}
 
       {flaggedCount > 0 && (
         <div
@@ -194,11 +270,12 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
           <div className="min-w-0 flex flex-col justify-between gap-2">
             <div className="type-secondary text-[var(--text-muted)]">Deviations flagged</div>
             <div className="type-card-number text-[var(--text-main)] truncate">
-              {deviations.length > 0 ? `${flaggedCount}` : `${elements.length}`}
+              {deviations.length > 0 ? `${flaggedCount}` : '0'}
             </div>
             <div className="type-secondary cad-tabular text-[var(--text-muted)] truncate">
-              {activeProject.level_count} floors · {activeProject.bim_model_count} BIM ·{' '}
-              {activeProject.scan_count} scans
+              {deviations.length > 0
+                ? `${activeProject.level_count} floors · ${activeProject.bim_model_count} BIM · ${activeProject.scan_count} scans`
+                : `No scan compared · ${elements.length} BIM parts`}
             </div>
           </div>
           <DonutProgressWidget percent={completionPct} size={56} />
@@ -239,7 +316,7 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
               </h2>
               <div className="type-secondary cad-tabular text-[var(--text-muted)]">
                 {buildingMetrics.widthM} m × {buildingMetrics.depthM} m × {buildingMetrics.heightM}{' '}
-                m · {scanPtsLabel} · ±{rmseMm.toFixed(1)} mm
+                m · {scanPtsLabel} · {rmseDisplay}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -279,7 +356,7 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
 
             <div className="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-2 px-3 py-1 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)] type-secondary font-bold text-[var(--text-main)]">
               <span className="w-2 h-2 rounded-[8px] bg-[var(--accent)]" />
-              <span>Live scan</span>
+              <span>{hasScanTelemetry ? 'Live scan' : '3D BIM twin'}</span>
             </div>
 
             <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">

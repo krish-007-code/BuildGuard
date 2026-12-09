@@ -435,3 +435,36 @@ export interface BuildDesignOut {
   promoted_bim_model_id: string | null;
   created_at: string;
 }
+
+export interface PhotoDetectedDefectOut {
+  id: string;
+  title: string;
+  defect_type: string;
+  severity: 'critical' | 'minor' | 'missing' | 'uncertain' | string;
+  metric_label: string;
+  bbox_x_pct: number;
+  bbox_y_pct: number;
+  bbox_w_pct: number;
+  bbox_h_pct: number;
+  notes: string;
+  source: string;
+}
+
+export interface PhotoToBimResult {
+  project: Project;
+  bim_model_id: string;
+  photo_id: string;
+  analysis_mode: 'gemini_vision' | 'opencv_photogrammetry' | string;
+  summary: string;
+  floors: number;
+  footprint_shape: string;
+  structural_system: string;
+  concrete_m3: number;
+  steel_tonnes: number;
+  glazing_m2: number;
+  gross_floor_area_m2: number;
+  estimated_cost_inr: number;
+  estimated_cost_usd: number;
+  defects: PhotoDetectedDefectOut[];
+  disclaimer: string;
+}

@@ -31,9 +31,12 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
 
 @pytest.mark.anyio
 async def test_all_eight_shapes_validation_and_ifc4_export_alignment(client: httpx.AsyncClient) -> None:
-    demo_r = await client.post("/api/v1/auth/demo-session")
-    assert demo_r.status_code == 200
-    hdrs = {"Authorization": f"Bearer {demo_r.json()['access_token']}"}
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    assert login_r.status_code == 200
+    hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
 
     proj_r = await client.post("/api/v1/projects", headers=hdrs, json={"name": "8-Shape Verification Site"})
     assert proj_r.status_code == 201

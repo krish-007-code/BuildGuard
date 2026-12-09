@@ -45,11 +45,6 @@ export function DashboardView({ project, levels, elements, deviations }: Dashboa
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="type-section-heading">{project.name} — Inspection dashboard</h2>
-            {project.is_demo && (
-              <span className="px-3 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]">
-                Demo data
-              </span>
-            )}
           </div>
           <p className="type-secondary text-[var(--text-muted)] mt-1">
             Database-backed status counts, level progress, recent reviews, and live 3D preview.

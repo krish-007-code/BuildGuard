@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import decode_access_token
-from app.models.entities import User
+from app.models.entities import Project, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -51,3 +51,26 @@ def require_roles(*allowed_roles: str) -> Callable[[User], User]:
         return current_user
 
     return _guard
+
+
+def get_authorized_project(
+    db: Session,
+    project_id: str,
+    current_user: User,
+    *,
+    allow_shared_template: bool = True,
+) -> Project:
+    """Enforce per-user project ownership while allowing admin and optional shared template read/edit."""
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    if current_user.role == "admin":
+        return project
+    if project.created_by == current_user.id:
+        return project
+    if allow_shared_template and project.is_demo:
+        return project
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Not authorized to access this project",
+    )

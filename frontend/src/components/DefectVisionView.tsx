@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Cpu, Download, Trash2, Upload } from 'lucide-react';
 import { api } from '../api/client';
-import type { Project } from '../api/types';
+import type { PhotoToBimResult, Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 
 interface DefectVisionViewProps {
@@ -41,7 +41,8 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   >([]);
   const [cvWarning, setCvWarning] = useState<string | null>(null);
   const [cvPending, setCvPending] = useState(false);
-  const [samplePending, setSamplePending] = useState(false);
+  const [photoBimPending, setPhotoBimPending] = useState(false);
+  const [photoBimSummary, setPhotoBimSummary] = useState<PhotoToBimResult | null>(null);
   const [photoBlob, setPhotoBlob] = useState<{ photoId: string; url: string } | null>(null);
 
   const imgBoxRef = useRef<HTMLDivElement | null>(null);
@@ -227,60 +228,36 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     img.src = srcUrl;
   }
 
-  function handleLoadSampleCrackPhoto() {
-    if (samplePending) return;
-    const c = document.createElement('canvas');
-    c.width = 640;
-    c.height = 420;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    setSamplePending(true);
-    // Textured concrete wall surface + visible structural crack + honeycomb patch
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(0, 0, c.width, c.height);
-    for (let i = 0; i < 1800; i++) {
-      const rx = (i * 197) % c.width;
-      const ry = (i * 313) % c.height;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(30,41,59,0.12)' : 'rgba(248,250,252,0.15)';
-      ctx.fillRect(rx, ry, 3, 3);
+  async function handleReconstructFromSelectedPhoto() {
+    if (!photoFile || photoBimPending) return;
+    const lower = photoFile.name.toLowerCase();
+    if (!['.png', '.jpg', '.jpeg', '.webp'].some((ext) => lower.endsWith(ext))) {
+      notify('Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp');
+      return;
     }
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(110, 85);
-    ctx.lineTo(240, 165);
-    ctx.lineTo(355, 210);
-    ctx.lineTo(495, 315);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(51, 65, 85, 0.55)';
-    ctx.beginPath();
-    ctx.arc(460, 120, 38, 0, Math.PI * 2);
-    ctx.fill();
-
-    c.toBlob(async (blob) => {
-      try {
-        if (!blob) {
-          notify('Unable to generate sample crack image.');
-          return;
-        }
-        const f = new File([blob], 'sample_concrete_crack.png', { type: 'image/png' });
-        const uploaded = await api.uploadInspectionPhoto(
-          project.id,
-          `${project.name} — Sample Wall Scan`,
-          'Level 1 Perimeter Beam (Sample)',
-          f
-        );
-        qc.invalidateQueries({ queryKey: ['photos', project.id] });
-        setSelectedPhotoId(uploaded.id);
-        setCvSuggestions([]);
-        notify('Loaded sample concrete crack inspection photo.');
-      } catch (err) {
-        notify(err instanceof Error ? err.message : 'Unable to upload sample crack photo.');
-      } finally {
-        setSamplePending(false);
-      }
-    }, 'image/png');
+    setPhotoBimPending(true);
+    try {
+      const res = await api.createProjectFromPhoto(photoFile, {
+        projectId: project.id,
+        projectName: project.name,
+        location: project.location,
+      });
+      setPhotoBimSummary(res);
+      setPhotoFile(null);
+      setSelectedPhotoId(res.photo_id);
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
+      qc.invalidateQueries({ queryKey: ['project-elements', project.id] });
+      qc.invalidateQueries({ queryKey: ['photos', project.id] });
+      qc.invalidateQueries({ queryKey: ['photo-defects', res.photo_id] });
+      notify(
+        `Built 3D BIM (${res.floors}F ${res.footprint_shape}), est. ₹${(res.estimated_cost_inr / 1e5).toFixed(1)} L, ${res.defects.length} defect(s) flagged.`
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to analyze construction photo.');
+    } finally {
+      setPhotoBimPending(false);
+    }
   }
 
   function handleUploadSubmit(e: FormEvent) {
@@ -378,12 +355,22 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               </button>
               <button
                 type="button"
-                disabled={samplePending}
-                onClick={handleLoadSampleCrackPhoto}
+                disabled={photoBimPending || !photoFile}
+                onClick={() => void handleReconstructFromSelectedPhoto()}
                 className="w-full min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-secondary rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
-                {samplePending ? 'Loading Sample Photo...' : 'Load Sample Concrete Crack Photo'}
+                {photoBimPending ? 'Building 3D BIM & Cost...' : 'Generate 3D BIM + Cost + Defects'}
               </button>
+              {photoBimSummary && (
+                <div className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--accent-border)] space-y-1 type-secondary">
+                  <div className="font-bold text-[var(--text-main)]">
+                    {photoBimSummary.floors}F {photoBimSummary.footprint_shape.toUpperCase()} · Est.
+                    ₹{(photoBimSummary.estimated_cost_inr / 1e5).toFixed(1)} L ($
+                    {photoBimSummary.estimated_cost_usd.toLocaleString()})
+                  </div>
+                  <div className="text-[var(--text-muted)]">{photoBimSummary.summary}</div>
+                </div>
+              )}
             </form>
           )}
 

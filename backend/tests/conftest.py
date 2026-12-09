@@ -21,3 +21,12 @@ def _cleanup_test_db() -> object:
     engine.dispose()
     for suffix in ("", "-wal", "-shm"):
         Path(f"{_TEST_DB_PATH}{suffix}").unlink(missing_ok=True)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _reset_rate_limit_buckets() -> object:
+    from app.core.security_middleware import RateLimitMiddleware
+
+    RateLimitMiddleware.clear_local_buckets()
+    yield
+    RateLimitMiddleware.clear_local_buckets()

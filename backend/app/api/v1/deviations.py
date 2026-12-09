@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
@@ -55,6 +55,7 @@ def compute_deviations_for_run(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Completed alignment run not found",
         )
+    _ = get_authorized_project(db, run.project_id, current_user)
     scan = db.get(Scan, run.scan_id)
     if scan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
@@ -131,8 +132,9 @@ def list_latest_project_deviations(
     project_id: str,
     alignment_run_id: str | None = None,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[DeviationOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     run_id = alignment_run_id
     if run_id:
         scoped_run = db.scalar(

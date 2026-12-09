@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.config import settings
 from app.core.database import get_db
@@ -239,8 +239,9 @@ def _compute_rough_estimates(
 def list_build_designs(
     project_id: str,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[BuildDesignOut]:
+    _ = get_authorized_project(db, project_id, current_user)
     rows = list(
         db.scalars(
             select(BuildDesign).where(BuildDesign.project_id == project_id).order_by(BuildDesign.created_at.desc())
@@ -255,9 +256,7 @@ def save_build_design(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> BuildDesignOut:
-    proj = db.get(Project, payload.project_id)
-    if proj is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    proj = get_authorized_project(db, payload.project_id, current_user)
 
     concrete, steel, gfa = _compute_rough_estimates(
         payload.plot_width, payload.plot_depth, payload.floors_json, payload.footprint_shape
@@ -301,6 +300,18 @@ def promote_design_to_planned_bim(
     design = db.get(BuildDesign, design_id)
     if design is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Build design not found")
+    _ = get_authorized_project(db, design.project_id, current_user)
+    return materialize_design_bim(design, db, current_user, generate_scan=True)
+
+
+def materialize_design_bim(
+    design: BuildDesign,
+    db: Session,
+    current_user: User,
+    *,
+    generate_scan: bool = True,
+) -> dict[str, Any]:
+    """Generate a real IFC4 model, structural levels/elements, and optional scan from a BuildDesign record."""
 
     ifc = ifcopenshell.file(schema="IFC4")
     project_ifc = ifcopenshell.api.run("root.create_entity", ifc, ifc_class="IfcProject", name=design.name)
@@ -483,54 +494,54 @@ def promote_design_to_planned_bim(
         new_elements.append(el_row)
     db.flush()
 
-    # Synthesize a matched as-built LiDAR scan, completed alignment, and deviations
-    # so Overlay, Split, Deviation Heatmap, 3D Scan, and Wireframe work immediately on constructed designs.
-    rng = np.random.default_rng(abs(hash(bim_model.id)) % (2**31))
+    # Synthesize a matched as-built scan only when explicitly requested (Build AI preview workflow)
     scan_pts_parts: list[np.ndarray] = []
     scan_cols_parts: list[np.ndarray] = []
-    structural_idx = 0
-    for el in new_elements:
-        if el.category == "Windows":
-            continue
-        pts_per_el = 220 if el.category in {"Columns", "Beams", "Slabs"} else 110
-        shift_x = 0.0
-        shift_y = 0.0
-        col_rgb = (0.38, 0.80, 0.62)
-        if el.category in {"Columns", "Beams"}:
-            if structural_idx == 2:
-                shift_x = 0.014  # Minor ~14mm variance
-                col_rgb = (0.95, 0.72, 0.24)
-            elif structural_idx == 5:
-                shift_y = -0.036  # Critical ~36mm variance
-                col_rgb = (0.94, 0.34, 0.34)
-            structural_idx += 1
-        if el.category == "Slabs" and design.footprint_shape != "rectangle":
-            pts = _sample_shape_slab_points(
-                rng,
-                el.planned_x + shift_x,
-                el.planned_y + shift_y,
-                el.planned_z,
-                max(0.2, el.dim_x),
-                max(0.15, el.dim_y),
-                max(0.2, el.dim_z),
-                design.footprint_shape,
-                n_points=pts_per_el,
-                noise_sigma_m=0.0035,
-            )
-        else:
-            pts = _sample_box_surface_points(
-                rng,
-                el.planned_x + shift_x,
-                el.planned_y + shift_y,
-                el.planned_z,
-                max(0.2, el.dim_x),
-                max(0.15, el.dim_y),
-                max(0.2, el.dim_z),
-                n_points=pts_per_el,
-                noise_sigma_m=0.0035,
-            )
-        scan_pts_parts.append(pts)
-        scan_cols_parts.append(np.tile(np.array(col_rgb, dtype=np.float64), (len(pts), 1)))
+    if generate_scan:
+        rng = np.random.default_rng(abs(hash(bim_model.id)) % (2**31))
+        structural_idx = 0
+        for el in new_elements:
+            if el.category == "Windows":
+                continue
+            pts_per_el = 220 if el.category in {"Columns", "Beams", "Slabs"} else 110
+            shift_x = 0.0
+            shift_y = 0.0
+            col_rgb = (0.38, 0.80, 0.62)
+            if el.category in {"Columns", "Beams"}:
+                if structural_idx == 2:
+                    shift_x = 0.014  # Minor ~14mm variance
+                    col_rgb = (0.95, 0.72, 0.24)
+                elif structural_idx == 5:
+                    shift_y = -0.036  # Critical ~36mm variance
+                    col_rgb = (0.94, 0.34, 0.34)
+                structural_idx += 1
+            if el.category == "Slabs" and design.footprint_shape != "rectangle":
+                pts = _sample_shape_slab_points(
+                    rng,
+                    el.planned_x + shift_x,
+                    el.planned_y + shift_y,
+                    el.planned_z,
+                    max(0.2, el.dim_x),
+                    max(0.15, el.dim_y),
+                    max(0.2, el.dim_z),
+                    design.footprint_shape,
+                    n_points=pts_per_el,
+                    noise_sigma_m=0.0035,
+                )
+            else:
+                pts = _sample_box_surface_points(
+                    rng,
+                    el.planned_x + shift_x,
+                    el.planned_y + shift_y,
+                    el.planned_z,
+                    max(0.2, el.dim_x),
+                    max(0.15, el.dim_y),
+                    max(0.2, el.dim_z),
+                    n_points=pts_per_el,
+                    noise_sigma_m=0.0035,
+                )
+            scan_pts_parts.append(pts)
+            scan_cols_parts.append(np.tile(np.array(col_rgb, dtype=np.float64), (len(pts), 1)))
 
     scan_id: str | None = None
     run_id: str | None = None

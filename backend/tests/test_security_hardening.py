@@ -5,7 +5,7 @@ import pytest
 from fastapi import Request
 
 from app.core.config import Settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import Base, SessionLocal, engine, normalize_database_url
 from app.core.security_middleware import _resolve_client_ip
 from app.main import app
 from app.services.seed import seed_initial_data
@@ -61,20 +61,46 @@ async def test_health_readiness_and_auth_protections(client: httpx.AsyncClient) 
     assert (await client.get("/api/v1/projects/demo-meridian-tower/photo")).status_code == 401
     assert (await client.get("/api/v1/photos/nonexistent/image")).status_code == 401
 
-    # Demo session mints a scoped non-admin engineer token
+    # Public demo-session bypass must be disabled (404/405)
     demo_r = await client.post("/api/v1/auth/demo-session")
-    assert demo_r.status_code == 200
-    demo_data = demo_r.json()
-    assert demo_data["user"]["role"] == "engineer"
-    demo_hdrs = {"Authorization": f"Bearer {demo_data['access_token']}"}
+    assert demo_r.status_code in {404, 405}
 
-    # Demo engineer cannot mutate global tolerance settings (admin-only)
-    glob_r = await client.patch("/api/v1/settings", headers=demo_hdrs, json={"match_threshold_mm": 4.0})
+    # Real user self-registration + scoped non-admin token + per-user isolation
+    import uuid as _uuid
+
+    u1_email = f"eng1_{_uuid.uuid4().hex[:8]}@buildguard.local"
+    u2_email = f"eng2_{_uuid.uuid4().hex[:8]}@buildguard.local"
+    reg1 = await client.post(
+        "/api/v1/auth/register",
+        json={"email": u1_email, "full_name": "Engineer One", "password": "StrongPass123!", "role": "engineer"},
+    )
+    assert reg1.status_code == 201
+    eng1_hdrs = {"Authorization": f"Bearer {reg1.json()['access_token']}"}
+
+    reg2 = await client.post(
+        "/api/v1/auth/register",
+        json={"email": u2_email, "full_name": "Engineer Two", "password": "StrongPass123!", "role": "engineer"},
+    )
+    assert reg2.status_code == 201
+    eng2_hdrs = {"Authorization": f"Bearer {reg2.json()['access_token']}"}
+
+    # Engineer cannot mutate global tolerance settings (admin-only)
+    glob_r = await client.patch("/api/v1/settings", headers=eng1_hdrs, json={"match_threshold_mm": 4.0})
     assert glob_r.status_code == 403
 
-    # Demo session cannot delete shared demo showcase projects
-    del_demo = await client.delete("/api/v1/projects/demo-meridian-tower", headers=demo_hdrs)
-    assert del_demo.status_code == 403
+    # Non-admin cannot delete shared starter buildings
+    del_starter = await client.delete("/api/v1/projects/demo-meridian-tower", headers=eng1_hdrs)
+    assert del_starter.status_code == 403
+
+    # User One creates a private project -> User Two cannot read or delete it (403 isolation)
+    priv_r = await client.post("/api/v1/projects", headers=eng1_hdrs, json={"name": "Private Site A"})
+    assert priv_r.status_code == 201
+    priv_pid = priv_r.json()["id"]
+    assert (await client.get(f"/api/v1/projects/{priv_pid}", headers=eng2_hdrs)).status_code == 403
+    assert (await client.delete(f"/api/v1/projects/{priv_pid}", headers=eng2_hdrs)).status_code == 403
+    assert (await client.delete(f"/api/v1/projects/{priv_pid}", headers=eng1_hdrs)).status_code == 204
+
+    demo_hdrs = eng1_hdrs
 
     # Invalid file signatures fail cleanly with 400
     bad_ifc = await client.post(
@@ -94,25 +120,34 @@ async def test_health_readiness_and_auth_protections(client: httpx.AsyncClient) 
 
 @pytest.mark.anyio
 async def test_rate_limit_enforced_with_retry_after(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.security_middleware import RateLimitMiddleware
+
+    RateLimitMiddleware.clear_local_buckets()
     monkeypatch.setattr("app.core.security_middleware.settings.RATE_LIMIT_PER_MIN", 3)
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://rl-test") as ac:
-        statuses: list[int] = []
-        last_retry: str | None = None
-        for _ in range(5):
-            r = await ac.post("/api/v1/auth/login", json={"email": "nobody@x.io", "password": "wrongpassword"})
-            statuses.append(r.status_code)
-            if r.status_code == 429:
-                last_retry = r.headers.get("retry-after")
-        assert 429 in statuses
-        assert last_retry is not None and int(last_retry) >= 1
+    try:
+        async with httpx.AsyncClient(transport=transport, base_url="http://rl-test") as ac:
+            statuses: list[int] = []
+            last_retry: str | None = None
+            for _ in range(5):
+                r = await ac.post("/api/v1/auth/login", json={"email": "nobody@x.io", "password": "wrongpassword"})
+                statuses.append(r.status_code)
+                if r.status_code == 429:
+                    last_retry = r.headers.get("retry-after")
+            assert 429 in statuses
+            assert last_retry is not None and int(last_retry) >= 1
+    finally:
+        RateLimitMiddleware.clear_local_buckets()
 
 
 @pytest.mark.anyio
 async def test_jwt_refresh_rotation_and_type_isolation(client: httpx.AsyncClient) -> None:
-    demo_r = await client.post("/api/v1/auth/demo-session")
-    assert demo_r.status_code == 200
-    payload = demo_r.json()
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    assert login_r.status_code == 200
+    payload = login_r.json()
     access_token = payload["access_token"]
     refresh_token = payload.get("refresh_token")
     assert refresh_token
@@ -157,8 +192,11 @@ async def test_pagination_headers_and_gemini_retry_recovery(
     from app.api.v1 import ai as ai_router
     from app.schemas.ai import LlmStructuredResponse
 
-    demo_r = await client.post("/api/v1/auth/demo-session")
-    hdrs = {"Authorization": f"Bearer {demo_r.json()['access_token']}"}
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
 
     paged = await client.get("/api/v1/projects?skip=0&limit=2", headers=hdrs)
     assert paged.status_code == 200
@@ -205,8 +243,11 @@ async def test_defect_correction_tracking_lifecycle(client: httpx.AsyncClient) -
 
     from PIL import Image, ImageDraw
 
-    demo_r = await client.post("/api/v1/auth/demo-session")
-    hdrs = {"Authorization": f"Bearer {demo_r.json()['access_token']}"}
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
     pid = (await client.get("/api/v1/projects", headers=hdrs)).json()[0]["id"]
 
     # Create a real synthetic PNG inspection photo with a dark diagonal crack
@@ -279,3 +320,115 @@ async def test_defect_correction_tracking_lifecycle(client: httpx.AsyncClient) -
     # Clean up test defect box so demo data count remains unaffected
     del_r = await client.delete(f"/api/v1/defects/{df_id}", headers=hdrs)
     assert del_r.status_code == 204
+
+
+def test_normalize_database_url_postgres_and_sqlite() -> None:
+    assert (
+        normalize_database_url("postgres://user:pass@host.neon.tech/db?sslmode=require")
+        == "postgresql+psycopg://user:pass@host.neon.tech/db?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host.neon.tech/db?sslmode=require")
+        == "postgresql+psycopg://user:pass@host.neon.tech/db?sslmode=require"
+    )
+    assert normalize_database_url("sqlite:///./buildguard.db") == "sqlite:///./buildguard.db"
+
+
+@pytest.mark.anyio
+async def test_xyz_scan_upload_and_malformed_rejection(client: httpx.AsyncClient) -> None:
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
+    proj_r = await client.post(
+        "/api/v1/projects",
+        headers=hdrs,
+        json={"name": "XYZ Upload Test", "initial_floors": 1},
+    )
+    assert proj_r.status_code == 201
+    pid = proj_r.json()["id"]
+
+    bad_xyz = await client.post(
+        f"/api/v1/scans/upload/{pid}",
+        headers=hdrs,
+        files={"file": ("bad.xyz", b"<script>alert(1)</script>\nnot numbers", "text/plain")},
+    )
+    assert bad_xyz.status_code == 400
+
+    # Valid 15-point ASCII XYZ scan (needed >= 12 points for KNN covariance noise estimate)
+    lines = ["# BuildGuard XYZ sample", "// comment line"] + [
+        f"{(i % 5) * 0.5} {i // 5 * 1.1} {(i % 3) * 0.4} 200 180 140" for i in range(15)
+    ]
+    good_xyz = "\n".join(lines).encode("utf-8")
+    ok_xyz = await client.post(
+        f"/api/v1/scans/upload/{pid}",
+        headers=hdrs,
+        files={"file": ("site_cloud.xyz", good_xyz, "text/plain")},
+    )
+    assert ok_xyz.status_code == 201, ok_xyz.text
+    assert ok_xyz.json()["file_format"] == "xyz"
+    assert ok_xyz.json()["point_count"] == 15
+
+    # Clean up test project
+    del_proj = await client.delete(f"/api/v1/projects/{pid}", headers=hdrs)
+    assert del_proj.status_code == 204
+
+
+@pytest.mark.anyio
+async def test_photo_to_bim_cost_and_defect_reconstruction(client: httpx.AsyncClient) -> None:
+    import io
+
+    from PIL import Image, ImageDraw
+
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    assert login_r.status_code == 200
+    hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
+
+    # Reject non-image uploads cleanly
+    bad_img = await client.post(
+        "/api/v1/projects/from-photo",
+        headers=hdrs,
+        files={"file": ("not_image.png", b"NOT IMAGE DATA", "image/png")},
+    )
+    assert bad_img.status_code == 400
+
+    # Upload a synthetic construction building elevation PNG with structural bands and crack contour
+    buf = io.BytesIO()
+    img = Image.new("RGB", (480, 640), (210, 214, 220))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([90, 80, 390, 580], fill=(155, 162, 170), outline=(45, 50, 58), width=4)
+    for y in (200, 320, 440):
+        draw.line([(95, y), (385, y)], fill=(60, 70, 82), width=6)
+    draw.line([(160, 340), (285, 425)], fill=(25, 25, 30), width=5)
+    img.save(buf, format="PNG")
+    buf.seek(0)
+
+    res = await client.post(
+        "/api/v1/projects/from-photo",
+        headers=hdrs,
+        data={"project_name": "Site House Photo Twin", "location": "Hyderabad"},
+        files={"file": ("house_photo.png", buf.getvalue(), "image/png")},
+    )
+    assert res.status_code == 201, res.text
+    payload = res.json()
+    assert payload["project"]["name"] == "Site House Photo Twin"
+    assert payload["bim_model_id"]
+    assert payload["floors"] >= 1
+    assert payload["concrete_m3"] > 0
+    assert payload["steel_tonnes"] > 0
+    assert payload["estimated_cost_inr"] > 0
+    assert payload["estimated_cost_usd"] > 0
+    assert payload["analysis_mode"] in {"opencv_photogrammetry", "gemini_vision"}
+    assert len(payload["defects"]) >= 1
+
+    # Verify generated IFC file downloads cleanly & project cleans up
+    ifc_dl = await client.get(f"/api/v1/models/{payload['bim_model_id']}/file", headers=hdrs)
+    assert ifc_dl.status_code == 200
+    assert b"ISO-10303-21;" in ifc_dl.content
+
+    del_proj = await client.delete(f"/api/v1/projects/{payload['project']['id']}", headers=hdrs)
+    assert del_proj.status_code == 204

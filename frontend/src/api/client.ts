@@ -11,6 +11,7 @@ import type {
   ElementItem,
   InspectionUserContext,
   PhotoOut,
+  PhotoToBimResult,
   Project,
   ProjectCreateInput,
   ProjectTree,
@@ -20,6 +21,7 @@ import type {
   ToleranceSettings,
   TokenResponse,
   User,
+  UserRole,
 } from './types';
 
 const TOKEN_KEY = 'bg_access_token';
@@ -48,17 +50,6 @@ export function getStoredRefreshToken(): string | null {
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
-let prewarmDemoPromise: Promise<TokenResponse | null> | null = null;
-
-export function clearPrewarmedDemoSession(): void {
-  prewarmDemoPromise = null;
-}
-
-export function consumePrewarmedDemoSession(): Promise<TokenResponse | null> | null {
-  const p = prewarmDemoPromise;
-  prewarmDemoPromise = null;
-  return p;
-}
 
 async function tryRefreshAccessToken(): Promise<boolean> {
   const refresh = getStoredRefreshToken();
@@ -105,7 +96,7 @@ async function request<T>(path: string, init: RequestInit = {}, allowRefresh = t
     headers.set('Content-Type', 'application/json');
   }
 
-  const skipRefreshPaths = new Set(['/auth/login', '/auth/demo-session', '/auth/refresh']);
+  const skipRefreshPaths = new Set(['/auth/login', '/auth/register', '/auth/refresh']);
   const resp = await fetch(`${API_BASE}/api/v1${path}`, { ...init, headers });
   if (
     resp.status === 401 &&
@@ -152,52 +143,15 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  demoSession: () =>
-    request<TokenResponse>('/auth/demo-session', {
+  register: (payload: { email: string; full_name: string; password: string; role: UserRole }) =>
+    request<TokenResponse>('/auth/register', {
       method: 'POST',
+      body: JSON.stringify(payload),
     }),
-
-  prewarmDemoSession: (): Promise<TokenResponse | null> => {
-    if (!prewarmDemoPromise) {
-      prewarmDemoPromise = fetch(`${API_BASE}/api/v1/auth/demo-session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      })
-        .then(async (resp) => (resp.ok ? ((await resp.json()) as TokenResponse) : null))
-        .catch(() => null);
-    }
-    return prewarmDemoPromise;
-  },
-
-  listProjectsWithToken: async (token: string): Promise<Project[] | null> => {
-    try {
-      const resp = await fetch(`${API_BASE}/api/v1/projects`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      return resp.ok ? ((await resp.json()) as Project[]) : null;
-    } catch {
-      return null;
-    }
-  },
-
-  listProjectElementsWithToken: async (
-    projectId: string,
-    token: string
-  ): Promise<ElementItem[] | null> => {
-    try {
-      const resp = await fetch(`${API_BASE}/api/v1/projects/${projectId}/elements`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      return resp.ok ? ((await resp.json()) as ElementItem[]) : null;
-    } catch {
-      return null;
-    }
-  },
 
   logout: (): void => {
     const token = getStoredToken();
     const refresh = getStoredRefreshToken();
-    clearPrewarmedDemoSession();
     setStoredToken(null);
     if (token) {
       void fetch(`${API_BASE}/api/v1/auth/logout`, {
@@ -245,6 +199,21 @@ export const api = {
     const fd = new FormData();
     fd.append('file', file);
     return request<Project>(`/projects/${id}/photo`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  createProjectFromPhoto: (
+    file: File,
+    opts?: { projectName?: string; location?: string; projectId?: string }
+  ) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (opts?.projectName) fd.append('project_name', opts.projectName);
+    if (opts?.location) fd.append('location', opts.location);
+    if (opts?.projectId) fd.append('project_id', opts.projectId);
+    return request<PhotoToBimResult>('/projects/from-photo', {
       method: 'POST',
       body: fd,
     });
@@ -344,12 +313,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-
-  loadDemoBenchmark: (projectId: string) =>
-    request<{ bim_model_id: string; scan_id: string; truth_summary: Record<string, string> }>(
-      `/alignment/demo-benchmark/${projectId}`,
-      { method: 'POST' }
-    ),
 
   computeDeviations: (runId: string) =>
     request<DeviationOut[]>(`/deviations/compute/${runId}`, { method: 'POST' }),

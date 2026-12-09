@@ -93,11 +93,6 @@ export function ReportsView({
               <FileText className="w-5 h-5 text-[var(--accent)]" />
               Multi-page PDF audit reports
             </h2>
-            {project.is_demo && (
-              <span className="px-3 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]">
-                Demo data
-              </span>
-            )}
           </div>
           <p className="type-secondary text-[var(--text-muted)] mt-1">
             Creates ReportLab PDFs with live 3D views, inspected parts, defects, reviewer, and
@@ -225,11 +220,6 @@ export function ReportsView({
                 <div>
                   <div className="type-body font-bold flex flex-wrap items-center gap-2 text-[var(--text-main)]">
                     <span>{rep.title}</span>
-                    {rep.is_demo && (
-                      <span className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]">
-                        Demo data
-                      </span>
-                    )}
                   </div>
                   <div className="type-secondary text-[var(--text-muted)] mt-1">
                     Reviewer: {rep.reviewer_name} · {new Date(rep.created_at).toLocaleString()}

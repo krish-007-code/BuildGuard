@@ -18,7 +18,7 @@ test('Real-browser WCAG AA & color-contrast audit across views in Light & Dark t
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('dialog', { name: 'BuildGuard AI intro splash' }).waitFor({ state: 'hidden', timeout: 15000 });
-  await page.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 8000 });
+  await page.getByRole('button', { name: /Sign in to Workstation/i }).waitFor({ state: 'visible', timeout: 8000 });
 
   const results: AxeReportEntry[] = [];
 
@@ -65,8 +65,13 @@ test('Real-browser WCAG AA & color-contrast audit across views in Light & Dark t
   await scanCurrentView('LoginGate', 'light');
   await scanCurrentView('LoginGate', 'dark');
 
-  // Enter workspace
-  await page.getByRole('button', { name: /Start your construction/i }).click();
+  // Enter workspace via real account registration
+  await page.getByRole('tab', { name: /Create Account/i }).click();
+  await page.fill('#auth-fullname', 'Axe WCAG Engineer');
+  await page.selectOption('#auth-role', 'engineer');
+  await page.fill('#auth-email', `axe_${Date.now()}@buildguard.local`);
+  await page.fill('#auth-password', 'BuildGuardPass123!');
+  await page.getByRole('button', { name: /Create account & Enter/i }).click();
   await page.waitForSelector('text=Live 3D Structural Twin', { timeout: 15000 });
 
   const tabs = [

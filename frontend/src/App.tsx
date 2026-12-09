@@ -7,7 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { api, getStoredToken, setStoredToken } from './api/client';
-import type { ProjectCreateInput, ToleranceSettings } from './api/types';
+import type { Project, ProjectCreateInput, ToleranceSettings } from './api/types';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginGate } from './components/LoginGate';
 import { SimpleWorkstation } from './components/SimpleWorkstation';
@@ -96,36 +96,16 @@ function WorkstationShell() {
     return () => clearTimeout(t);
   }, [toastMessage, notify]);
 
-  // Pre-warm Render backend & hydrate project cache during intro splash so clicking Start opens immediately,
-  // and keep free-tier hosting awake while the workstation tab remains open.
+  // Wake backend server gently during intro splash & keep free-tier hosting responsive.
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      if (!getStoredToken() && !useWorkstationStore.getState().user) {
-        const res = await api.prewarmDemoSession();
-        if (cancelled || !res?.access_token) return;
-        const projectsList = await api.listProjectsWithToken(res.access_token);
-        if (cancelled || !projectsList?.length) return;
-        qc.setQueryData(['projects'], projectsList);
-        const firstPid = projectsList[0]?.id;
-        if (firstPid) {
-          const els = await api.listProjectElementsWithToken(firstPid, res.access_token);
-          if (!cancelled && els) {
-            qc.setQueryData(['project-elements', firstPid], els);
-          }
-        }
-      } else {
-        void api.probeHealth(15000);
-      }
-    })();
+    void api.probeHealth(15000);
     const keepAliveTimer = window.setInterval(() => {
       void api.probeHealth(10000);
     }, 240_000);
     return () => {
-      cancelled = true;
       window.clearInterval(keepAliveTimer);
     };
-  }, [qc]);
+  }, []);
 
   // Restore session if token exists
   const meQuery = useQuery({
@@ -296,8 +276,11 @@ function WorkstationShell() {
   const createProjectMut = useMutation({
     mutationFn: (payload: ProjectCreateInput) => api.createProject(payload),
     onSuccess: (created) => {
-      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.setQueryData<Project[]>(['projects'], (prev) =>
+        prev ? [created, ...prev.filter((p) => p.id !== created.id)] : [created]
+      );
       setActiveProjectId(created.id);
+      qc.invalidateQueries({ queryKey: ['projects'] });
       notify(`Created project "${created.name}".`);
     },
     onError: (err) => {
@@ -381,27 +364,9 @@ function WorkstationShell() {
     },
   });
 
-  async function handleLoadBenchmark() {
-    if (!activeProject) return;
-    notify('Generating 5-floor IFC + noisy PLY benchmark...');
-    try {
-      await api.loadDemoBenchmark(activeProject.id);
-      qc.invalidateQueries({ queryKey: ['projects'] });
-      qc.invalidateQueries({ queryKey: ['project-tree', activeProject.id] });
-      qc.invalidateQueries({ queryKey: ['project-elements', activeProject.id] });
-      qc.invalidateQueries({ queryKey: ['project-scans', activeProject.id] });
-      qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject.id] });
-      qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
-      openViewport('split-compare');
-      notify('Loaded 5-floor IFC + misaligned noisy scan. Click FPFH + ICP to align!');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to load 5-floor benchmark dataset.');
-    }
-  }
-
   async function handleRunAutoAlign() {
     if (!activeProject || !latestScan) {
-      notify('Upload a scan or click Load 5F Benchmark first.');
+      notify('Upload a LiDAR scan (.ply/.pcd/.las/.laz/.xyz) first.');
       return;
     }
     let ws: WebSocket | null = null;
@@ -521,7 +486,7 @@ function WorkstationShell() {
   if (!user) {
     return (
       <>
-        <LoginGate autoEnterEnabled={splashDone} />
+        <LoginGate />
         {!splashDone && <SplashScreen onComplete={() => setSplashDone(true)} />}
       </>
     );
@@ -544,7 +509,6 @@ function WorkstationShell() {
           elements={elements}
           deviations={deviations}
           latestRun={latestRun}
-          onLoadBenchmark={handleLoadBenchmark}
           onRunAutoAlign={handleRunAutoAlign}
           onComputeDeviations={handleComputeDeviations}
           onDeleteProject={async (id) => {
@@ -569,7 +533,6 @@ function WorkstationShell() {
           <TopBar
             projects={projects}
             activeProject={activeProject}
-            onLoadBenchmark={handleLoadBenchmark}
             onRunAutoAlign={handleRunAutoAlign}
             onComputeDeviations={handleComputeDeviations}
             onOpenAiInspector={() => setAiDrawerOpen(true)}

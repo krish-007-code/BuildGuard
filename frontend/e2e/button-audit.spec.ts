@@ -122,17 +122,22 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
   await page.getByRole('dialog', { name: 'BuildGuard AI intro splash' }).waitFor({ state: 'visible', timeout: 10000 });
   await recordViewControls('SplashScreen', '1440x900');
   await page.getByRole('dialog', { name: 'BuildGuard AI intro splash' }).waitFor({ state: 'hidden', timeout: 15000 });
-  await page.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 8000 });
+  await page.getByRole('button', { name: /Sign in to Workstation/i }).waitFor({ state: 'visible', timeout: 8000 });
 
   await recordViewControls('LoginGate', '1440x900');
+  await page.getByRole('tab', { name: /Create Account/i }).click();
+  await page.fill('#auth-fullname', 'Audit Engineer');
+  await page.selectOption('#auth-role', 'engineer');
+  await page.fill('#auth-email', `btn_${Date.now()}@buildguard.local`);
+  await page.fill('#auth-password', 'BuildGuardPass123!');
   await clickAndVerify(
     'LoginGate',
     '1440x900',
-    'Start your construction',
-    () => page.getByRole('button', { name: /Start your construction/i }),
+    'Create account & Enter',
+    () => page.getByRole('button', { name: /Create account & Enter/i }),
     async () => {
       await page.waitForSelector('text=Live 3D Structural Twin', { timeout: 15000 });
-      return 'Minted scoped demo JWT session & opened Dashboard';
+      return 'Registered engineer account, minted JWT, & opened Dashboard';
     }
   );
 
@@ -249,27 +254,36 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     await page.keyboard.press('Escape');
   });
 
-  // DefectVision tab + sample photo + OpenCV + Download Annotated PNG
+  // DefectVision tab + real PNG upload + OpenCV + Download Annotated PNG
   await clickAndVerify(
     'TopNavigation',
     '1440x900',
     'DefectVision Nav Tab',
     () => page.getByRole('navigation').getByRole('button', { name: 'DefectVision', exact: true }),
     async () => {
-      await page.waitForSelector('text=Load Sample Concrete Crack Photo', { timeout: 8000 });
+      await page.locator('input[aria-label="Site inspection photo file"]').waitFor({ state: 'visible', timeout: 8000 });
       return 'Opened DefectVision crack & photo workbench';
     }
   );
   await recordViewControls('DefectVision', '1440x900');
 
+  const tinyPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+    'base64'
+  );
+  await page.locator('input[aria-label="Site inspection photo file"]').setInputFiles({
+    name: 'site_defect_photo.png',
+    mimeType: 'image/png',
+    buffer: tinyPng,
+  });
   await clickAndVerify(
     'DefectVision',
     '1440x900',
-    'Load Sample Concrete Crack Photo',
-    () => page.getByRole('button', { name: 'Load Sample Concrete Crack Photo' }),
+    'Upload photo',
+    () => page.getByRole('button', { name: /^Upload photo$/i }),
     async () => {
       await page.getByRole('button', { name: /OpenCV Crack Suggest/i }).waitFor({ state: 'visible', timeout: 10000 });
-      return 'Generated & uploaded sample crack inspection photo via auth Blob URL';
+      return 'Uploaded site photo via auth Blob URL & enabled OpenCV edge detection';
     }
   );
 

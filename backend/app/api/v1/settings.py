@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.api.v1.ai import clear_ai_cache
 from app.core.database import get_db
-from app.models.entities import Project, Setting, User
+from app.models.entities import Setting, User
 from app.schemas.settings import SettingsOut, SettingsUpdate
 from app.services.audit import record_audit
 
@@ -16,13 +16,11 @@ router = APIRouter(prefix="/settings", tags=["Settings"])
 def get_settings(
     project_id: str | None = None,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> SettingsOut:
     row = None
     if project_id:
-        proj = db.get(Project, project_id)
-        if proj is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        _ = get_authorized_project(db, project_id, current_user)
         row = db.scalar(select(Setting).where(Setting.project_id == project_id))
     if row is None:
         row = db.scalar(select(Setting).where(Setting.project_id.is_(None)))
@@ -42,9 +40,7 @@ def update_settings(
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> SettingsOut:
     if project_id:
-        proj = db.get(Project, project_id)
-        if proj is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        _ = get_authorized_project(db, project_id, current_user)
         row = db.scalar(select(Setting).where(Setting.project_id == project_id))
         if row is None:
             row = Setting(project_id=project_id)

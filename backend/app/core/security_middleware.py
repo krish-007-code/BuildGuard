@@ -6,6 +6,7 @@ import re
 import threading
 import time
 import uuid
+import weakref
 from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -111,10 +112,13 @@ def _resolve_client_ip(request: Request) -> str:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Sliding-window rate limiter with trusted-proxy resolution, optional Redis, and bounded LRU."""
 
+    _instances: weakref.WeakSet[RateLimitMiddleware] = weakref.WeakSet()
+
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
         self._lock = threading.Lock()
         self._buckets: OrderedDict[str, deque[float]] = OrderedDict()
+        RateLimitMiddleware._instances.add(self)
         self._redis: Any = None
         if settings.REDIS_URL:
             try:
@@ -128,6 +132,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     "rate_limit.redis_unavailable",
                     error_type=type(exc).__name__,
                 )
+
+    @classmethod
+    def clear_local_buckets(cls) -> None:
+        """Reset in-memory sliding-window buckets (used by isolated test fixtures)."""
+        for inst in list(cls._instances):
+            with inst._lock:
+                inst._buckets.clear()
 
     def _classify_route(self, path: str, method: str = "GET") -> tuple[str, int] | None:
         if path.startswith("/api/v1/alignment/"):

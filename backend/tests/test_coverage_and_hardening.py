@@ -243,8 +243,12 @@ async def test_settings_reviews_auth_register_and_middleware_bounds(client: http
 async def test_alignment_get_polling_not_throttled_by_compute_bucket(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    demo_r = await client.post("/api/v1/auth/demo-session")
-    hdrs = {"Authorization": f"Bearer {demo_r.json()['access_token']}"}
+    login_r = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "engineer@buildguard.local", "password": "EngineerPass123!"},
+    )
+    assert login_r.status_code == 200
+    hdrs = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
     # Even with tight RATE_LIMIT_PER_MIN, GET /alignment/project/... uses higher polling budget
     monkeypatch.setattr("app.core.security_middleware.settings.RATE_LIMIT_PER_MIN", 30)
     for _ in range(50):

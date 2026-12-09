@@ -1,12 +1,10 @@
-import secrets
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles
-from app.core.config import settings
+from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.core.security import (
     create_access_token,
@@ -36,34 +34,6 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
     token = create_access_token(subject=user.id, role=user.role)
     refresh = create_refresh_token(subject=user.id, role=user.role)
     record_audit(db, action="user.login", entity_type="user", entity_id=user.id, user_id=user.id)
-    db.commit()
-    return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
-
-
-@router.post("/demo-session", response_model=TokenResponse)
-def demo_workspace_session(db: Session = Depends(get_db)) -> TokenResponse:
-    """Issue a scoped non-admin demo engineer session when DEMO_SEED_ENABLED is active."""
-    if not settings.DEMO_SEED_ENABLED:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo workspace access is disabled")
-
-    demo_email = "demo@buildguard.local"
-    user = db.scalar(select(User).where(User.email == demo_email))
-    if user is None:
-        user = User(
-            email=demo_email,
-            full_name="Hackathon Demo Engineer",
-            role="engineer",
-            hashed_password=hash_password(secrets.token_urlsafe(32)),
-            is_active=True,
-        )
-        db.add(user)
-        db.flush()
-    elif user.role == "admin" or not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo account unavailable")
-
-    token = create_access_token(subject=user.id, role=user.role)
-    refresh = create_refresh_token(subject=user.id, role=user.role)
-    record_audit(db, action="user.demo_session", entity_type="user", entity_id=user.id, user_id=user.id)
     db.commit()
     return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
 
@@ -134,12 +104,12 @@ def logout_session(
     db.commit()
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register_user(
     payload: RegisterRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin")),
-) -> UserOut:
+) -> TokenResponse:
+    """Register a new BuildGuard account and issue initial JWT tokens."""
     email_norm = payload.email.strip().lower()
     existing = db.scalar(select(User).where(User.email == email_norm))
     if existing is not None:
@@ -154,17 +124,19 @@ def register_user(
     )
     db.add(user)
     db.flush()
+    token = create_access_token(subject=user.id, role=user.role)
+    refresh = create_refresh_token(subject=user.id, role=user.role)
     record_audit(
         db,
         action="user.create",
         entity_type="user",
         entity_id=user.id,
-        user_id=current_user.id,
+        user_id=user.id,
         details={"role": user.role},
     )
     db.commit()
     db.refresh(user)
-    return UserOut.model_validate(user)
+    return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
 
 
 @router.get("/me", response_model=UserOut)

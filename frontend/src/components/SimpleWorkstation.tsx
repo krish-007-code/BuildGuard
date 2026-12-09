@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Building2,
+  Camera,
+  FolderPlus,
+  Hammer,
   LogOut,
   Menu,
   Moon,
@@ -19,6 +22,7 @@ import type {
   AlignmentRunOut,
   DeviationOut,
   ElementItem,
+  PhotoToBimResult,
   Project,
   ProjectTree,
 } from '../api/types';
@@ -54,7 +58,6 @@ interface SimpleWorkstationProps {
   elements: ElementItem[];
   deviations: DeviationOut[];
   latestRun: AlignmentRunOut | null;
-  onLoadBenchmark: () => Promise<void> | void;
   onRunAutoAlign: () => Promise<void> | void;
   onComputeDeviations: () => Promise<void> | void;
   onDeleteProject: (id: string) => Promise<void>;
@@ -82,7 +85,6 @@ export function SimpleWorkstation({
   elements,
   deviations,
   latestRun,
-  onLoadBenchmark: _onLoadBenchmark,
   onRunAutoAlign: _onRunAutoAlign,
   onComputeDeviations: _onComputeDeviations,
   onDeleteProject,
@@ -138,6 +140,7 @@ export function SimpleWorkstation({
   const [dashStyleMode, setDashStyleMode] = useState<'Realistic' | 'Deviation Heatmap'>(
     'Realistic'
   );
+  const [photoAnalysis, setPhotoAnalysis] = useState<PhotoToBimResult | null>(null);
 
   useEffect(() => {
     if (!fullscreenViewOpen && !costModalSource) return;
@@ -307,6 +310,29 @@ export function SimpleWorkstation({
     },
   });
 
+  const photoToBimMut = useMutation({
+    mutationFn: (file: File) => api.createProjectFromPhoto(file),
+    onSuccess: (res) => {
+      setPhotoAnalysis(res);
+      setBuildDraftDirty(false);
+      qc.setQueryData<Project[]>(['projects'], (prev) =>
+        prev ? [res.project, ...prev.filter((p) => p.id !== res.project.id)] : [res.project]
+      );
+      setActiveProjectId(res.project.id);
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['project-tree', res.project.id] });
+      qc.invalidateQueries({ queryKey: ['project-elements', res.project.id] });
+      qc.invalidateQueries({ queryKey: ['photos', res.project.id] });
+      setSimpleTab('dashboard');
+      notify(
+        `Built 3D BIM (${res.floors}F ${res.footprint_shape}), est. ₹${(res.estimated_cost_inr / 1e5).toFixed(1)} L, ${res.defects.length} defect(s).`
+      );
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to analyze construction photo.');
+    },
+  });
+
   const pdfDownloadMut = useMutation({
     mutationFn: async () => {
       if (!activeProject) throw new Error('No active project');
@@ -449,11 +475,13 @@ export function SimpleWorkstation({
       ? `${(totalScanPoints / 1_000_000).toFixed(1)}M pts`
       : totalScanPoints >= 1000
         ? `${(totalScanPoints / 1000).toFixed(1)}k pts`
-        : `${Math.max(elements.length * 420, 1240).toLocaleString()} pts`;
+        : totalScanPoints > 0
+          ? `${totalScanPoints.toLocaleString()} pts`
+          : `${elements.length} BIM parts`;
   const rmseMm =
     latestRun?.inlier_rmse_m !== null && latestRun?.inlier_rmse_m !== undefined
       ? latestRun.inlier_rmse_m * 1000
-      : (activeProject?.rms_error_mm ?? 2.1);
+      : (activeProject?.rms_error_mm ?? 0);
 
   const sidebarContent = (isDrawer: boolean) => (
     <div className="flex flex-col h-full justify-between stitch-sidebar select-none">
@@ -574,12 +602,6 @@ export function SimpleWorkstation({
                 <span className="w-2 h-2 rounded-[8px] bg-[var(--accent)]" />
                 <span>BIM / FPFH</span>
               </span>
-
-              {activeProject?.is_demo && (
-                <span className="hidden sm:inline-flex whitespace-nowrap shrink-0 px-3 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px]">
-                  Demo data
-                </span>
-              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -729,6 +751,8 @@ export function SimpleWorkstation({
                     activeCostAnalysis={activeCostAnalysis}
                     buildingMetrics={buildingMetrics}
                     pdfPending={pdfDownloadMut.isPending}
+                    photoBimPending={photoToBimMut.isPending}
+                    photoAnalysis={photoAnalysis}
                     showBuildingDimensions={showBuildingDimensions}
                     showMeasurementsPanel={showMeasurementsPanel}
                     dashStyleMode={dashStyleMode}
@@ -736,6 +760,7 @@ export function SimpleWorkstation({
                     onSetSimpleTab={setSimpleTab}
                     onOpenCostModal={() => setCostModalSource('active')}
                     onDownloadPdf={() => pdfDownloadMut.mutate()}
+                    onReconstructFromPhoto={(f) => photoToBimMut.mutate(f)}
                     onToggleBuildingDimensions={toggleBuildingDimensions}
                     onToggleMeasurementsPanel={() => setShowMeasurementsPanel((v) => !v)}
                     onSave3dSnapshot={handleSave3dSnapshot}
@@ -760,8 +785,10 @@ export function SimpleWorkstation({
                     projects={projects}
                     activeProjectId={activeProject?.id}
                     canEdit={canEdit}
-                    isDemoUser={user?.email === 'demo@buildguard.local'}
+                    isAdmin={user?.role === 'admin'}
+                    photoBimPending={photoToBimMut.isPending}
                     onOpenNewProjectModal={() => setCreateModalMode('template')}
+                    onReconstructFromPhoto={(f) => photoToBimMut.mutate(f)}
                     onSelectProjectTab={(id, tab) => {
                       setActiveProjectId(id);
                       setSimpleTab(tab);
@@ -769,6 +796,75 @@ export function SimpleWorkstation({
                     onDeleteProject={onDeleteProject}
                     onDeletePhoto={onDeletePhoto}
                   />
+                )}
+
+                {!activeProject && simpleTab !== 'projects' && (
+                  <div className="stitch-card p-8 text-center space-y-4">
+                    <h1 className="type-page-title text-[var(--text-main)]">No projects yet</h1>
+                    <p className="type-body text-[var(--text-muted)] max-w-xl mx-auto">
+                      Create your first project, design a building in Build AI, or upload a real
+                      construction photo to reconstruct its 3D BIM model, estimate cost, and detect
+                      defects.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto text-left">
+                      <div className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)]">
+                        <div className="type-secondary text-[var(--text-muted)]">
+                          Deviations flagged
+                        </div>
+                        <div className="type-card-number text-[var(--text-main)]">0</div>
+                      </div>
+                      <div className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)]">
+                        <div className="type-secondary text-[var(--text-muted)]">
+                          Alignment RMSE
+                        </div>
+                        <div className="type-card-number text-[var(--text-main)]">Not run</div>
+                      </div>
+                      <div className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)]">
+                        <div className="type-secondary text-[var(--text-muted)]">Budget est.</div>
+                        <div className="type-card-number text-[var(--text-main)]">₹0</div>
+                      </div>
+                    </div>
+                    {canEdit && (
+                      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setCreateModalMode('template')}
+                          className="min-h-[44px] px-5 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body flex items-center gap-2 cursor-pointer"
+                        >
+                          <FolderPlus className="w-4 h-4" />
+                          <span>Create Project</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCreateModalMode('scratch')}
+                          className="min-h-[44px] px-5 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] text-[var(--text-main)] font-bold type-body flex items-center gap-2 cursor-pointer"
+                        >
+                          <Hammer className="w-4 h-4" />
+                          <span>Build from Scratch</span>
+                        </button>
+                        <label className="min-h-[44px] px-5 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body flex items-center gap-2 cursor-pointer">
+                          <Camera className="w-4 h-4 text-[var(--accent)]" />
+                          <span>
+                            {photoToBimMut.isPending
+                              ? 'Analyzing Photo...'
+                              : 'Upload Photo -> 3D BIM + Cost'}
+                          </span>
+                          <input
+                            aria-label="Upload building photo from empty state"
+                            type="file"
+                            accept=".png,.jpg,.jpeg,.webp"
+                            disabled={photoToBimMut.isPending}
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) photoToBimMut.mutate(f);
+                              e.currentTarget.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {simpleTab === 'build-ai' && activeProject && (
@@ -884,7 +980,6 @@ export function SimpleWorkstation({
                     onChangeReviewComment={setReviewComment}
                     onSubmitReview={(status) => reviewMut.mutate(status)}
                     onDownloadPdf={() => pdfDownloadMut.mutate()}
-                    onLoadBenchmark={_onLoadBenchmark}
                   />
                 )}
 

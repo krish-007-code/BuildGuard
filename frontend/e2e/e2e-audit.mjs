@@ -40,11 +40,11 @@ await mobilePage.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).wai
 await mobilePage.waitForTimeout(750);
 await mobilePage.screenshot({ path: resolve(outDir, 'a0_mobile_splash.png') });
 await mobilePage.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 12000 });
-await mobilePage.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 5000 });
+await mobilePage.getByRole('button', { name: /Sign in to Workstation/i }).waitFor({ state: 'visible', timeout: 5000 });
 console.log('MOBILE_SPLASH_AUTO_TRANSITION: true');
 await mobileCtx.close();
 
-// 1. Desktop launch: verify Splash auto-completes without Skip button and reveals Start Page
+// 1. Desktop launch: verify Splash auto-completes without Skip button and reveals Sign In / Create Account Page
 await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'visible', timeout: 10000 });
 const splashVideoFull = await page.evaluate(() => {
@@ -55,10 +55,17 @@ const splashVideoFull = await page.evaluate(() => {
 });
 console.log('SPLASH_VIDEO_FULLSCREEN:', splashVideoFull);
 await page.getByRole('dialog', { name: 'BuildGuard AI Intro Splash' }).waitFor({ state: 'hidden', timeout: 15000 });
-await page.getByRole('button', { name: /Start your construction/i }).waitFor({ state: 'visible', timeout: 5000 });
+await page.getByRole('button', { name: /Sign in to Workstation/i }).waitFor({ state: 'visible', timeout: 5000 });
 await page.waitForTimeout(300);
 await page.screenshot({ path: resolve(outDir, 'a0_start_page.png') });
-await page.getByRole('button', { name: /Start your construction/i }).click();
+const demoTextOnLogin = await page.locator('text=Demo data').count();
+console.log('DEMO_BADGE_REMOVED_LOGIN:', demoTextOnLogin === 0);
+await page.getByRole('tab', { name: /Create Account/i }).click();
+await page.fill('#auth-fullname', 'E2E Lead Engineer');
+await page.selectOption('#auth-role', 'engineer');
+await page.fill('#auth-email', `e2e_${Date.now()}@buildguard.local`);
+await page.fill('#auth-password', 'BuildGuardPass123!');
+await page.getByRole('button', { name: /Create account & Enter/i }).click();
 await page.waitForSelector('text=Live 3D Structural Twin', { timeout: 15000 });
 await page.waitForSelector('text=Construction Overview', { timeout: 10000 });
 await page.waitForSelector('text=Site Photo & Summary', { timeout: 10000 });
@@ -79,7 +86,22 @@ await page.getByRole('button', { name: '3D', exact: true }).click();
 await page.waitForTimeout(600);
 await page.screenshot({ path: resolve(outDir, 'a0_stitch_dashboard.png') });
 
-// 2. Verify 6 seeded projects exist in Dashboard & Projects tab
+// 1b. Verify Photo -> 3D BIM + BOQ Cost + Defects reconstruction end-to-end
+const photoBimInput = page.locator(
+  'input[aria-label="Upload construction photo for 3D BIM cost and defect analysis"]'
+);
+await photoBimInput.setInputFiles({
+  name: 'house_site_elevation.png',
+  mimeType: 'image/png',
+  buffer: tinyPng,
+});
+await page.getByRole('region', { name: 'Photo to 3D BIM Reconstruction Summary' }).waitFor({
+  state: 'visible',
+  timeout: 15000,
+});
+console.log('PHOTO_TO_BIM_RECONSTRUCTED: true');
+
+// 2. Verify 6 seeded constructed starter buildings + created project exist in Dashboard & Projects tab
 const optionCount = await page.locator('select[aria-label="Active Project"] option').count();
 console.log('PROJECT_COUNT_DROPDOWN:', optionCount);
 if (optionCount < 6) {
@@ -175,15 +197,20 @@ await page.screenshot({ path: resolve(outDir, 'a6_cad_pro_synced.png') });
 await page.getByRole('button', { name: /Simple UI/i }).click();
 await page.waitForSelector('text=Interactive 3D View', { timeout: 10000 });
 
-// 6. DefectVision: Load sample crack photo, run OpenCV, save manual box & download PNG
+// 6. DefectVision: upload real PNG site photo, run OpenCV, save manual box & download PNG
 await page.getByRole('navigation').getByRole('button', { name: 'DefectVision', exact: true }).click();
-await page.waitForSelector('text=Load Sample Concrete Crack Photo', { timeout: 10000 });
-await page.getByRole('button', { name: /Load Sample Concrete Crack Photo/i }).click();
+await page.locator('input[aria-label="Site inspection photo file"]').waitFor({ state: 'visible', timeout: 10000 });
+await page.locator('input[aria-label="Site inspection photo file"]').setInputFiles({
+  name: 'site_wall_crack.png',
+  mimeType: 'image/png',
+  buffer: tinyPng,
+});
+await page.getByRole('button', { name: /^Upload photo$/i }).click();
 await page.waitForSelector('text=OpenCV Crack Suggest (Experimental)', { timeout: 15000 });
 await page.getByRole('button', { name: /OpenCV Crack Suggest/i }).click();
 await page.waitForTimeout(500);
 
-const photoImg = page.locator('img[alt*="Sample Wall Scan"]').first();
+const photoImg = page.locator('img[alt*="Shear Wall Site Photo"]').first();
 const box = await photoImg.boundingBox();
 if (box) {
   await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.25);
