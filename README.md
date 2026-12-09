@@ -148,19 +148,26 @@ All cloud credentials are **optional** for local evaluation and offline demos:
 | :--- | :--- | :--- |
 | `APP_ENV` | `development` | Set to `production` in deployed APIs to enforce strict secret checks and disable dev passwords. |
 | `JWT_SECRET_KEY` | Required (`>=32` chars in prod) | HS256 signing key; startup fails fast in production if left at dev default or `<32` chars. |
-| `DATABASE_URL` | `sqlite:///./storage/buildguard.db` | SQLAlchemy DB URI (`postgresql+psycopg://...` recommended for multi-worker/container deploys). |
-| `REDIS_URL` | Optional | Enables distributed sliding-window rate limiting across workers (falls back to bounded in-memory LRU per process). |
-| `SENTRY_DSN` | Optional | Enables unhandled-exception telemetry on FastAPI startup. |
+| `DATABASE_URL` | `sqlite:///./storage/buildguard.db` | SQLAlchemy DB URI (`postgresql+psycopg://...` recommended for production). |
+| `STORAGE_BACKEND` | `local` (`s3` required in prod) | Selects `LocalDiskStorage` (dev/test) or S3-compatible storage (AWS S3, Cloudflare R2, Supabase). |
+| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` / `S3_REGION` | Required in `APP_ENV=production` | Object storage configuration for photos, scans, IFC files, and PDF reports. |
+| `REDIS_URL` | Required in `APP_ENV=production` | Enables distributed sliding-window rate limiting across workers (`429` + `Retry-After`). |
+| `DAILY_AI_QUOTA` | `50` | Per-user daily quota for Gemini and Photo-to-BIM reconstructions. |
+| `REQUIRE_VERIFIED_EMAIL_FOR_AI` | `true` | Requires email OTP verification before Photo-to-BIM / AI endpoints. |
+| `COST_UNCERTAINTY_PCT` | `30` | Conceptual screening estimate +/- band printed in UI, API, and PDFs. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | Optional (Console dev default) | Pluggable transactional email backend for OTP verification and password resets. |
+| `SENTRY_DSN` | Optional | Enables unhandled-exception telemetry on FastAPI startup (`GET /health/ready` readiness probe). |
 | `TRUSTED_PROXIES` | Optional CIDR/IP CSV | Only reads `X-Forwarded-For` when request originates from listed reverse proxies. |
-| `GEMINI_API_KEY` | Optional | Enables live Gemini explanations; falls back seamlessly to deterministic rule engine when omitted. |
-| `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` | Optional | Provisions initial production admin account (`APP_ENV=production`) without default hardcoded credentials. |
-| `DEMO_SEED_ENABLED` | `true` | Seeds the 6 fictional architectural showcase twins on startup. |
+| `GEMINI_API_KEY` | Optional (Opt-in consent required) | Enables live Gemini explanations/vision only with explicit user consent; falls back cleanly to deterministic engine. |
+| `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` | Optional | Provisions initial production admin account (`APP_ENV=production`) without public admin self-registration. |
+| `DEMO_SEED_ENABLED` | `true` | Seeds the 6 read-only `is_sample=true` architectural starter templates on startup. |
 
-### 3. Honest Architectural Limits & Tradeoffs
-- **Single-Node SQLite Default:** Local development uses SQLite (`storage/buildguard.db`) for zero-setup cloning; production deployments should supply `DATABASE_URL` (Postgres) with persistent object storage if horizontal scaling is required.
-- **Process-Local Rate Limiting Without Redis:** Without `REDIS_URL`, rate limits (`120 req/min`, plus stricter tiers on `/auth/`, `/ai/`, and uploads) live in bounded process memory (`OrderedDict`, max 4096 buckets).
-- **Render Free-Tier Cold Starts:** Initial requests after inactivity can take ~25–50s while the container wakes; `LoginGate` probes `/health` proactively and displays a non-blocking status banner.
-- **Demo Accounts (`APP_ENV=development` only):** `Start your construction` calls `POST /api/v1/auth/demo-session` to mint a scoped `engineer` JWT (`demo@buildguard.local`) that cannot mutate global tolerance thresholds (`403`) or delete shared demo projects (`403`). Dev-only seed credentials (`admin@buildguard.local`, `engineer@buildguard.local`, `viewer@buildguard.local`) are skipped automatically when `APP_ENV=production`.
+### 3. Production Security, Honest Uncertainty & Backups
+- **Zero Privilege Escalation & Sample Isolation:** `POST /api/v1/auth/register` strictly restricts self-registration to `engineer` and `viewer`. Shared starter templates (`is_sample=true`) are read-only (`403`) for non-admins and stamp *"Sample data, not a real measurement"* on PDF/PNG exports; users click **Clone** to customize in their own workspace.
+- **Photo-to-BIM & Defect Evaluation (`backend/eval/`):** Photo-to-BIM computes confidence (`0..1`), calibration status (`calibrated` vs `unscaled`), and conceptual screening ranges (**Conceptual estimate (screening only), approx +/-30%**), always paired with **"Not a substitute for a licensed structural/civil engineer's survey."** OpenCV candidate regions are labeled **"candidate areas for human review"** with `Confirm`/`Reject` actions and precision/recall evaluation scripts in [`backend/eval/`](./backend/eval/README.md).
+- **Privacy (`PRIVACY.md`):** Uploaded photos automatically strip EXIF/GPS metadata via Pillow (`ImageOps.exif_transpose` + chunk removal), enforce decompression-bomb limits (`MAX_IMAGE_PIXELS`), and gate external Gemini calls on user opt-in consent. Data export (`GET /api/v1/auth/me/export`) and account deletion (`DELETE /api/v1/auth/me`) are built in.
+- **Automated PostgreSQL Backups:** Schedule daily logical dumps with `./scripts/backup-db.sh` (`pg_dump | gzip`) and verify Neon/Postgres point-in-time recovery.
+- **GitHub Branch Protection Checklist (`main`):** Require pull requests before merging, block force-pushes, and mark CI jobs `backend`, `frontend`, `security`, and `e2e-a11y` from [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) as required status checks.
 
 ### 4. Two-Minute Hackathon Demo Script
 1. **Launch (0:00–0:20):** Click `Skip intro video` -> click `Start your construction` (zero-typing demo session) -> explore Dashboard 3D camera presets (`3D`, `Top`, `Side`, `Front`) and light/dark themes.

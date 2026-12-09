@@ -68,6 +68,22 @@ await page.fill('#auth-password', 'BuildGuardPass123!');
 await page.getByRole('button', { name: /Create account & Enter/i }).click();
 await page.waitForSelector('text=Live 3D Structural Twin', { timeout: 15000 });
 await page.waitForSelector('text=Construction Overview', { timeout: 10000 });
+
+// Verify email via console OTP banner so AI Inspector & Photo-to-BIM unlock cleanly
+await page.getByRole('button', { name: 'Send OTP', exact: true }).click();
+await page.waitForSelector('text=/Dev OTP:\\s*\\d{6}/', { timeout: 8000 });
+const otpText = await page.locator('text=/Dev OTP:\\s*\\d{6}/').first().innerText();
+const devOtpMatch = otpText.match(/(\d{6})/);
+if (devOtpMatch) {
+  await page.fill('input[aria-label="Email verification OTP code"]', devOtpMatch[1]);
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page.waitForTimeout(400);
+}
+
+// Clone starter project into owned workspace so photo & BIM edits execute against a user-owned project
+await page.getByRole('navigation').getByRole('button', { name: 'Projects', exact: true }).click();
+await page.getByRole('button', { name: /Clone/i }).first().click();
+await page.waitForSelector('text=Construction Overview', { timeout: 10000 });
 await page.waitForSelector('text=Site Photo & Summary', { timeout: 10000 });
 await page.waitForSelector('text=Building Components', { timeout: 10000 });
 // Test Add Photo & Remove Photo on active project on Dashboard
@@ -109,13 +125,12 @@ if (optionCount < 6) {
 }
 
 await page.getByRole('navigation').getByRole('button', { name: 'Projects', exact: true }).click();
-await page.getByRole('heading', { name: 'Veyra Hexagonal Atrium' }).waitFor({ state: 'visible', timeout: 10000 });
-await page.getByRole('heading', { name: 'Nyx Twin-Wing Terminal' }).waitFor({ state: 'visible', timeout: 10000 });
+await page.getByRole('heading', { name: 'Veyra Hexagonal Atrium', exact: true }).waitFor({ state: 'visible', timeout: 10000 });
+await page.getByRole('heading', { name: 'Nyx Twin-Wing Terminal', exact: true }).waitFor({ state: 'visible', timeout: 10000 });
 await page.waitForTimeout(400);
 await page.screenshot({ path: resolve(outDir, 'a1_projects_6_seeded.png') });
 
-// 3. Build AI -> Configure Hexagon + Terracotta Warm + Add Floor -> View Fullscreen -> Back
-await page.locator('select[aria-label="Active Project"]').selectOption('demo-veyra-atrium');
+// 3. Build AI -> Configure Hexagon + Terracotta Warm + Add Floor on active cloned/owned project
 await page.getByRole('navigation').getByRole('button', { name: 'Build AI', exact: true }).click();
 await page.waitForSelector('text=Build AI — Easy Floor Builder', { timeout: 10000 });
 
@@ -219,7 +234,7 @@ if (box) {
   await page.mouse.up();
   await page.waitForSelector('button:has-text("Save Box")', { timeout: 5000 });
   await page.getByRole('button', { name: /Save Box/i }).click();
-  await page.waitForSelector('text=Saved Boxes on This Photo (1)', { timeout: 8000 });
+  await page.waitForSelector('text=Candidate areas for human review (1)', { timeout: 8000 });
 }
 
 const [dl] = await Promise.all([

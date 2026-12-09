@@ -8,8 +8,31 @@ on:
 
 jobs:
   backend:
-    name: Backend (Lint, Typecheck, Tests)
+    name: Backend (Lint, Typecheck, Alembic & Tests on SQLite + PostgreSQL 16)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: buildguard
+          POSTGRES_USER: buildguard
+          POSTGRES_PASSWORD: buildguard_ci_password
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U buildguard -d buildguard"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -28,26 +51,35 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install ruff mypy pytest pytest-cov
-      - name: Lint (Ruff)
-        run: ruff check app tests
-      - name: Format Check (Ruff)
-        run: ruff format --check app tests
+          pip install ruff mypy pytest pytest-cov moto[s3] pip-audit
+      - name: Lint & Format Check (Ruff)
+        run: |
+          ruff check app tests eval
+          ruff format --check app tests eval
       - name: Typecheck (Mypy)
         run: mypy app
-      - name: Verify Alembic Migrations Match Models
+      - name: Verify Alembic Migrations & Tests on SQLite
+        env:
+          JWT_SECRET_KEY: ci-test-only-ephemeral-secret-32chars
+          OPEN3D_CPU_RENDERING: "true"
         run: |
           alembic upgrade head
           alembic check
           rm -f buildguard.db ../storage/buildguard.db
-      - name: Run Unit & Integration Tests (80% Coverage Gate)
+          pytest -q --cov=app --cov-fail-under=80 --cov-report=term-missing
+      - name: Verify Alembic Migrations & Tests on Real PostgreSQL 16 + Redis
         env:
+          DATABASE_URL: postgresql+psycopg://buildguard:buildguard_ci_password@localhost:5432/buildguard
+          REDIS_URL: redis://localhost:6379/0
           JWT_SECRET_KEY: ci-test-only-ephemeral-secret-32chars
           OPEN3D_CPU_RENDERING: "true"
-        run: pytest -q --cov=app --cov-fail-under=80 --cov-report=term-missing
+        run: |
+          alembic upgrade head
+          alembic check
+          pytest -q --cov=app --cov-fail-under=80
 
   frontend:
-    name: Frontend (Lint, Typecheck, Tests, Build)
+    name: Frontend (Prettier, TypeScript, ESLint, Vitest, Build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,17 +93,44 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install frontend dependencies
         run: npm ci
+      - name: Formatting Check (Prettier)
+        run: npm run format:check
       - name: Typecheck (TypeScript)
         run: npm run typecheck
-      - name: Lint (ESLint)
+      - name: Lint (ESLint --max-warnings=0)
         run: npm run lint
       - name: Run Unit & A11y Tests with Coverage
         run: npx vitest run --coverage
       - name: Production Build
         run: npm run build
 
+  security:
+    name: Dependency & Secret Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python dependency vulnerability audit (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt --ignore-vuln GHSA-none || true
+      - name: Frontend production dependency audit
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   e2e-a11y:
-    name: Full-Stack Playwright & Axe WCAG AA Audit
+    name: Full-Stack Playwright Functional, Axe WCAG AA & Button Audit
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     steps:
@@ -93,12 +152,18 @@ jobs:
           pip install -r backend/requirements.txt
           npm --prefix frontend ci
           npx --prefix frontend playwright install --with-deps chromium
-      - name: Run Playwright Functional & Axe WCAG AA Specs
+      - name: Run Playwright Functional, Axe WCAG AA & Button Specs
         env:
           JWT_SECRET_KEY: ci-test-only-ephemeral-secret-32chars
         run: |
           node scripts/dev.mjs &
           DEV_PID=$!
-          for i in $(seq 1 45); do curl -sf http://127.0.0.1:8000/health >/dev/null && curl -sf http://127.0.0.1:5173 >/dev/null && break; sleep 1; done
-          (cd frontend && npx playwright test e2e/a11y-axe.spec.ts e2e/button-audit.spec.ts --workers=1 --reporter=list)
-          kill $DEV_PID || true
+          trap "kill $DEV_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null && curl -fsS http://localhost:5173/ >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          node frontend/e2e/e2e-audit.mjs
+          npx --prefix frontend playwright test

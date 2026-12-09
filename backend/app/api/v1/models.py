@@ -55,7 +55,7 @@ def list_project_models(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[BimModelOut]:
-    _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+    _ = get_authorized_project(db, project_id, current_user)
     rows = list(
         db.scalars(select(BimModel).where(BimModel.project_id == project_id).order_by(BimModel.created_at.desc()))
     )

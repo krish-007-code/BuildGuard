@@ -1,5 +1,5 @@
 {
-  "totalControlsChecked": 503,
+  "totalControlsChecked": 505,
   "failedRequests": [],
   "consoleErrors": [],
   "entries": [
@@ -11,7 +11,21 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 182,
+        "width": 123,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "SplashScreen",
+      "viewport": "1440x900",
+      "label": "Email + OTP",
+      "role": "tab",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 123,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -25,7 +39,7 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 182,
+        "width": 123,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -39,8 +53,22 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 378,
+        "width": 388,
         "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "SplashScreen",
+      "viewport": "1440x900",
+      "label": "Privacy & Terms",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 93,
+        "height": 21
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"
@@ -53,7 +81,21 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 182,
+        "width": 123,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "LoginGate",
+      "viewport": "1440x900",
+      "label": "Email + OTP",
+      "role": "tab",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 123,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -67,7 +109,7 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 182,
+        "width": 123,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -81,8 +123,22 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 378,
+        "width": 388,
         "height": 44
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "LoginGate",
+      "viewport": "1440x900",
+      "label": "Privacy & Terms",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 93,
+        "height": 21
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"
@@ -95,7 +151,7 @@
       "ariaLabel": "Create account & Enter",
       "disabled": false,
       "hitbox": {
-        "width": 378,
+        "width": 388,
         "height": 44
       },
       "actionResult": "Registered engineer account, minted JWT, & opened Dashboard",
@@ -524,7 +580,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 East Wing Girder Beams · 42.1 mm Uncertain",
+      "label": "L1 East Wing Girder Beams · 62.7 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -566,7 +622,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 North Bridge Girder Beams · 42.0 mm Uncertain",
+      "label": "L1 North Bridge Girder Beams · 33.4 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -580,7 +636,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 1 Columns · 2.0 mm Match",
+      "label": "L1 Pillar 1 Columns · 2.5 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -594,7 +650,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 2 Columns · 64.9 mm Uncertain",
+      "label": "L1 Pillar 2 Columns · 40.2 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -608,7 +664,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 3 Columns · 15.4 mm Minor",
+      "label": "L1 Pillar 3 Columns · 15.3 mm Minor",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -622,7 +678,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 4 Columns · 1.7 mm Match",
+      "label": "L1 Pillar 4 Columns · 1.9 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -636,7 +692,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 5 Columns · 0.7 mm Match",
+      "label": "L1 Pillar 5 Columns · 0.8 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -650,7 +706,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Pillar 6 Columns · 0.7 mm Match",
+      "label": "L1 Pillar 6 Columns · 1.7 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -678,7 +734,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 West Wing Girder Beams · 49.4 mm Uncertain",
+      "label": "L1 West Wing Girder Beams · 56.6 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -706,7 +762,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Workstation #2 Furniture · 0.9 mm Match",
+      "label": "L1 Workstation #2 Furniture · 0.5 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -720,7 +776,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L1 Workstation #3 Furniture · 0.5 mm Match",
+      "label": "L1 Workstation #3 Furniture · 1.0 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -748,7 +804,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 East Wing Girder Beams · 39.5 mm Uncertain",
+      "label": "L2 East Wing Girder Beams · 73.8 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -790,7 +846,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 North Bridge Girder Beams · 22.0 mm Uncertain",
+      "label": "L2 North Bridge Girder Beams · 13.0 mm Minor",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -804,7 +860,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 1 Columns · 2.1 mm Match",
+      "label": "L2 Pillar 1 Columns · 2.0 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -818,7 +874,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 2 Columns · 8.9 mm Minor",
+      "label": "L2 Pillar 2 Columns · 61.8 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -832,7 +888,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 3 Columns · 1.1 mm Match",
+      "label": "L2 Pillar 3 Columns · 0.5 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -846,7 +902,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 4 Columns · 1.7 mm Match",
+      "label": "L2 Pillar 4 Columns · 2.4 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -860,7 +916,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 5 Columns · 2.3 mm Match",
+      "label": "L2 Pillar 5 Columns · 1.1 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -874,7 +930,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Pillar 6 Columns · 1.1 mm Match",
+      "label": "L2 Pillar 6 Columns · 0.5 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -902,7 +958,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 West Wing Girder Beams · 65.3 mm Uncertain",
+      "label": "L2 West Wing Girder Beams · 47.3 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -916,7 +972,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Workstation #1 Furniture · 0.6 mm Match",
+      "label": "L2 Workstation #1 Furniture · 0.2 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -930,7 +986,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Workstation #2 Furniture · 0.4 mm Match",
+      "label": "L2 Workstation #2 Furniture · 0.8 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -944,7 +1000,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L2 Workstation #3 Furniture · 0.9 mm Match",
+      "label": "L2 Workstation #3 Furniture · 1.0 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -972,7 +1028,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 East Wing Girder Beams · 155.1 mm Uncertain",
+      "label": "L3 East Wing Girder Beams · 60.2 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1000,7 +1056,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 North Bridge Girder Beams · 46.9 mm Uncertain",
+      "label": "L3 North Bridge Girder Beams · 59.9 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1014,7 +1070,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 Pillar 1 Columns · 2.7 mm Match",
+      "label": "L3 Pillar 1 Columns · 1.1 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1028,7 +1084,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 Pillar 2 Columns · 53.1 mm Uncertain",
+      "label": "L3 Pillar 2 Columns · 12.6 mm Minor",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1042,7 +1098,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 Pillar 3 Columns · 1.7 mm Match",
+      "label": "L3 Pillar 3 Columns · 2.3 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1056,7 +1112,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 Pillar 4 Columns · 1.4 mm Match",
+      "label": "L3 Pillar 4 Columns · 2.2 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1070,7 +1126,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 Pillar 5 Columns · 0.3 mm Match",
+      "label": "L3 Pillar 5 Columns · 0.6 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1084,7 +1140,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 Pillar 6 Columns · 0.4 mm Match",
+      "label": "L3 Pillar 6 Columns · 2.2 mm Match",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1112,7 +1168,7 @@
     {
       "view": "Dashboard",
       "viewport": "1440x900",
-      "label": "L3 West Wing Girder Beams · 224.2 mm Uncertain",
+      "label": "L3 West Wing Girder Beams · 52.0 mm Uncertain",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -1434,6 +1490,20 @@
     {
       "view": "Projects",
       "viewport": "1440x900",
+      "label": "Clone sample project to your editable workspace",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
       "label": "Delete Nyx Twin-Wing Terminal",
       "role": "button",
       "ariaLabel": "Delete Nyx Twin-Wing Terminal",
@@ -1468,6 +1538,20 @@
       "disabled": false,
       "hitbox": {
         "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Clone sample project to your editable workspace",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
         "height": 42
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -1518,6 +1602,20 @@
     {
       "view": "Projects",
       "viewport": "1440x900",
+      "label": "Clone sample project to your editable workspace",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
       "label": "Delete Veyra Hexagonal Atrium",
       "role": "button",
       "ariaLabel": "Delete Veyra Hexagonal Atrium",
@@ -1552,6 +1650,20 @@
       "disabled": false,
       "hitbox": {
         "width": 83,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Clone sample project to your editable workspace",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
         "height": 42
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -1602,6 +1714,20 @@
     {
       "view": "Projects",
       "viewport": "1440x900",
+      "label": "Clone sample project to your editable workspace",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
       "label": "Delete Solstice Cylindrical Exchange",
       "role": "button",
       "ariaLabel": "Delete Solstice Cylindrical Exchange",
@@ -1644,6 +1770,20 @@
     {
       "view": "Projects",
       "viewport": "1440x900",
+      "label": "Clone sample project to your editable workspace",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 42
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
       "label": "Delete Meridian Civic Tower",
       "role": "button",
       "ariaLabel": "Delete Meridian Civic Tower",
@@ -1654,6 +1794,20 @@
       },
       "actionResult": "Disabled guard verified",
       "status": "DISABLED_EXPECTED"
+    },
+    {
+      "view": "Projects",
+      "viewport": "1440x900",
+      "label": "Clone Starter Project",
+      "role": "button",
+      "ariaLabel": "Clone Starter Project",
+      "disabled": false,
+      "hitbox": {
+        "width": 77,
+        "height": 42
+      },
+      "actionResult": "Cloned starter sample building into user-owned editable project",
+      "status": "PASS"
     },
     {
       "view": "TopNavigation",
@@ -1966,7 +2120,7 @@
     {
       "view": "Build AI",
       "viewport": "1440x900",
-      "label": "Iron rebar",
+      "label": "Steel rods (pillars)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -3973,7 +4127,7 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 209,
+        "width": 205,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -3987,7 +4141,7 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 209,
+        "width": 205,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -4001,7 +4155,7 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 209,
+        "width": 205,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -4015,7 +4169,7 @@
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
-        "width": 209,
+        "width": 205,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -4024,44 +4178,16 @@
     {
       "view": "AiInspectorDrawer",
       "viewport": "1440x900",
-      "label": "L1 — Floor 1 (Ground) 16 items (3 furniture) · 7V / 1F / 8P Flagged",
+      "label": "Ask",
       "role": "button",
       "ariaLabel": "",
-      "disabled": false,
+      "disabled": true,
       "hitbox": {
-        "width": 457,
-        "height": 58
+        "width": 58,
+        "height": 42
       },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "AiInspectorDrawer",
-      "viewport": "1440x900",
-      "label": "L2 — Floor 2 16 items (3 furniture) · 8V / 1F / 7P Flagged",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 457,
-        "height": 58
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "AiInspectorDrawer",
-      "viewport": "1440x900",
-      "label": "L3 — Floor 3 12 items (0 furniture) · 5V / 1F / 6P Flagged",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 457,
-        "height": 58
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
+      "actionResult": "Disabled guard verified",
+      "status": "DISABLED_EXPECTED"
     },
     {
       "view": "AiInspectorDrawer",
@@ -4080,27 +4206,13 @@
     {
       "view": "AiInspectorDrawer",
       "viewport": "1440x900",
-      "label": "Ask",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 58,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "AiInspectorDrawer",
-      "viewport": "1440x900",
       "label": "Close",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
         "width": 463,
-        "height": 40
+        "height": 42
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"
@@ -4342,48 +4454,6 @@
       },
       "actionResult": "Disabled guard verified",
       "status": "DISABLED_EXPECTED"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Nyx Twin-Wing Terminal — Sample Wall Scan Level 1 Perimeter Beam (Sample",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 318,
-        "height": 71
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "Download Annotated PNG",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 201,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "DefectVision",
-      "viewport": "1440x900",
-      "label": "OpenCV Crack Suggest (Experimental)",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 245,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
     },
     {
       "view": "DefectVision",
@@ -4948,20 +5018,6 @@
     {
       "view": "Reports",
       "viewport": "1440x900",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "Reports",
-      "viewport": "1440x900",
       "label": "Generate Multi-Page PDF",
       "role": "button",
       "ariaLabel": "Generate Multi-Page PDF",
@@ -4984,7 +5040,7 @@
         "width": 156,
         "height": 42
       },
-      "actionResult": "Downloaded PDF \"Nyx Twin-Wing Terminal — Inspection Audit.pdf\"",
+      "actionResult": "Downloaded PDF \"Nyx Twin-Wing Terminal (Copy) — Inspection Audit.pdf\"",
       "status": "PASS"
     },
     {
@@ -5340,12 +5396,26 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Projects (6)",
+      "label": "Projects (7)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
       "hitbox": {
         "width": 231,
+        "height": 40
+      },
+      "actionResult": "Rendered, labeled, accessible",
+      "status": "PASS"
+    },
+    {
+      "view": "CADProMode",
+      "viewport": "1440x900",
+      "label": "Nyx Twin-Wing Terminal (Copy)",
+      "role": "button",
+      "ariaLabel": "",
+      "disabled": false,
+      "hitbox": {
+        "width": 215,
         "height": 40
       },
       "actionResult": "Rendered, labeled, accessible",
@@ -5620,7 +5690,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Scans (2)",
+      "label": "Scans (1)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -5634,7 +5704,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Reports (2)",
+      "label": "Reports (1)",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -5648,21 +5718,7 @@
     {
       "view": "CADProMode",
       "viewport": "1440x900",
-      "label": "Nyx Twin-Wing Terminal — Inspection Audit",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 215,
-        "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "CADProMode",
-      "viewport": "1440x900",
-      "label": "Nyx Twin-Wing Terminal — Inspection Audit",
+      "label": "Nyx Twin-Wing Terminal (Copy) — Inspection Audit",
       "role": "button",
       "ariaLabel": "",
       "disabled": false,
@@ -6557,20 +6613,6 @@
     },
     {
       "view": "ResponsiveShell",
-      "viewport": "768x1024",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
       "viewport": "390x844",
       "label": "Skip to main content",
       "role": "a",
@@ -7013,20 +7055,6 @@
       "hitbox": {
         "width": 144,
         "height": 40
-      },
-      "actionResult": "Rendered, labeled, accessible",
-      "status": "PASS"
-    },
-    {
-      "view": "ResponsiveShell",
-      "viewport": "390x844",
-      "label": "Download PDF",
-      "role": "button",
-      "ariaLabel": "",
-      "disabled": false,
-      "hitbox": {
-        "width": 156,
-        "height": 42
       },
       "actionResult": "Rendered, labeled, accessible",
       "status": "PASS"

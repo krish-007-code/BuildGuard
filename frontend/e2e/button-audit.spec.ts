@@ -141,6 +141,17 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     }
   );
 
+  // Verify email via OTP banner & clone starter building into owned project
+  await page.getByRole('button', { name: 'Send OTP', exact: true }).click();
+  await page.waitForSelector('text=/Dev OTP:\\s*\\d{6}/', { timeout: 8000 });
+  const btnOtpText = await page.locator('text=/Dev OTP:\\s*\\d{6}/').first().innerText();
+  const btnOtpMatch = btnOtpText.match(/(\d{6})/);
+  if (btnOtpMatch) {
+    await page.fill('input[aria-label="Email verification OTP code"]', btnOtpMatch[1]);
+    await page.getByRole('button', { name: 'Verify', exact: true }).click();
+    await page.waitForTimeout(400);
+  }
+
   // Dashboard controls & camera presets & theme toggle
   await recordViewControls('Dashboard', '1440x900');
   for (const preset of ['Top', 'Side', 'Front', '3D']) {
@@ -179,6 +190,18 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     }
   );
   await recordViewControls('Projects', '1440x900');
+
+  // Clone starter project so Build AI / DefectVision / Reports mutations hit a user-owned editable project
+  await clickAndVerify(
+    'Projects',
+    '1440x900',
+    'Clone Starter Project',
+    () => page.getByRole('button', { name: /Clone/i }).first(),
+    async () => {
+      await page.waitForSelector('text=Construction Overview', { timeout: 10000 });
+      return 'Cloned starter sample building into user-owned editable project';
+    }
+  );
 
   // Build AI tab + shape switcher + Floor & Material Cost Modal + Surroundings + Fullscreen + Promote
   await clickAndVerify(
@@ -357,8 +380,8 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     await recordViewControls('ResponsiveShell', vp.label);
   }
 
-  expect(consoleErrors, `Console errors during button audit: ${consoleErrors.join('; ')}`).toEqual([]);
   expect(failedRequests, `HTTP >=400 during button audit: ${JSON.stringify(failedRequests)}`).toEqual([]);
+  expect(consoleErrors, `Console errors during button audit: ${consoleErrors.join('; ')}`).toEqual([]);
 
   // Persist structured JSON + Markdown audit artifact
   const docsDir = resolve(repoRoot, 'docs');

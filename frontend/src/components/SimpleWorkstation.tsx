@@ -919,9 +919,12 @@ export function SimpleWorkstation({
                     onCloneProject={async (id) => {
                       try {
                         const cloned = await api.cloneProject(id);
-                        qc.invalidateQueries({ queryKey: ['projects'] });
+                        qc.setQueryData<Project[]>(['projects'], (prev) =>
+                          prev ? [cloned, ...prev.filter((p) => p.id !== cloned.id)] : [cloned]
+                        );
                         setActiveProjectId(cloned.id);
                         setSimpleTab('dashboard');
+                        qc.invalidateQueries({ queryKey: ['projects'] });
                         notify(`Cloned to your workspace: ${cloned.name}`);
                       } catch (err) {
                         notify(err instanceof Error ? err.message : 'Unable to clone project.');
