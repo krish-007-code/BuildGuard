@@ -122,7 +122,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._redis: Any = None
         if settings.REDIS_URL:
             try:
-                import redis  # type: ignore[import-not-found]
+                import redis
 
                 self._redis = redis.from_url(settings.REDIS_URL, decode_responses=True)
             except Exception as exc:

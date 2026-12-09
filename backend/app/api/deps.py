@@ -1,15 +1,37 @@
 from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
 
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import decode_access_token
-from app.models.entities import Project, User
+from app.models.entities import Project, ProjectMember, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _as_utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+
+
+def token_issued_before_revocation(claims: dict[str, Any], user: User) -> bool:
+    """Return True if a token was issued before the user's token_valid_after cutoff."""
+    if user.token_valid_after is None:
+        return False
+    valid_after = _as_utc(user.token_valid_after)
+    cutoff_ms = int(valid_after.timestamp() * 1000)
+    iat_ms = claims.get("iat_ms")
+    if isinstance(iat_ms, (int, float)):
+        return int(iat_ms) < cutoff_ms
+    iat = claims.get("iat")
+    if isinstance(iat, (int, float)):
+        return int(iat) < int(valid_after.timestamp())
+    return True
 
 
 def get_current_user(
@@ -38,6 +60,12 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
+    if token_issued_before_revocation(payload, user):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session invalidated; sign in again",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 
@@ -59,8 +87,9 @@ def get_authorized_project(
     current_user: User,
     *,
     allow_shared_template: bool = True,
+    require_write: bool = False,
 ) -> Project:
-    """Enforce per-user project ownership while allowing admin and optional shared template read/edit."""
+    """Enforce per-user project ownership, member collaboration roles, and read-only sample protection."""
     project = db.get(Project, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -68,8 +97,30 @@ def get_authorized_project(
         return project
     if project.created_by == current_user.id:
         return project
-    if allow_shared_template and project.is_demo:
-        return project
+
+    member = db.scalar(
+        select(ProjectMember).where(
+            ProjectMember.project_id == project_id,
+            ProjectMember.user_id == current_user.id,
+        )
+    )
+    if member is not None:
+        if not require_write or member.role in {"editor", "admin"}:
+            return project
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Project member has read-only viewer access",
+        )
+
+    is_starter_sample = bool(project.is_sample or project.is_demo)
+    if is_starter_sample:
+        if allow_shared_template and not require_write:
+            return project
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sample starter buildings are read-only templates. Clone to your workspace to edit or upload.",
+        )
+
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Not authorized to access this project",

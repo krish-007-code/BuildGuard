@@ -26,15 +26,36 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 10080
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     MAX_UPLOAD_MB: int = 250
+    PHOTO_MAX_UPLOAD_MB: int = 20
+    MAX_XYZ_POINTS: int = 2_000_000
+    MAX_IMAGE_PIXELS: int = 40_000_000
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_PER_MIN: int = 120
     TRUSTED_PROXIES: str = ""
     REDIS_URL: str | None = None
+    STORAGE_BACKEND: str = "local"
+    S3_ENDPOINT_URL: str | None = None
+    S3_BUCKET: str = ""
+    S3_ACCESS_KEY_ID: str | None = None
+    S3_SECRET_ACCESS_KEY: str | None = None
+    S3_REGION: str = "auto"
     SENTRY_DSN: str | None = None
     INITIAL_ADMIN_EMAIL: str | None = None
     INITIAL_ADMIN_PASSWORD: str | None = None
     DEMO_SEED_ENABLED: bool = True
     GEMINI_API_KEY: str = ""
+    DAILY_AI_QUOTA: int = 50
+    REQUIRE_VERIFIED_EMAIL_FOR_AI: bool = True
+    COST_UNCERTAINTY_PCT: int = 30
+    DEFECT_MIN_AREA_RATIO: float = 0.0018
+    DEFECT_MAX_AREA_RATIO: float = 0.24
+    DEFECT_MIN_LENGTH_PX: int = 20
+    DEFECT_MIN_EDGE_DENSITY: float = 0.018
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM: str = "noreply@buildguard.ai"
 
     @field_validator("JWT_EXPIRE_MINUTES")
     @classmethod
@@ -51,13 +72,21 @@ class Settings(BaseSettings):
         return value.strip()
 
     def validate_runtime(self) -> None:
-        """Fail fast in production if default/weak dev JWT secret is still active."""
+        """Fail fast in production if insecure defaults or ephemeral/in-memory stores are active."""
         if self.APP_ENV.lower() == "production":
             key = self.JWT_SECRET_KEY.strip()
             weak_keys = {_DEFAULT_DEV_SECRET, "changeme", "secret", "dev-secret", "password"}
             if key in weak_keys or len(key) < 32:
                 raise RuntimeError(
                     "Invalid production configuration: JWT_SECRET_KEY must be a unique >= 32-char secret."
+                )
+            if self.STORAGE_BACKEND.strip().lower() != "s3" or not self.S3_BUCKET.strip():
+                raise RuntimeError(
+                    "Invalid production configuration: STORAGE_BACKEND must be 's3' with S3_BUCKET set in production."
+                )
+            if not (self.REDIS_URL and self.REDIS_URL.strip()):
+                raise RuntimeError(
+                    "Invalid production configuration: REDIS_URL is required in production for rate limiting."
                 )
 
     @property

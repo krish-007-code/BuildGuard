@@ -25,6 +25,7 @@ def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = 
         "role": role,
         "type": "access",
         "iat": int(now.timestamp()),
+        "iat_ms": int(now.timestamp() * 1000),
         "exp": int((now + timedelta(minutes=settings.JWT_EXPIRE_MINUTES)).timestamp()),
     }
     if extra:
@@ -40,6 +41,7 @@ def create_refresh_token(subject: str, role: str) -> str:
         "type": "refresh",
         "jti": uuid4().hex,
         "iat": int(now.timestamp()),
+        "iat_ms": int(now.timestamp() * 1000),
         "exp": int((now + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)).timestamp()),
     }
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
