@@ -364,6 +364,41 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
         proj = db.get(Project, pid)
         if proj is None:
             continue
+        top_lvl = db.scalar(select(Level).where(Level.project_id == pid).order_by(Level.floor_number.desc()).limit(1))
+        shape = proj.footprint_shape or "rectangle"
+        top_scale = 1.0 if shape != "y-wing" else round(max(0.45, 1.0 - (fl_cnt - 1) * 0.055), 2)
+        has_any_glass = db.scalar(
+            select(Element.id).where(Element.project_id == pid, Element.category == "Windows").limit(1)
+        )
+        if has_any_glass is not None and top_lvl is not None:
+            top_glass = db.scalar(
+                select(Element.id)
+                .where(Element.project_id == pid, Element.level_id == top_lvl.id, Element.category == "Windows")
+                .limit(1)
+            )
+            if top_glass is None:
+                shape_label = {
+                    "hexagon": "Hex ",
+                    "cylinder": "Cylinder ",
+                    "y-wing": "Y-Wing ",
+                    "h-shape": "H-Shape ",
+                }.get(shape, "")
+                db.add(
+                    Element(
+                        project_id=proj.id,
+                        level_id=top_lvl.id,
+                        ifc_type="IfcWindow",
+                        category="Windows",
+                        name=f"L{fl_cnt} {shape_label}All-Sides Glass",
+                        planned_x=0.0,
+                        planned_y=top_lvl.elevation_m + 1.75,
+                        planned_z=0.0,
+                        dim_x=round(proj.plot_width * top_scale * 0.96, 3),
+                        dim_y=3.2,
+                        dim_z=round(proj.plot_depth * top_scale * 0.96, 3),
+                        properties_json={"seeded_demo": True, "shape": shape, "curtain_wall": True},
+                    )
+                )
         has_bim = db.scalar(select(BimModel.id).where(BimModel.project_id == pid).limit(1))
         has_scan = db.scalar(select(Scan.id).where(Scan.project_id == pid).limit(1))
         if has_bim or has_scan:
@@ -380,35 +415,6 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
         existing_roof = db.scalar(
             select(Element).where(Element.project_id == pid, Element.name == "Roof Slab").limit(1)
         )
-        top_lvl = db.scalar(select(Level).where(Level.project_id == pid).order_by(Level.floor_number.desc()).limit(1))
-        shape = proj.footprint_shape or "rectangle"
-        top_scale = 1.0 if shape != "y-wing" else round(max(0.45, 1.0 - (fl_cnt - 1) * 0.055), 2)
-        has_any_glass = db.scalar(
-            select(Element.id).where(Element.project_id == pid, Element.category == "Windows").limit(1)
-        )
-        if has_any_glass is not None and top_lvl is not None:
-            top_glass = db.scalar(
-                select(Element.id)
-                .where(Element.project_id == pid, Element.level_id == top_lvl.id, Element.category == "Windows")
-                .limit(1)
-            )
-            if top_glass is None:
-                db.add(
-                    Element(
-                        project_id=proj.id,
-                        level_id=top_lvl.id,
-                        ifc_type="IfcWindow",
-                        category="Windows",
-                        name=f"L{fl_cnt} Top Floor All-Sides Glass",
-                        planned_x=0.0,
-                        planned_y=top_lvl.elevation_m + 1.75,
-                        planned_z=0.0,
-                        dim_x=round(proj.plot_width * top_scale * 0.96, 3),
-                        dim_y=3.2,
-                        dim_z=round(proj.plot_depth * top_scale * 0.96, 3),
-                        properties_json={"seeded_demo": True, "shape": shape, "curtain_wall": True},
-                    )
-                )
         expected_roof_y = round(fl_cnt * 3.5 + 0.15, 2)
         if existing_roof is not None:
             if existing_roof.planned_y < round(fl_cnt * 3.5 + 0.05, 2):

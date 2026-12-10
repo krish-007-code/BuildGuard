@@ -1,7 +1,6 @@
 import {
   Box,
   Building2,
-  Camera,
   Columns2,
   Compass,
   Cpu,
@@ -36,7 +35,6 @@ const RIBBON_TABS: RibbonTab[] = [
   'Model',
   'Scan',
   'Compare',
-  'Defects',
   'Build AI',
   'Reports',
   'View',
@@ -57,7 +55,7 @@ export function TopBar({
   activeProject,
   onRunAutoAlign,
   onComputeDeviations,
-  onOpenAiInspector,
+  onOpenAiInspector: _onOpenAiInspector,
   onToggleStressBenchmark,
   stressActive,
 }: TopBarProps) {
@@ -394,21 +392,6 @@ export function TopBar({
                 <option value="face">Face</option>
               </select>
             </div>
-          </>
-        )}
-
-        {activeRibbonTab === 'Defects' && (
-          <>
-            <RibbonBtn
-              icon={<Camera className="w-4 h-4 text-rose-400" />}
-              label="DefectVision"
-              onClick={() => openViewport('defects')}
-            />
-            <RibbonBtn
-              icon={<Cpu className="w-4 h-4 text-[var(--amber-accent)]" />}
-              label="AI Inspector"
-              onClick={() => onOpenAiInspector?.()}
-            />
           </>
         )}
 

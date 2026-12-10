@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Building2, Camera, FileText, Hammer, LayoutDashboard, ScanLine } from 'lucide-react';
+import { Building2, FileText, Hammer, LayoutDashboard, ScanLine } from 'lucide-react';
 import type { SimpleTabId, VisualStyle } from '../../stores/useWorkstationStore';
 
 export const SIMPLE_TABS: Array<{ id: SimpleTabId; label: string; icon: ReactNode }> = [
@@ -7,7 +7,6 @@ export const SIMPLE_TABS: Array<{ id: SimpleTabId; label: string; icon: ReactNod
   { id: 'projects', label: 'Projects', icon: <Building2 className="w-4 h-4" /> },
   { id: 'build-ai', label: 'Build AI', icon: <Hammer className="w-4 h-4" /> },
   { id: 'scan-compare', label: 'Scan & Compare', icon: <ScanLine className="w-4 h-4" /> },
-  { id: 'defect-vision', label: 'DefectVision', icon: <Camera className="w-4 h-4" /> },
   { id: 'reports', label: 'Reports', icon: <FileText className="w-4 h-4" /> },
 ];
 

@@ -56,9 +56,6 @@ import { WorkstationDashboardTab } from './workstation/WorkstationDashboardTab';
 import { WorkstationProjectsTab } from './workstation/WorkstationProjectsTab';
 import { WorkstationScanCompareTab } from './workstation/WorkstationScanCompareTab';
 
-const DefectVisionView = lazy(() =>
-  import('./DefectVisionView').then((m) => ({ default: m.DefectVisionView }))
-);
 const ReportsView = lazy(() => import('./ReportsView').then((m) => ({ default: m.ReportsView })));
 const MaterialCostPanel = lazy(() =>
   import('./MaterialCostPanel').then((m) => ({ default: m.MaterialCostPanel }))
@@ -1274,19 +1271,6 @@ export function SimpleWorkstation({
                   </ErrorBoundary>
                 )}
 
-                {simpleTab === 'defect-vision' && activeProject && (
-                  <ErrorBoundary viewName="DefectVision Inspector" compact>
-                    <div className="cad-panel-enter bg-transparent overflow-hidden">
-                      <Suspense fallback={<PanelLoader label="Loading DefectVision..." />}>
-                        <DefectVisionView
-                          project={activeProject}
-                          onOpenAiInspector={onOpenAiInspector}
-                        />
-                      </Suspense>
-                    </div>
-                  </ErrorBoundary>
-                )}
-
                 {simpleTab === 'reports' && activeProject && (
                   <ErrorBoundary viewName="Reports & Audit Export" compact>
                     <div className="space-y-4 cad-panel-enter">
@@ -1457,9 +1441,8 @@ export function SimpleWorkstation({
                   </div>
                   <ol className="space-y-2 type-secondary text-[var(--text-main)] list-decimal pl-5">
                     <li>
-                      <strong>Upload House / Building Photo:</strong> Use{' '}
-                      <em>Photo -&gt; 3D BIM</em> on Dashboard or DefectVision to reconstruct a 3D
-                      building, conceptual BOQ cost, and numbered defect candidates.
+                      <strong>Upload IFC / BIM Model:</strong> Upload an <code>.ifc</code> model or
+                      design floors &amp; materials parametrically in <em>Build AI</em>.
                     </li>
                     <li>
                       <strong>Inspect &amp; Edit 3D Model:</strong> Orbit, zoom, inspect roof slabs
