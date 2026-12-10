@@ -503,7 +503,16 @@ export function SimpleWorkstation({
 
   function addBuildFloor() {
     const n = buildFloors.length + 1;
-    setBuildFloors([...buildFloors, createEmptyBuildFloor(n, buildFloorHeight)]);
+    const prev = buildFloors[buildFloors.length - 1];
+    const nextFloor = prev
+      ? {
+          ...prev,
+          floorNumber: n,
+          label: `Floor ${n}`,
+          height: buildFloorHeight,
+        }
+      : createEmptyBuildFloor(n, buildFloorHeight);
+    setBuildFloors([...buildFloors, nextFloor]);
   }
 
   function removeBuildFloor() {
