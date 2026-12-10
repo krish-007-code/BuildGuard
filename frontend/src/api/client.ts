@@ -94,6 +94,14 @@ export class ApiError extends Error {
   }
 }
 
+export function isMissingEndpointStatus(status: number): boolean {
+  return status === 404 || status === 405;
+}
+
+export function isMissingEndpointError(err: unknown): boolean {
+  return err instanceof ApiError && isMissingEndpointStatus(err.status);
+}
+
 async function request<T>(path: string, init: RequestInit = {}, allowRefresh = true): Promise<T> {
   const token = getStoredToken();
   const headers = new Headers(init.headers);
@@ -346,7 +354,7 @@ export const api = {
         body: JSON.stringify({}),
       });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
+      if (isMissingEndpointError(err)) {
         return request<TokenResponse>('/auth/demo-session', {
           method: 'POST',
           body: JSON.stringify({}),
@@ -502,7 +510,7 @@ export const api = {
         body: fd,
       });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
+      if (isMissingEndpointError(err)) {
         return reconstructPhotoViaExistingEndpoints(file, opts);
       }
       throw err;
@@ -543,7 +551,7 @@ export const api = {
         body: JSON.stringify(payload),
       });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
+      if (isMissingEndpointError(err)) {
         return request<Project>(`/projects/${projectId}`, {
           method: 'PATCH',
           body: JSON.stringify({
@@ -701,16 +709,27 @@ export const api = {
 
   listReports: (projectId: string) => request<ReportOut[]>(`/reports/project/${projectId}`),
 
-  generateReport: (
+  generateReport: async (
     projectId: string,
     title: string,
     snapshots_b64: string[],
     report_type: 'audit' | 'site_inspection' = 'audit'
-  ) =>
-    request<ReportOut>(`/reports/generate/${projectId}`, {
-      method: 'POST',
-      body: JSON.stringify({ title, report_type, snapshots_b64 }),
-    }),
+  ) => {
+    try {
+      return await request<ReportOut>(`/reports/generate/${projectId}`, {
+        method: 'POST',
+        body: JSON.stringify({ title, report_type, snapshots_b64 }),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 422) {
+        return request<ReportOut>(`/reports/generate/${projectId}`, {
+          method: 'POST',
+          body: JSON.stringify({ title, snapshots_b64 }),
+        });
+      }
+      throw err;
+    }
+  },
 
   exportProjectPptxBlob: async (
     projectId: string,
@@ -865,7 +884,7 @@ export const api = {
     try {
       return await request<AiChatMessageOut[]>(`/ai/history/${projectId}`);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) return [];
+      if (isMissingEndpointError(err)) return [];
       throw err;
     }
   },
@@ -874,7 +893,7 @@ export const api = {
     try {
       await request<void>(`/ai/history/${projectId}`, { method: 'DELETE' });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) return;
+      if (isMissingEndpointError(err)) return;
       throw err;
     }
   },
@@ -905,7 +924,7 @@ export const api = {
         ...(payload.context ? { context: payload.context } : {}),
       }),
     });
-    if (resp.status === 404) {
+    if (isMissingEndpointStatus(resp.status)) {
       const diag = await api.diagnoseAi(
         payload.project_id,
         payload.element_id,

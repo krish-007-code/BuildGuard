@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Columns2, Cpu, Download, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
-import { ApiError, api, buildFallbackFloorsSpec } from '../api/client';
+import { api, buildFallbackFloorsSpec, isMissingEndpointError } from '../api/client';
 import type { PhotoToBimResult, Project, ProjectAssumptionsInput } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { downloadBlobFile, downloadDataUrlAsPng } from '../utils/downloadFile';
@@ -195,7 +195,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       try {
         return await api.updateProjectAssumptions(project.id, assumptionsDraft);
       } catch (err) {
-        if (!(err instanceof ApiError && err.status === 404)) throw err;
+        if (!isMissingEndpointError(err)) throw err;
         await api.updateProject(project.id, {
           footprint_shape: assumptionsDraft.footprint_shape,
           foundation_type: assumptionsDraft.foundation_type,
@@ -426,7 +426,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
         }
         res = current.result_json as unknown as PhotoToBimResult;
       } catch (jobErr) {
-        if (!(jobErr instanceof ApiError && jobErr.status === 404)) throw jobErr;
+        if (!isMissingEndpointError(jobErr)) throw jobErr;
         setPhotoJobStatus('Reconstructing 3D BIM & detecting surface candidates...');
         res = await api.createProjectFromPhoto(prepared, {
           ...(project.is_sample || project.is_demo

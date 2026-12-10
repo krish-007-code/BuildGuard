@@ -1,4 +1,4 @@
-import { ApiError, API_BASE, api, getStoredToken } from '../api/client';
+import { ApiError, API_BASE, api, getStoredToken, isMissingEndpointError } from '../api/client';
 import type { ReportOut } from '../api/types';
 
 function sanitizeDownloadFilename(name: string, fallback: string): string {
@@ -121,45 +121,49 @@ export async function generateAndDownloadProjectPdf(opts: {
   let report: ReportOut | null = null;
 
   if (useBackground) {
-    opts.onProgress?.(10, 'Queuing multi-page PDF background job...');
-    const job = await api.enqueueReportJob(
-      opts.projectId,
-      opts.title,
-      opts.snapshotsB64 ?? [],
-      reportType
-    );
-    const deadline = Date.now() + 90_000;
-    let current = job;
-    while (current.status === 'queued' || current.status === 'running') {
-      opts.onProgress?.(current.progress_pct, current.message);
-      if (Date.now() > deadline) {
-        throw new Error('Background PDF generation timed out. Check Saved Reports shortly.');
+    try {
+      opts.onProgress?.(10, 'Queuing multi-page PDF background job...');
+      const job = await api.enqueueReportJob(
+        opts.projectId,
+        opts.title,
+        opts.snapshotsB64 ?? [],
+        reportType
+      );
+      const deadline = Date.now() + 90_000;
+      let current = job;
+      while (current.status === 'queued' || current.status === 'running') {
+        opts.onProgress?.(current.progress_pct, current.message);
+        if (Date.now() > deadline) {
+          throw new Error('Background PDF generation timed out. Check Saved Reports shortly.');
+        }
+        await new Promise((r) => window.setTimeout(r, 350));
+        current = await api.getJobStatus(job.id);
       }
-      await new Promise((r) => window.setTimeout(r, 350));
-      current = await api.getJobStatus(job.id);
+      if (current.status === 'failed') {
+        throw new Error(current.error_message || current.message || 'Background PDF job failed.');
+      }
+      const repId = String(current.result_json?.report_id || '');
+      if (!repId) {
+        throw new Error('Background PDF job completed without a report ID.');
+      }
+      opts.onProgress?.(95, 'Downloading generated PDF...');
+      await downloadAuthorizedFile(`/api/v1/reports/${repId}/download`, `${opts.title}.pdf`, {
+        expectedMime: 'application/pdf',
+      });
+      const list = await api.listReports(opts.projectId);
+      const resolved: ReportOut = list.find((r) => r.id === repId) ?? {
+        id: repId,
+        project_id: opts.projectId,
+        title: opts.title,
+        reviewer_name: 'Engineer',
+        is_demo: false,
+        summary_json: {},
+        created_at: new Date().toISOString(),
+      };
+      return resolved;
+    } catch (jobErr) {
+      if (!isMissingEndpointError(jobErr)) throw jobErr;
     }
-    if (current.status === 'failed') {
-      throw new Error(current.error_message || current.message || 'Background PDF job failed.');
-    }
-    const repId = String(current.result_json?.report_id || '');
-    if (!repId) {
-      throw new Error('Background PDF job completed without a report ID.');
-    }
-    opts.onProgress?.(95, 'Downloading generated PDF...');
-    await downloadAuthorizedFile(`/api/v1/reports/${repId}/download`, `${opts.title}.pdf`, {
-      expectedMime: 'application/pdf',
-    });
-    const list = await api.listReports(opts.projectId);
-    const resolved: ReportOut = list.find((r) => r.id === repId) ?? {
-      id: repId,
-      project_id: opts.projectId,
-      title: opts.title,
-      reviewer_name: 'Engineer',
-      is_demo: false,
-      summary_json: {},
-      created_at: new Date().toISOString(),
-    };
-    return resolved;
   }
 
   opts.onProgress?.(35, 'Generating ReportLab PDF...');

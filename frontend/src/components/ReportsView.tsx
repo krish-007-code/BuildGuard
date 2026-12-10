@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cpu, Download, FileText } from 'lucide-react';
-import { ApiError, api } from '../api/client';
+import { api, isMissingEndpointError } from '../api/client';
 import type { DeviationOut, ElementItem, LevelItem, Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { downloadAuthorizedFile, generateAndDownloadProjectPdf } from '../utils/downloadFile';
@@ -167,7 +167,7 @@ export function ReportsView({
       });
       notify(`Downloaded Elements, Defects & BOQ CSV for ${project.name}.`);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
+      if (isMissingEndpointError(err)) {
         const { downloadBlobFile } = await import('../utils/downloadFile');
         const esc = (v: unknown) => {
           const s = String(v ?? '');
