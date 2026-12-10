@@ -89,13 +89,39 @@ export function ensureCanonicalStructureSlabs(
   const roofBottomY = Number(Math.max(levelsSum, maxMemberTop, maxSlabBottom).toFixed(4));
   if (roofBottomY <= 0.5) return elements;
 
-  const existingRoof = elements.find((e) => isRoofSlabElement(e));
+  const windows = elements.filter((e) => e.category === 'Windows');
+  const isBuildAiPreview = elements.some((e) => e.id.startsWith('preview-'));
+  let enriched = elements;
+  if (!isBuildAiPreview && windows.length > 0 && levels.length > 1) {
+    const topLvl = levels[levels.length - 1];
+    const topH = Math.max(0.5, topLvl.height_m || 3.5);
+    const topCenterY = topLvl.elevation_m + topH * 0.5;
+    const hasTopGlass = windows.some(
+      (w) => w.level_id === topLvl.id || Math.abs(w.planned_y - topCenterY) < topH * 0.45
+    );
+    if (!hasTopGlass) {
+      const refWin = windows[windows.length - 1];
+      enriched = [
+        ...elements,
+        {
+          ...refWin,
+          id: `${topLvl.id}-top-glass`,
+          level_id: topLvl.id,
+          name: `L${topLvl.floor_number} Top Floor All-Sides Glass`,
+          planned_y: Number(topCenterY.toFixed(4)),
+          dim_y: Number(Math.max(2.6, topH - 0.3).toFixed(3)),
+        },
+      ];
+    }
+  }
+
+  const existingRoof = enriched.find((e) => isRoofSlabElement(e));
   if (existingRoof) {
     const minCenterY = roofBottomY + Math.max(0.2, existingRoof.dim_y) * 0.5;
     if (existingRoof.planned_y >= minCenterY - 0.02) {
-      return elements;
+      return enriched;
     }
-    return elements.map((el) =>
+    return enriched.map((el) =>
       el.id === existingRoof.id
         ? {
             ...el,
@@ -119,12 +145,12 @@ export function ensureCanonicalStructureSlabs(
     ?.color_hex as string | undefined;
   const widthM = topSlabRef?.dim_x ?? project?.plot_width ?? 14;
   const depthM = topSlabRef?.dim_z ?? project?.plot_depth ?? 12;
-  const topLevelId = levels.length > 0 ? levels[levels.length - 1].id : elements[0].level_id;
+  const topLevelId = levels.length > 0 ? levels[levels.length - 1].id : enriched[0].level_id;
 
   return [
-    ...elements,
+    ...enriched,
     buildCanonicalRoofSlabElement({
-      projId: project?.id ?? elements[0].project_id,
+      projId: project?.id ?? enriched[0].project_id,
       levelId: topLevelId,
       roofBottomY,
       widthM,
