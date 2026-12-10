@@ -142,9 +142,9 @@ describe('BuildGuard AI Inspector & Accessibility', () => {
     vi.restoreAllMocks();
   });
 
-  it('passes axe accessibility audit on sign-in landing screen', async () => {
+  it('passes axe accessibility audit on landing screen', async () => {
     const { container } = render(<App />);
-    const submitBtn = screen.getByRole('button', { name: /Sign in to Workstation/i });
+    const submitBtn = screen.getByRole('button', { name: /Start Your Construction/i });
     expect(submitBtn).toBeInTheDocument();
 
     const results = await axe.run(container, {

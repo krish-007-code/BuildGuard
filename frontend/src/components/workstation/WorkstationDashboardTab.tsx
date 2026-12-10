@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import {
   Calculator,
-  Camera,
   Download,
   FileText,
   Hammer,
@@ -11,8 +10,6 @@ import {
   Plus,
   Ruler,
   ScanLine,
-  Trash2,
-  Upload,
 } from 'lucide-react';
 import type {
   AlignmentRunOut,
@@ -99,17 +96,9 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
   spentCompact,
   scanPtsLabel,
   rmseMm,
-  canEdit,
   activeCostAnalysis,
   buildingMetrics,
   pdfPending,
-  photoBimPending = false,
-  photoBimError = null,
-  photoAnalysis = null,
-  photoScaleFloorHeight = '3.2',
-  photoExternalAiConsent = false,
-  onSetPhotoScaleFloorHeight,
-  onSetPhotoExternalAiConsent,
   showBuildingDimensions,
   showMeasurementsPanel,
   dashStyleMode,
@@ -117,15 +106,12 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
   onSetSimpleTab,
   onOpenCostModal,
   onDownloadPdf,
-  onReconstructFromPhoto,
   onToggleBuildingDimensions,
   onToggleMeasurementsPanel,
   onSave3dSnapshot,
   onSetActiveCameraPreset,
   onToggleDashStyleMode,
   onOpenFullscreen,
-  onUploadPhoto,
-  onDeletePhoto,
   onSelectElementAndCompare,
 }: WorkstationDashboardTabProps) {
   const flaggedCount =
@@ -150,52 +136,6 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canEdit && onReconstructFromPhoto && (
-            <div className="flex flex-wrap items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] px-2 py-1">
-              <label className="min-h-[36px] px-3 py-1 rounded-[6px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body flex items-center gap-2 cad-transition cursor-pointer">
-                <Camera className="w-4 h-4 text-[var(--accent)]" />
-                <span>{photoBimPending ? 'Analyzing Photo...' : 'Photo -> 3D BIM'}</span>
-                <input
-                  aria-label="Upload construction photo for 3D BIM cost and defect analysis"
-                  type="file"
-                  accept=".png,.jpg,.jpeg,.webp"
-                  disabled={photoBimPending}
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) onReconstructFromPhoto(f);
-                    e.currentTarget.value = '';
-                  }}
-                />
-              </label>
-              {onSetPhotoScaleFloorHeight && (
-                <label className="flex items-center gap-1 type-secondary text-[var(--text-muted)]">
-                  <span>Floor (m)</span>
-                  <input
-                    aria-label="Known typical floor height in meters"
-                    type="number"
-                    min={2.4}
-                    max={6.0}
-                    step={0.1}
-                    value={photoScaleFloorHeight}
-                    onChange={(e) => onSetPhotoScaleFloorHeight(e.target.value)}
-                    className="w-16 min-h-[32px] px-1.5 rounded-[6px] border border-[var(--border-thin)] bg-[var(--bg-panel)] text-[var(--text-main)] cad-tabular"
-                  />
-                </label>
-              )}
-              {onSetPhotoExternalAiConsent && (
-                <label className="flex items-center gap-1 type-secondary text-[var(--text-muted)] cursor-pointer">
-                  <input
-                    aria-label="Allow external Gemini AI photo analysis"
-                    type="checkbox"
-                    checked={photoExternalAiConsent}
-                    onChange={(e) => onSetPhotoExternalAiConsent(e.target.checked)}
-                  />
-                  <span>Gemini AI consent</span>
-                </label>
-              )}
-            </div>
-          )}
           <button
             type="button"
             onClick={() => onSetSimpleTab('build-ai')}
@@ -228,101 +168,6 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
           </button>
         </div>
       </div>
-
-      {photoBimPending && (
-        <div
-          role="progressbar"
-          aria-label="Analyzing site photo for 3D BIM reconstruction"
-          aria-busy="true"
-          className="stitch-card border border-[var(--accent-border)] bg-[var(--bg-panel)] px-4 py-3 type-secondary font-bold text-[var(--text-main)]"
-        >
-          Reconstructing 3D BIM, conceptual BOQ cost range, and defect candidates...
-        </div>
-      )}
-
-      {photoBimError && !photoBimPending && (
-        <div
-          role="alert"
-          className="stitch-card border border-rose-700/40 bg-rose-50 text-rose-800 dark:bg-rose-950/75 dark:text-rose-200 px-4 py-3 type-secondary font-bold"
-        >
-          {photoBimError}
-        </div>
-      )}
-
-      {photoAnalysis && photoAnalysis.project.id === activeProject.id && (
-        <div
-          role="region"
-          aria-label="Photo to 3D BIM Reconstruction Summary"
-          className="stitch-card border border-[var(--accent-border)] bg-[var(--bg-panel)] p-4 flex flex-wrap items-center justify-between gap-4"
-        >
-          <div className="space-y-1 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="type-section-heading text-[var(--text-main)]">
-                Photo BIM Reconstruction ({photoAnalysis.floors}F{' '}
-                {photoAnalysis.footprint_shape.toUpperCase()} ·{' '}
-                {photoAnalysis.structural_system.toUpperCase()})
-              </span>
-              <span className="px-2 py-0.5 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent)] type-secondary font-bold">
-                {photoAnalysis.analysis_mode === 'gemini_vision'
-                  ? 'Gemini Vision + BOQ'
-                  : 'OpenCV Photogrammetry + BOQ'}
-              </span>
-              <span className="px-2 py-0.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-thin)] text-[var(--text-main)] type-secondary font-bold">
-                {photoAnalysis.scale_status === 'calibrated' ? 'Calibrated' : 'Unscaled'} ·{' '}
-                {Math.round((photoAnalysis.confidence ?? 0.5) * 100)}% conf
-              </span>
-            </div>
-            <p className="type-secondary text-[var(--text-muted)]">
-              {photoAnalysis.accuracy_note ?? photoAnalysis.summary}
-            </p>
-            <p className="type-secondary cad-tabular text-[var(--text-main)] font-bold">
-              {photoAnalysis.cost_label ?? 'Conceptual estimate (screening only), approx +/-30%'}: ₹
-              {(
-                (photoAnalysis.estimated_cost_inr_low ?? photoAnalysis.estimated_cost_inr * 0.7) /
-                1e5
-              ).toFixed(1)}
-              –
-              {(
-                (photoAnalysis.estimated_cost_inr_high ?? photoAnalysis.estimated_cost_inr * 1.3) /
-                1e5
-              ).toFixed(1)}{' '}
-              L ($
-              {(
-                photoAnalysis.estimated_cost_usd_low ??
-                Math.round(photoAnalysis.estimated_cost_usd * 0.7)
-              ).toLocaleString()}
-              –$
-              {(
-                photoAnalysis.estimated_cost_usd_high ??
-                Math.round(photoAnalysis.estimated_cost_usd * 1.3)
-              ).toLocaleString()}
-              ) · Concrete {photoAnalysis.concrete_m3} m³ · Steel {photoAnalysis.steel_tonnes} t ·{' '}
-              {photoAnalysis.defects.length === 0
-                ? '0 candidate defects detected'
-                : `${photoAnalysis.defects.length} candidate area(s) for human review`}
-            </p>
-            <p className="type-secondary text-[var(--text-muted)] italic">
-              Not a substitute for a licensed structural/civil engineer&apos;s survey.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenCostModal}
-              className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] type-secondary font-bold cursor-pointer"
-            >
-              Cost Breakdown
-            </button>
-            <button
-              type="button"
-              onClick={() => onSetSimpleTab('defect-vision')}
-              className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] type-secondary font-bold cursor-pointer"
-            >
-              Review {photoAnalysis.defects.length} Candidate(s)
-            </button>
-          </div>
-        </div>
-      )}
 
       {flaggedCount > 0 && (
         <div
@@ -563,37 +408,11 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
           <div className="p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="type-section-heading text-[var(--text-main)]">
-                Site photo &amp; summary
+                Building preview &amp; Future Scope
               </h2>
-              {canEdit && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="cursor-pointer min-h-[40px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-secondary px-3 py-2 rounded-[8px] flex items-center gap-2 cad-transition">
-                    <Upload className="w-4 h-4" />
-                    <span>{activeProject.photo_path ? 'Change photo' : 'Add photo'}</span>
-                    <input
-                      type="file"
-                      accept=".png,.jpg,.jpeg,.webp"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f && activeProject) void onUploadPhoto(activeProject.id, f);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  {activeProject.photo_path && onDeletePhoto && (
-                    <button
-                      type="button"
-                      aria-label="Remove Photo"
-                      onClick={() => void onDeletePhoto(activeProject.id)}
-                      className="min-h-[40px] bg-[var(--bg-surface)] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-[var(--border-thin)] hover:border-rose-700/40 font-bold type-secondary px-3 py-2 rounded-[8px] flex items-center gap-2 cad-transition cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>Remove</span>
-                    </button>
-                  )}
-                </div>
-              )}
+              <span className="px-2.5 py-0.5 rounded-[6px] type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)]">
+                v2 Roadmap
+              </span>
             </div>
 
             <div className="bg-[var(--bg-surface)] rounded-[12px] border border-[var(--border-thin)] overflow-hidden flex items-center justify-center h-40">
@@ -610,6 +429,15 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
                   structuralSystem={activeProject.structural_system}
                 />
               )}
+            </div>
+
+            <div className="p-2.5 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)] type-secondary text-[var(--text-muted)]">
+              <strong className="text-[var(--text-main)]">
+                Future Scope — Photo-to-3D Reconstruction:
+              </strong>{' '}
+              Multi-view photogrammetry to generate exact 3D interiors &amp; rooms directly from raw
+              photos is planned for v2. Build exact 3D models via <strong>Build AI</strong> or{' '}
+              <strong>Upload .IFC</strong>.
             </div>
           </div>
 

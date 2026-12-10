@@ -715,13 +715,15 @@ export const api = {
     snapshots_b64: string[],
     report_type: 'audit' | 'site_inspection' = 'audit'
   ) => {
+    const bodyPayload =
+      report_type === 'audit' ? { title, snapshots_b64 } : { title, report_type, snapshots_b64 };
     try {
       return await request<ReportOut>(`/reports/generate/${projectId}`, {
         method: 'POST',
-        body: JSON.stringify({ title, report_type, snapshots_b64 }),
+        body: JSON.stringify(bodyPayload),
       });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 422) {
+      if (err instanceof ApiError && err.status === 422 && report_type !== 'audit') {
         return request<ReportOut>(`/reports/generate/${projectId}`, {
           method: 'POST',
           body: JSON.stringify({ title, snapshots_b64 }),

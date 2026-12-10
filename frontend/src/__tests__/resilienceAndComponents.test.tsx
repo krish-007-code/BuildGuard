@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
-import type { PhotoOut, PhotoToBimResult, Project } from '../api/types';
+import type { PhotoOut, Project } from '../api/types';
 import { AuthorizedImage } from '../components/AuthorizedImage';
 import { DefectVisionView } from '../components/DefectVisionView';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -76,18 +76,18 @@ describe('Resilience & UI Component Safety', () => {
     expect(screen.getByRole('button', { name: 'Reload Workstation' })).toBeInTheDocument();
   });
 
-  it('handles LoginGate sign-in and account registration with clear error alerts', async () => {
-    const loginSpy = vi
-      .spyOn(api, 'login')
-      .mockRejectedValueOnce(new Error('Invalid email or password'))
+  it('handles LoginGate Start Your Construction click and cold-start error alerts', async () => {
+    const startSpy = vi
+      .spyOn(api, 'startConstructionSession')
+      .mockRejectedValueOnce(new Error('Workspace session unavailable'))
       .mockResolvedValueOnce({
         access_token: 'tok_abc',
         refresh_token: 'ref_abc',
         token_type: 'bearer',
         user: {
           id: 'u1',
-          email: 'priya@buildguard.io',
-          full_name: 'Priya Nair',
+          email: 'workspace@buildguard.local',
+          full_name: 'Lead Structural Engineer',
           role: 'engineer',
           is_active: true,
           created_at: '2026-12-08T00:00:00Z',
@@ -95,59 +95,27 @@ describe('Resilience & UI Component Safety', () => {
       });
 
     render(<LoginGate />);
-    fireEvent.change(screen.getByLabelText(/Email Address/i), {
-      target: { value: 'priya@buildguard.io' },
-    });
-    fireEvent.change(screen.getByLabelText(/Password/i), {
-      target: { value: 'wrongpass' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Sign in to Workstation/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+    fireEvent.click(screen.getByRole('button', { name: /Start Your Construction/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Workspace session unavailable');
 
-    fireEvent.change(screen.getByLabelText(/Password/i), {
-      target: { value: 'EngineerPass123!' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Sign in to Workstation/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Start Your Construction/i }));
     await waitFor(() => {
-      expect(useWorkstationStore.getState().user?.email).toBe('priya@buildguard.io');
+      expect(useWorkstationStore.getState().user?.email).toBe('workspace@buildguard.local');
     });
-    expect(loginSpy).toHaveBeenCalledTimes(2);
+    expect(startSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('registers new user accounts via Create Account tab cleanly', async () => {
-    useWorkstationStore.getState().setUser(null);
-    const registerSpy = vi.spyOn(api, 'register').mockResolvedValue({
-      access_token: 'reg_tok',
-      refresh_token: 'reg_ref',
-      token_type: 'bearer',
-      user: {
-        id: 'u-reg',
-        email: 'arjun@site.in',
-        full_name: 'Arjun Rao',
-        role: 'engineer',
-        is_active: true,
-        created_at: '2026-12-08T00:00:00Z',
-      },
-    });
-
+  it('opens Privacy & Terms dialog and generates pillar rebar + plinth/top slabs', () => {
     render(<LoginGate />);
-    fireEvent.click(screen.getByRole('tab', { name: /Create Account/i }));
-    fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Arjun Rao' } });
-    fireEvent.change(screen.getByLabelText(/Email Address/i), {
-      target: { value: 'arjun@site.in' },
-    });
-    fireEvent.change(screen.getByLabelText(/^Password$/i), {
-      target: { value: 'StrongPass123!' },
-    });
-    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
-      target: { value: 'StrongPass123!' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Create account & Enter/i }));
+    expect(screen.queryByLabelText(/Email Address/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Privacy & Terms/i }));
+    expect(
+      screen.getByRole('dialog', { name: /Privacy Policy and Engineering Terms/i })
+    ).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(useWorkstationStore.getState().user?.id).toBe('u-reg');
-    });
-    expect(registerSpy).toHaveBeenCalledTimes(1);
+    const preview = generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'p-rebar-slab');
+    expect(preview.some((el) => el.name.includes('Base Plinth Slab'))).toBe(true);
+    expect(preview.some((el) => el.name.includes('Pillar Steel Rods'))).toBe(true);
   });
 
   it('switches MaterialCostPanel currency/tier and neutralizes CSV formula injection payloads', async () => {
@@ -285,28 +253,7 @@ describe('Resilience & UI Component Safety', () => {
     expect(onRunManualAlign).not.toHaveBeenCalled();
   });
 
-  it('blocks admin role option in LoginGate registration, supports Forgot Password reset, and generates pillar rebar + plinth/top slabs', () => {
-    render(<LoginGate />);
-    fireEvent.click(screen.getByRole('tab', { name: /Create Account/i }));
-    expect(screen.queryByRole('option', { name: /Admin/i })).toBeNull();
-    expect(screen.getByRole('option', { name: /Structural Engineer/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: /^Sign In$/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Forgot password\?/i }));
-    expect(screen.getByRole('button', { name: /Send Reset Instructions/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Back to Sign In/i }));
-
-    fireEvent.click(screen.getByRole('button', { name: /Privacy & Terms/i }));
-    expect(
-      screen.getByRole('dialog', { name: /Privacy Policy and Engineering Terms/i })
-    ).toBeInTheDocument();
-
-    const preview = generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'p-rebar-slab');
-    expect(preview.some((el) => el.name.includes('Base Plinth Slab'))).toBe(true);
-    expect(preview.some((el) => el.name.includes('Pillar Steel Rods'))).toBe(true);
-  });
-
-  it('enables Photo-to-BIM & Upload buttons on file selection, renders error/result states, and draws non-overlapping numbered OpenCV markers', async () => {
+  it('enables Upload photo on file selection, marks Photo-to-3D under Future Scope, and draws non-overlapping numbered OpenCV markers', async () => {
     useWorkstationStore.setState({
       user: {
         id: 'u-eng-3',
@@ -361,50 +308,6 @@ describe('Resilience & UI Component Safety', () => {
     vi.spyOn(api, 'listPhotos').mockResolvedValue([mockPhoto]);
     vi.spyOn(api, 'fetchAuthorizedBlobUrl').mockResolvedValue('blob:http://localhost/ph-1');
     vi.spyOn(api, 'listPhotoDefects').mockResolvedValue([]);
-    vi.spyOn(api, 'startPhotoToBimJob')
-      .mockRejectedValueOnce(new Error('This looks like a screenshot, upload a real site photo'))
-      .mockResolvedValueOnce({
-        id: 'job-photo-1',
-        project_id: proj.id,
-        job_type: 'photo_bim',
-        status: 'queued',
-        progress_pct: 10,
-        message: 'Queued...',
-        result_json: {},
-      });
-    vi.spyOn(api, 'getJobStatus').mockResolvedValue({
-      id: 'job-photo-1',
-      project_id: proj.id,
-      job_type: 'photo_bim',
-      status: 'completed',
-      progress_pct: 100,
-      message: '3D BIM model & defects ready',
-      result_json: {
-        project: proj,
-        bim_model_id: 'bim-1',
-        photo_id: 'ph-1',
-        analysis_mode: 'opencv_photogrammetry',
-        summary: '2F RCC rectangle.',
-        floors: 2,
-        footprint_shape: 'rectangle',
-        structural_system: 'rcc',
-        concrete_m3: 52,
-        steel_tonnes: 6.1,
-        glazing_m2: 18,
-        gross_floor_area_m2: 336,
-        estimated_cost_inr: 4500000,
-        estimated_cost_inr_low: 3150000,
-        estimated_cost_inr_high: 5850000,
-        estimated_cost_usd: 53571,
-        estimated_cost_usd_low: 37500,
-        estimated_cost_usd_high: 69642,
-        scaled: true,
-        scale_status: 'calibrated',
-        confidence: 0.72,
-        defects: [],
-        disclaimer: 'Not a substitute for a licensed structural/civil engineer survey.',
-      } satisfies PhotoToBimResult,
-    });
     vi.spyOn(api, 'suggestCracksOpencv').mockResolvedValue({
       photo_id: 'ph-1',
       experimental_warning: 'Candidate areas for human review.',
@@ -440,30 +343,16 @@ describe('Resilience & UI Component Safety', () => {
     );
 
     const uploadBtn = screen.getByRole('button', { name: 'Upload photo' });
-    const genBtn = screen.getByRole('button', { name: 'Generate 3D BIM + Cost + Defects' });
     expect(uploadBtn).toBeDisabled();
-    expect(genBtn).toBeDisabled();
+    expect(
+      screen.getByRole('region', { name: 'Future Scope Photo to Exact 3D BIM' })
+    ).toHaveTextContent('Future Scope');
 
     const fileInput = screen.getByLabelText('Site inspection photo file');
     const file = new File([new Uint8Array([1, 2, 3])], 'wall_site.jpg', { type: 'image/jpeg' });
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     expect(uploadBtn).toBeEnabled();
-    expect(genBtn).toBeEnabled();
-
-    // First click fails with screenshot error -> renders explicit alert banner
-    fireEvent.click(genBtn);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This looks like a screenshot, upload a real site photo'
-    );
-
-    // Re-pick valid photo & click Generate -> renders Result Panel with 0-defect empty state
-    fireEvent.change(fileInput, { target: { files: [file] } });
-    fireEvent.click(genBtn);
-    const region = await screen.findByRole('region', {
-      name: 'DefectVision Photo-to-BIM Result',
-    });
-    expect(region).toHaveTextContent('0 candidate defects detected on this photo surface');
 
     // Run OpenCV Crack Suggest -> draws compact numbered markers & side list
     const cvBtn = await screen.findByRole('button', {

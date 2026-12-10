@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import type { ElementItem, Project } from '../api/types';
@@ -64,21 +64,15 @@ const EMPTY_METRICS = {
 } as unknown as BuildingMeasurementsSummary;
 
 describe('BuildGuard AI Workstation Shell', () => {
-  it('renders Sign In and Create Account workflow cleanly without demo bypasses', () => {
+  it('renders clean landing preview with single Start Your Construction CTA and no email clutter', () => {
     render(<App />);
     expect(screen.getAllByText(/BuildGuard AI/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /Sign in to Workstation/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Email Address/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
-
-    const regTab = screen.getByRole('tab', { name: /Create Account/i });
-    fireEvent.click(regTab);
-    expect(screen.getByLabelText(/Full Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Workspace Role/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Create account & Enter/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: /^Sign In$/i }));
-    expect(screen.getByRole('button', { name: /Sign in to Workstation/i })).toBeInTheDocument();
+    expect(
+      screen.getByAltText(/3D architectural structural BIM twin preview/i)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Start Your Construction/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Email Address/i)).toBeNull();
+    expect(screen.queryByLabelText(/Password/i)).toBeNull();
   });
 
   it('shows truthful zero deviations and 3D BIM twin badge when project has no scans', () => {

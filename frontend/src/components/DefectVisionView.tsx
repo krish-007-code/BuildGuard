@@ -1,40 +1,10 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Columns2, Cpu, Download, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
-import { api, buildFallbackFloorsSpec, isMissingEndpointError } from '../api/client';
-import type { PhotoToBimResult, Project, ProjectAssumptionsInput } from '../api/types';
+import { Camera, Columns2, Cpu, Download, Trash2, Upload } from 'lucide-react';
+import { api } from '../api/client';
+import type { Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { downloadBlobFile, downloadDataUrlAsPng } from '../utils/downloadFile';
-
-async function compressPhotoForUpload(file: File): Promise<File> {
-  if (file.size <= 2_500_000 || typeof createImageBitmap !== 'function') return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const maxSide = 1920;
-    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-    if (scale >= 0.99 && file.size <= 4_500_000) {
-      bmp.close();
-      return file;
-    }
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bmp.width * scale));
-    canvas.height = Math.max(1, Math.round(bmp.height * scale));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      bmp.close();
-      return file;
-    }
-    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    bmp.close();
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.88)
-    );
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' });
-  } catch {
-    return file;
-  }
-}
 
 interface DefectVisionViewProps {
   project: Project;
@@ -99,22 +69,9 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   const [cvWarning, setCvWarning] = useState<string | null>(null);
   const [cvPending, setCvPending] = useState(false);
   const [photoActionError, setPhotoActionError] = useState<string | null>(null);
-  const [photoBimPending, setPhotoBimPending] = useState(false);
-  const [photoJobStatus, setPhotoJobStatus] = useState<string | null>(null);
-  const [photoBimSummary, setPhotoBimSummary] = useState<PhotoToBimResult | null>(null);
   const [sideBySideMode, setSideBySideMode] = useState(false);
   const [showDefectOverlay, setShowDefectOverlay] = useState(true);
   const [isDragActive, setIsDragActive] = useState(false);
-  const [assumptionsDraft, setAssumptionsDraft] = useState<ProjectAssumptionsInput>({
-    floors: Math.max(1, project.level_count || 3),
-    plot_width: project.plot_width || 12,
-    plot_depth: project.plot_depth || 10.5,
-    floor_height_m: Number((project.telemetry_json?.floor_height_m as number | undefined) ?? 3.2),
-    footprint_shape: project.footprint_shape || 'rectangle',
-    structural_system: (project.structural_system as 'rcc' | 'steel' | 'composite') || 'rcc',
-    foundation_type: (project.foundation_type as 'raft' | 'piles' | 'footings') || 'raft',
-    wall_material: String(project.telemetry_json?.wall_material ?? 'Brick / AAC Block'),
-  });
   const [photoBlob, setPhotoBlob] = useState<{ photoId: string; url: string } | null>(null);
 
   const imgBoxRef = useRef<HTMLDivElement | null>(null);
@@ -187,47 +144,6 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       const msg = err instanceof Error ? err.message : 'Unable to upload site inspection photo.';
       setPhotoActionError(msg);
       notify(msg);
-    },
-  });
-
-  const applyAssumptionsMut = useMutation({
-    mutationFn: async () => {
-      try {
-        return await api.updateProjectAssumptions(project.id, assumptionsDraft);
-      } catch (err) {
-        if (!isMissingEndpointError(err)) throw err;
-        await api.updateProject(project.id, {
-          footprint_shape: assumptionsDraft.footprint_shape,
-          foundation_type: assumptionsDraft.foundation_type,
-          structural_system: assumptionsDraft.structural_system,
-          plot_width: assumptionsDraft.plot_width,
-          plot_depth: assumptionsDraft.plot_depth,
-        });
-        const design = await api.saveBuildDesign({
-          project_id: project.id,
-          name: `${project.name} Updated BIM`,
-          footprint_shape: assumptionsDraft.footprint_shape,
-          foundation_type: assumptionsDraft.foundation_type,
-          structural_system: assumptionsDraft.structural_system,
-          plot_width: assumptionsDraft.plot_width,
-          plot_depth: assumptionsDraft.plot_depth,
-          floors_json: buildFallbackFloorsSpec(
-            assumptionsDraft.floors,
-            assumptionsDraft.floor_height_m || 3.2
-          ),
-        });
-        return api.promoteBuildDesign(design.id);
-      }
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['projects'] });
-      qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
-      qc.invalidateQueries({ queryKey: ['project-elements', project.id] });
-      qc.invalidateQueries({ queryKey: ['dashboard', project.id] });
-      notify('Updated 3D BIM geometry & conceptual BOQ with confirmed assumptions.');
-    },
-    onError: (err) => {
-      notify(err instanceof Error ? err.message : 'Unable to rebuild BIM with new assumptions.');
     },
   });
 
@@ -389,91 +305,6 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     img.src = srcUrl;
   }
 
-  async function handleReconstructFromSelectedPhoto() {
-    if (!photoFile || photoBimPending) return;
-    const lower = photoFile.name.toLowerCase();
-    if (!['.png', '.jpg', '.jpeg', '.webp'].some((ext) => lower.endsWith(ext))) {
-      const msg = 'Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp';
-      setPhotoActionError(msg);
-      notify(msg);
-      return;
-    }
-    setPhotoActionError(null);
-    setPhotoBimPending(true);
-    setPhotoJobStatus('Resizing & queuing photo analysis...');
-    try {
-      const prepared = await compressPhotoForUpload(photoFile);
-      let res: PhotoToBimResult;
-      try {
-        const job = await api.startPhotoToBimJob(prepared, {
-          ...(project.is_sample || project.is_demo
-            ? {}
-            : { projectId: project.id, projectName: project.name, location: project.location }),
-          knownFloorHeightM: assumptionsDraft.floor_height_m || 3.2,
-        });
-        let current = job;
-        const deadline = Date.now() + 90_000;
-        while (current.status === 'queued' || current.status === 'running') {
-          setPhotoJobStatus(`${current.message} (${current.progress_pct}%)`);
-          if (Date.now() > deadline) {
-            throw new Error('Photo analysis job timed out. Try a smaller image or retry.');
-          }
-          await new Promise((r) => window.setTimeout(r, 350));
-          current = await api.getJobStatus(job.id);
-        }
-        if (current.status === 'failed') {
-          throw new Error(current.message || current.error_message || 'Photo analysis failed.');
-        }
-        res = current.result_json as unknown as PhotoToBimResult;
-      } catch (jobErr) {
-        if (!isMissingEndpointError(jobErr)) throw jobErr;
-        setPhotoJobStatus('Reconstructing 3D BIM & detecting surface candidates...');
-        res = await api.createProjectFromPhoto(prepared, {
-          ...(project.is_sample || project.is_demo
-            ? {}
-            : { projectId: project.id, projectName: project.name, location: project.location }),
-          knownFloorHeightM: assumptionsDraft.floor_height_m || 3.2,
-        });
-      }
-      setPhotoBimSummary(res);
-      setAssumptionsDraft({
-        floors: res.floors,
-        plot_width: res.project.plot_width,
-        plot_depth: res.project.plot_depth,
-        floor_height_m: res.floor_height_m ?? 3.2,
-        footprint_shape: res.footprint_shape,
-        structural_system: (res.structural_system as 'rcc' | 'steel' | 'composite') || 'rcc',
-        foundation_type: (res.project.foundation_type as 'raft' | 'piles' | 'footings') || 'raft',
-        wall_material: 'Brick / AAC Block',
-      });
-      setPhotoFile(null);
-      setSelectedPhotoId(res.photo_id);
-      if (res.project?.id) {
-        qc.setQueryData<Project[]>(['projects'], (prev) =>
-          prev ? [res.project, ...prev.filter((p) => p.id !== res.project.id)] : [res.project]
-        );
-        if (res.project.id !== project.id) {
-          useWorkstationStore.getState().setActiveProjectId(res.project.id);
-        }
-      }
-      qc.invalidateQueries({ queryKey: ['projects'] });
-      qc.invalidateQueries({ queryKey: ['project-tree', res.project.id] });
-      qc.invalidateQueries({ queryKey: ['project-elements', res.project.id] });
-      qc.invalidateQueries({ queryKey: ['photos', res.project.id] });
-      qc.invalidateQueries({ queryKey: ['photo-defects', res.photo_id] });
-      notify(
-        `Built 3D BIM (${res.floors}F ${res.footprint_shape}), est. ₹${(res.estimated_cost_inr / 1e5).toFixed(1)} L, ${res.defects.length} candidate(s).`
-      );
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to analyze construction photo.';
-      setPhotoActionError(msg);
-      notify(msg);
-    } finally {
-      setPhotoBimPending(false);
-      setPhotoJobStatus(null);
-    }
-  }
-
   function handleDropPhoto(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setIsDragActive(false);
@@ -598,20 +429,17 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 </div>
               ) : (
                 <div className="type-secondary text-[var(--text-muted)]">
-                  Single-photo estimates are approximate unless scaled below.
+                  Upload site surface photos to annotate cracks or structural defects.
                 </div>
               )}
-              {(uploadMut.isPending || photoBimPending) && (
+              {uploadMut.isPending && (
                 <div
                   role="progressbar"
                   aria-label="Processing site photo"
                   aria-busy="true"
                   className="p-2 rounded-[8px] bg-[var(--accent-soft)] border border-[var(--accent-border)] type-secondary font-bold text-[var(--accent)]"
                 >
-                  {photoBimPending
-                    ? photoJobStatus ||
-                      'Generating 3D BIM geometry, BOQ cost range & defect candidates...'
-                    : 'Uploading & sanitizing site photo...'}
+                  Uploading &amp; sanitizing site photo...
                 </div>
               )}
               {photoActionError && (
@@ -634,169 +462,27 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               >
                 {uploadMut.isPending ? 'Uploading...' : 'Upload photo'}
               </button>
-              <button
-                type="button"
-                disabled={photoBimPending || !photoFile}
-                title={
-                  !photoFile
-                    ? 'Select a site photo above to generate 3D BIM + Cost + Defects'
-                    : 'Generate 3D BIM geometry, screening cost range, and candidate defect list'
-                }
-                onClick={() => void handleReconstructFromSelectedPhoto()}
-                className="w-full min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-secondary rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
+              <div
+                role="region"
+                aria-label="Future Scope Photo to Exact 3D BIM"
+                className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)] space-y-2 type-secondary text-[var(--text-muted)]"
               >
-                {photoBimPending ? 'Building 3D BIM & Cost...' : 'Generate 3D BIM + Cost + Defects'}
-              </button>
-              {photoBimSummary && (
-                <div
-                  role="region"
-                  aria-label="DefectVision Photo-to-BIM Result"
-                  className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--accent-border)] space-y-1.5 type-secondary"
-                >
-                  <div className="font-bold text-[var(--text-main)]">
-                    3D Preview Ready · {photoBimSummary.floors}F{' '}
-                    {photoBimSummary.footprint_shape.toUpperCase()} (
-                    {photoBimSummary.project.plot_width}m × {photoBimSummary.project.plot_depth}m)
-                  </div>
-                  <div className="text-[var(--text-main)] cad-tabular">
-                    {photoBimSummary.cost_label ??
-                      'Conceptual estimate (screening only), approx +/-30%'}
-                    : ₹
-                    {(
-                      (photoBimSummary.estimated_cost_inr_low ??
-                        photoBimSummary.estimated_cost_inr * 0.7) / 1e5
-                    ).toFixed(1)}
-                    –
-                    {(
-                      (photoBimSummary.estimated_cost_inr_high ??
-                        photoBimSummary.estimated_cost_inr * 1.3) / 1e5
-                    ).toFixed(1)}{' '}
-                    L ($
-                    {(
-                      photoBimSummary.estimated_cost_usd_low ??
-                      Math.round(photoBimSummary.estimated_cost_usd * 0.7)
-                    ).toLocaleString()}
-                    –$
-                    {(
-                      photoBimSummary.estimated_cost_usd_high ??
-                      Math.round(photoBimSummary.estimated_cost_usd * 1.3)
-                    ).toLocaleString()}
-                    )
-                  </div>
-                  <div className="text-[var(--text-muted)]">{photoBimSummary.summary}</div>
-                  <button
-                    type="button"
-                    onClick={() => useWorkstationStore.getState().setSimpleTab('build-ai')}
-                    className="w-full min-h-[36px] px-3 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--accent-border)] text-[var(--text-main)] font-bold cursor-pointer"
-                  >
-                    Open 3D Structural Model View →
-                  </button>
-                  {photoBimSummary.defects.length === 0 ? (
-                    <div className="p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-thin)] text-[var(--text-muted)]">
-                      0 candidate defects detected on this photo surface.
-                    </div>
-                  ) : (
-                    <div className="font-bold text-[var(--text-main)]">
-                      {photoBimSummary.defects.length} candidate area(s) for human review listed on
-                      the right.
-                    </div>
-                  )}
-                  {/* Confirm or edit single-photo structural assumptions */}
-                  <div className="pt-2 border-t border-[var(--border-thin)] space-y-2">
-                    <div className="font-bold text-[var(--text-main)] flex items-center gap-1.5">
-                      <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent)]" />
-                      <span>Confirm / Edit Assumptions (Single-Photo Scale)</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="block">
-                        <span className="text-[var(--text-muted)]">Floors</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={20}
-                          value={assumptionsDraft.floors}
-                          onChange={(e) =>
-                            setAssumptionsDraft((p) => ({
-                              ...p,
-                              floors: Math.max(1, Number(e.target.value) || 1),
-                            }))
-                          }
-                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="text-[var(--text-muted)]">Floor H (m)</span>
-                        <input
-                          type="number"
-                          min={2.4}
-                          max={6}
-                          step={0.1}
-                          value={assumptionsDraft.floor_height_m}
-                          onChange={(e) =>
-                            setAssumptionsDraft((p) => ({
-                              ...p,
-                              floor_height_m: Math.max(2.4, Number(e.target.value) || 3.2),
-                            }))
-                          }
-                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="text-[var(--text-muted)]">Width (m)</span>
-                        <input
-                          type="number"
-                          min={4}
-                          max={100}
-                          step={0.5}
-                          value={assumptionsDraft.plot_width}
-                          onChange={(e) =>
-                            setAssumptionsDraft((p) => ({
-                              ...p,
-                              plot_width: Math.max(4, Number(e.target.value) || 12),
-                            }))
-                          }
-                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="text-[var(--text-muted)]">Depth (m)</span>
-                        <input
-                          type="number"
-                          min={4}
-                          max={100}
-                          step={0.5}
-                          value={assumptionsDraft.plot_depth}
-                          onChange={(e) =>
-                            setAssumptionsDraft((p) => ({
-                              ...p,
-                              plot_depth: Math.max(4, Number(e.target.value) || 10),
-                            }))
-                          }
-                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
-                        />
-                      </label>
-                    </div>
-                    <input
-                      type="text"
-                      aria-label="Wall material assumption"
-                      value={assumptionsDraft.wall_material}
-                      onChange={(e) =>
-                        setAssumptionsDraft((p) => ({ ...p, wall_material: e.target.value }))
-                      }
-                      placeholder="Wall material (e.g., Brick / AAC Block)"
-                      className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)]"
-                    />
-                    <button
-                      type="button"
-                      disabled={applyAssumptionsMut.isPending}
-                      onClick={() => applyAssumptionsMut.mutate()}
-                      className="w-full min-h-[36px] px-3 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold cursor-pointer disabled:opacity-50"
-                    >
-                      {applyAssumptionsMut.isPending ? 'Updating BIM...' : 'Apply & Update 3D BIM'}
-                    </button>
-                  </div>
+                <div>
+                  <strong className="text-[var(--text-main)]">
+                    Future Scope — Photo → Exact 3D Model:
+                  </strong>{' '}
+                  Automatic 2D photo-to-exact 3D BIM reconstruction is in v2 roadmap. Build exact
+                  multi-floor 3D buildings in <strong>Build AI</strong> or upload{' '}
+                  <strong>.IFC</strong>.
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => useWorkstationStore.getState().setSimpleTab('build-ai')}
+                  className="w-full min-h-[36px] px-3 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--accent-border)] text-[var(--text-main)] font-bold cursor-pointer"
+                >
+                  Open Build AI 3D Constructor →
+                </button>
+              </div>
             </form>
           )}
 
