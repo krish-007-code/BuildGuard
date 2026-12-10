@@ -146,8 +146,8 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="type-page-title text-[var(--text-main)]">Construction Overview</h1>
             {(activeProject.is_sample || activeProject.is_demo) && (
-              <span className="px-2.5 py-0.5 rounded-[8px] type-secondary font-bold bg-[var(--bg-panel)] text-[var(--text-muted)] border border-[var(--border-thin)]">
-                Sample project
+              <span className="px-2.5 py-0.5 rounded-[8px] type-secondary font-bold bg-[var(--amber-soft)] text-[var(--amber-accent)] border border-[var(--amber-border)]">
+                Demo
               </span>
             )}
           </div>

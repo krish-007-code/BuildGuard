@@ -7,16 +7,14 @@ const apiTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:8000';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
         manualChunks(id: string) {
           if (id.includes('three-mesh-bvh')) {
             return 'bvh-vendor';
           }
-          if (
-            id.includes('node_modules/three') ||
-            id.includes('node_modules\\three')
-          ) {
+          if (id.includes('/three/') || id.includes('\\three\\')) {
             return 'three-vendor';
           }
           if (id.includes('@tanstack/react-query') || id.includes('zustand')) {

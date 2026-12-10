@@ -445,7 +445,7 @@ def seed_initial_data(db: Session) -> None:
                 existing.email_verified = True
             if role == "admin":
                 admin_user = existing
-    elif settings.INITIAL_ADMIN_EMAIL and settings.INITIAL_ADMIN_PASSWORD:
+    if settings.INITIAL_ADMIN_EMAIL and settings.INITIAL_ADMIN_PASSWORD:
         admin_email = settings.INITIAL_ADMIN_EMAIL.strip().lower()
         if len(settings.INITIAL_ADMIN_PASSWORD) >= 12 and "@" in admin_email:
             existing_admin = db.scalar(select(User).where(User.email == admin_email))

@@ -110,17 +110,24 @@ export function downloadDataUrlAsPng(dataUrl: string, filename: string): void {
 export async function generateAndDownloadProjectPdf(opts: {
   projectId: string;
   title: string;
+  reportType?: 'audit' | 'site_inspection';
   elementCount?: number;
   forceBackground?: boolean;
   snapshotsB64?: string[];
   onProgress?: (pct: number, message: string) => void;
 }): Promise<ReportOut> {
+  const reportType = opts.reportType ?? 'audit';
   const useBackground = Boolean(opts.forceBackground) || (opts.elementCount ?? 0) >= 80;
   let report: ReportOut | null = null;
 
   if (useBackground) {
     opts.onProgress?.(10, 'Queuing multi-page PDF background job...');
-    const job = await api.enqueueReportJob(opts.projectId, opts.title, opts.snapshotsB64 ?? []);
+    const job = await api.enqueueReportJob(
+      opts.projectId,
+      opts.title,
+      opts.snapshotsB64 ?? [],
+      reportType
+    );
     const deadline = Date.now() + 90_000;
     let current = job;
     while (current.status === 'queued' || current.status === 'running') {
@@ -156,7 +163,12 @@ export async function generateAndDownloadProjectPdf(opts: {
   }
 
   opts.onProgress?.(35, 'Generating ReportLab PDF...');
-  report = await api.generateReport(opts.projectId, opts.title, opts.snapshotsB64 ?? []);
+  report = await api.generateReport(
+    opts.projectId,
+    opts.title,
+    opts.snapshotsB64 ?? [],
+    reportType
+  );
   opts.onProgress?.(85, 'Downloading PDF...');
   await downloadAuthorizedFile(`/api/v1/reports/${report.id}/download`, `${report.title}.pdf`, {
     expectedMime: 'application/pdf',

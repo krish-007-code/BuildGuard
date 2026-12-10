@@ -26,10 +26,11 @@ lazrs==0.9.0
 numpy==2.5.5
 scipy==1.18.1
 
-# DefectVision, PDF Reports & Optional AI (pinned)
+# DefectVision, PDF/PPTX Reports & Optional AI (pinned)
 pillow==13.0.0
 opencv-python-headless==5.1.0.95
 reportlab==5.1.3
+python-pptx==1.0.2
 google-genai==3.6.1
 
 # Dev & Quality (pinned)

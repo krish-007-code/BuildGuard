@@ -1,11 +1,17 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_roles, token_issued_before_revocation
+from app.api.deps import (
+    ACCESS_COOKIE_NAME,
+    REFRESH_COOKIE_NAME,
+    get_current_user,
+    require_roles,
+    token_issued_before_revocation,
+)
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import (
@@ -18,6 +24,7 @@ from app.core.security import (
 from app.models.entities import AuditLog, Defect, Project, Report, Review, RevokedToken, User
 from app.schemas.auth import (
     AdminCreateUserRequest,
+    AdminUpdateUserRequest,
     DeleteAccountRequest,
     LoginRequest,
     LogoutRequest,
@@ -104,16 +111,46 @@ def _issue_otp_for_user(user: User, purpose: str) -> str:
     return code
 
 
-def _issue_session_tokens(user: User, db: Session, action: str) -> TokenResponse:
+def _set_auth_cookies(response: Response, access_token: str, refresh_token: str | None) -> None:
+    secure_cookie = settings.APP_ENV.lower() == "production"
+    response.set_cookie(
+        key=ACCESS_COOKIE_NAME,
+        value=access_token,
+        httponly=True,
+        secure=secure_cookie,
+        samesite="lax",
+        max_age=settings.JWT_EXPIRE_MINUTES * 60,
+        path="/",
+    )
+    if refresh_token:
+        response.set_cookie(
+            key=REFRESH_COOKIE_NAME,
+            value=refresh_token,
+            httponly=True,
+            secure=secure_cookie,
+            samesite="lax",
+            max_age=settings.REFRESH_TOKEN_EXPIRE_MINUTES * 60,
+            path="/api/v1/auth",
+        )
+
+
+def _clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie(key=ACCESS_COOKIE_NAME, path="/")
+    response.delete_cookie(key=REFRESH_COOKIE_NAME, path="/api/v1/auth")
+
+
+def _issue_session_tokens(user: User, db: Session, action: str, response: Response | None = None) -> TokenResponse:
     token = create_access_token(subject=user.id, role=user.role)
     refresh = create_refresh_token(subject=user.id, role=user.role)
+    if response is not None:
+        _set_auth_cookies(response, token, refresh)
     record_audit(db, action=action, entity_type="user", entity_id=user.id, user_id=user.id)
     db.commit()
     return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> TokenResponse:
     now = datetime.now(UTC)
     email_norm = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email_norm))
@@ -144,7 +181,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
     user.failed_login_attempts = 0
     user.locked_until = None
-    return _issue_session_tokens(user, db, "user.login")
+    return _issue_session_tokens(user, db, "user.login", response)
 
 
 def _revoke_refresh_jti(db: Session, claims: dict[str, object], user_id: str | None) -> bool:
@@ -161,12 +198,27 @@ def _revoke_refresh_jti(db: Session, claims: dict[str, object], user_id: str | N
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    """Exchange a valid refresh token for a rotated access/refresh token pair with reuse detection."""
+def refresh_access_token(
+    request: Request,
+    response: Response,
+    payload: RefreshRequest | None = None,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    """Exchange a valid refresh token (body or httpOnly cookie) for a rotated pair with reuse detection."""
     import jwt as pyjwt
 
+    raw_refresh = (payload.refresh_token if payload and payload.refresh_token else None) or request.cookies.get(
+        REFRESH_COOKIE_NAME
+    )
+    if not raw_refresh:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     try:
-        claims = decode_refresh_token(payload.refresh_token)
+        claims = decode_refresh_token(raw_refresh)
     except pyjwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -194,36 +246,44 @@ def refresh_access_token(payload: RefreshRequest, db: Session = Depends(get_db))
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    return _issue_session_tokens(user, db, "user.refresh")
+    return _issue_session_tokens(user, db, "user.refresh", response)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout_session(
+    request: Request,
+    response: Response,
     payload: LogoutRequest | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> None:
-    """Revoke the caller's refresh token JTI cleanly upon sign out."""
+    """Revoke the caller's refresh token JTI and clear session cookies cleanly upon sign out."""
     import jwt as pyjwt
 
-    if payload and payload.refresh_token:
+    raw_refresh = (payload.refresh_token if payload and payload.refresh_token else None) or request.cookies.get(
+        REFRESH_COOKIE_NAME
+    )
+    if raw_refresh:
         try:
-            claims = decode_refresh_token(payload.refresh_token)
+            claims = decode_refresh_token(raw_refresh)
             if claims.get("sub") == current_user.id:
                 _revoke_refresh_jti(db, claims, current_user.id)
         except pyjwt.PyJWTError:
             pass
+    _clear_auth_cookies(response)
     record_audit(db, action="user.logout", entity_type="user", entity_id=current_user.id, user_id=current_user.id)
     db.commit()
 
 
 @router.post("/logout-all", status_code=status.HTTP_200_OK)
 def logout_all_devices(
+    response: Response,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, str]:
     """Invalidate every previously issued access and refresh token across all devices."""
     current_user.token_valid_after = datetime.now(UTC) + timedelta(milliseconds=1)
+    _clear_auth_cookies(response)
     record_audit(
         db,
         action="user.logout_all",
@@ -238,6 +298,7 @@ def logout_all_devices(
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register_user(
     payload: RegisterRequest,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     """Register a standard non-admin BuildGuard account and email an OTP verification code."""
@@ -272,6 +333,7 @@ def register_user(
     )
     db.commit()
     db.refresh(user)
+    _set_auth_cookies(response, token, refresh)
     is_prod = settings.APP_ENV.lower() == "production"
     return TokenResponse(
         access_token=token,
@@ -314,6 +376,48 @@ def admin_create_user(
     db.commit()
     db.refresh(user)
     return UserOut.model_validate(user)
+
+
+@router.get("/admin/users", response_model=list[UserOut])
+def admin_list_users(
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(require_roles("admin")),
+) -> list[UserOut]:
+    """Admin-only user directory for role and active-status administration."""
+    rows = list(db.scalars(select(User).order_by(User.created_at.desc())))
+    return [UserOut.model_validate(u) for u in rows]
+
+
+@router.patch("/admin/users/{user_id}", response_model=UserOut)
+def admin_update_user(
+    user_id: str,
+    payload: AdminUpdateUserRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin")),
+) -> UserOut:
+    """Admin-only role and activation management (blocks self-deactivation)."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if target.id == current_user.id and payload.is_active is False:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot deactivate own admin account")
+    if target.id == current_user.id and payload.role is not None and payload.role != "admin":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot downgrade own admin role")
+    if payload.role is not None:
+        target.role = payload.role
+    if payload.is_active is not None:
+        target.is_active = payload.is_active
+    record_audit(
+        db,
+        action="user.admin_update",
+        entity_type="user",
+        entity_id=target.id,
+        user_id=current_user.id,
+        details={"role": target.role, "is_active": target.is_active},
+    )
+    db.commit()
+    db.refresh(target)
+    return UserOut.model_validate(target)
 
 
 @router.post("/otp/request", status_code=status.HTTP_200_OK)
@@ -403,21 +507,39 @@ def login_with_email_otp(payload: OtpVerifyPayload, db: Session = Depends(get_db
 
 @router.post("/password-reset/request", status_code=status.HTTP_200_OK)
 def request_password_reset(payload: PasswordResetRequestPayload, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Email a signed, single-use 30-minute password-reset token."""
+    """Email a signed, single-use 30-minute password-reset token (or log dev reset link if SMTP is unconfigured)."""
     email_norm = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email_norm))
     is_prod = settings.APP_ENV.lower() == "production"
+    smtp_configured = bool(settings.SMTP_HOST and settings.SMTP_HOST.strip())
     if user is None or not user.is_active:
-        return {"message": "If an account exists for that email, reset instructions have been sent."}
+        return {
+            "message": "If an account exists for that email, password reset instructions have been processed.",
+            "smtp_configured": smtp_configured,
+        }
     reset_token = create_password_reset_token(user.id, user.email, user.hashed_password)
     get_email_sender().send(
         to_email=user.email,
         subject="BuildGuard AI Password Reset",
-        body_text=f"Use this single-use token to reset your password (expires in 30 min): {reset_token}",
+        body_text=(
+            "Reset your BuildGuard AI password with this single-use token (expires in 30 minutes):\n"
+            f"/?reset_token={reset_token}\nToken: {reset_token}"
+        ),
     )
     record_audit(db, action="user.password_reset_requested", entity_type="user", entity_id=user.id, user_id=user.id)
     db.commit()
-    resp: dict[str, Any] = {"message": "Password reset token dispatched if email exists."}
+    resp: dict[str, Any] = {
+        "message": (
+            "Password reset instructions sent via email."
+            if smtp_configured
+            else (
+                "SMTP email server is not configured on this server; dev reset token logged locally."
+                if not is_prod
+                else "SMTP email server is not configured on this server; contact your administrator."
+            )
+        ),
+        "smtp_configured": smtp_configured,
+    }
     if not is_prod:
         resp["dev_reset_token"] = reset_token
     return resp

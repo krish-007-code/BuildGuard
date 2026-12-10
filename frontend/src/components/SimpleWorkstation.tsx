@@ -7,6 +7,7 @@ import {
   Download,
   FolderPlus,
   Hammer,
+  HelpCircle,
   LogOut,
   Menu,
   Moon,
@@ -15,6 +16,7 @@ import {
   Settings,
   ShieldCheck,
   Sun,
+  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -26,6 +28,7 @@ import type {
   PhotoToBimResult,
   Project,
   ProjectTree,
+  UserRole,
 } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import {
@@ -158,6 +161,35 @@ export function SimpleWorkstation({
   );
   const [photoAnalysis, setPhotoAnalysis] = useState<PhotoToBimResult | null>(null);
   const [ifcDownloading, setIfcDownloading] = useState(false);
+  const [adminUsersOpen, setAdminUsersOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const adminUsersDialogRef = useRef<HTMLDivElement>(null);
+  const tourDialogRef = useRef<HTMLDivElement>(null);
+  useDialogAccessibility(adminUsersOpen, () => setAdminUsersOpen(false), adminUsersDialogRef);
+  useDialogAccessibility(tourOpen, () => setTourOpen(false), tourDialogRef);
+  const adminUsersQuery = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: () => api.adminListUsers(),
+    enabled: adminUsersOpen && user?.role === 'admin',
+  });
+  const adminUpdateMut = useMutation({
+    mutationFn: ({
+      userId,
+      role,
+      is_active,
+    }: {
+      userId: string;
+      role?: UserRole;
+      is_active?: boolean;
+    }) => api.adminUpdateUser(userId, { role, is_active }),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] });
+      notify(`Updated ${updated.full_name} (${updated.role}).`);
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to update user.');
+    },
+  });
   const [verifyOtpCode, setVerifyOtpCode] = useState('');
   const [verifyOtpDevHint, setVerifyOtpDevHint] = useState<string | null>(null);
   const [verifyPending, setVerifyPending] = useState(false);
@@ -224,7 +256,7 @@ export function SimpleWorkstation({
       await downloadAuthorizedFile(
         `/api/v1/models/${latest.id}/file`,
         `${activeProject.name.replace(/[^a-z0-9-_]+/gi, '_')}.ifc`,
-        { expectedMime: 'application/octet-stream' },
+        { expectedMime: 'application/octet-stream' }
       );
       notify(`Downloaded IFC model "${latest.name}".`);
     } catch (err) {
@@ -729,7 +761,9 @@ export function SimpleWorkstation({
                 title="Download the latest IFC model"
               >
                 <Download className="w-4 h-4 text-[var(--accent)]" />
-                <span className="hidden lg:inline">{ifcDownloading ? 'Downloading...' : 'Download .IFC'}</span>
+                <span className="hidden lg:inline">
+                  {ifcDownloading ? 'Downloading...' : 'Download .IFC'}
+                </span>
               </button>
 
               <button
@@ -744,6 +778,29 @@ export function SimpleWorkstation({
                 <Wrench className="w-4 h-4 shrink-0" />
                 <span className="hidden sm:inline">CAD Pro</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setTourOpen(true)}
+                aria-label="Quick Start Guide"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] text-[var(--text-main)] cad-transition cursor-pointer"
+                title="Workflow guide & keyboard shortcuts"
+              >
+                <HelpCircle className="w-4 h-4 text-[var(--accent)]" />
+              </button>
+
+              {user?.role === 'admin' && (
+                <button
+                  type="button"
+                  onClick={() => setAdminUsersOpen(true)}
+                  aria-label="Manage Users"
+                  className="min-h-[40px] px-3 flex items-center gap-1.5 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] text-[var(--text-main)] type-secondary font-bold cad-transition cursor-pointer"
+                  title="Admin: Manage users & roles"
+                >
+                  <Users className="w-4 h-4 text-[var(--accent)]" />
+                  <span className="hidden xl:inline">Users</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1086,6 +1143,7 @@ export function SimpleWorkstation({
                 {simpleTab === 'build-ai' && activeProject && (
                   <ErrorBoundary viewName="Build AI Parametric Workbench" compact>
                     <WorkstationBuildAiTab
+                      projectId={activeProject.id}
                       levels={levels}
                       canEdit={canEdit}
                       buildName={buildName}
@@ -1305,6 +1363,151 @@ export function SimpleWorkstation({
                   </ErrorBoundary>
                 )}
               </main>
+            )}
+
+            {adminUsersOpen && user?.role === 'admin' && (
+              <div
+                className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setAdminUsersOpen(false);
+                }}
+              >
+                <div
+                  ref={adminUsersDialogRef}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Admin User Management"
+                  className="w-full max-w-2xl stitch-card p-5 space-y-4 bg-[var(--bg-panel)] max-h-[85vh] overflow-y-auto"
+                >
+                  <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
+                    <h2 className="type-section-heading text-[var(--text-main)] flex items-center gap-2">
+                      <Users className="w-5 h-5 text-[var(--accent)]" />
+                      <span>Workspace User Administration</span>
+                    </h2>
+                    <button
+                      type="button"
+                      aria-label="Close User Management"
+                      onClick={() => setAdminUsersOpen(false)}
+                      className="min-h-[36px] min-w-[36px] rounded-[8px] hover:bg-[var(--bg-hover)] flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  {adminUsersQuery.isPending ? (
+                    <div className="type-secondary text-[var(--text-muted)] py-4">
+                      Loading workspace accounts...
+                    </div>
+                  ) : adminUsersQuery.isError ? (
+                    <div className="type-secondary text-rose-700 py-4">
+                      Unable to load workspace users right now.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[var(--border-thin)]">
+                      {(adminUsersQuery.data ?? []).map((u) => (
+                        <div
+                          key={u.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div>
+                            <div className="type-body font-bold text-[var(--text-main)]">
+                              {u.full_name}
+                            </div>
+                            <div className="type-secondary text-[var(--text-muted)]">{u.email}</div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <select
+                              aria-label={`Role for ${u.email}`}
+                              value={u.role}
+                              disabled={u.id === user.id || adminUpdateMut.isPending}
+                              onChange={(e) =>
+                                adminUpdateMut.mutate({
+                                  userId: u.id,
+                                  role: e.target.value as UserRole,
+                                })
+                              }
+                              className="min-h-[36px] px-2 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-app)] type-secondary"
+                            >
+                              <option value="viewer">Viewer</option>
+                              <option value="engineer">Engineer</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={u.id === user.id || adminUpdateMut.isPending}
+                              onClick={() =>
+                                adminUpdateMut.mutate({ userId: u.id, is_active: !u.is_active })
+                              }
+                              className={`min-h-[36px] px-3 rounded-[8px] border type-secondary font-bold cursor-pointer disabled:opacity-40 ${
+                                u.is_active
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-700/30 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                  : 'bg-rose-50 text-rose-800 border-rose-700/40 dark:bg-rose-950/60 dark:text-rose-200'
+                              }`}
+                            >
+                              {u.is_active ? 'Active' : 'Disabled'}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {tourOpen && (
+              <div
+                className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setTourOpen(false);
+                }}
+              >
+                <div
+                  ref={tourDialogRef}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="BuildGuard AI Quick Start Tour"
+                  className="w-full max-w-lg stitch-card p-6 space-y-4 bg-[var(--bg-panel)]"
+                >
+                  <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
+                    <h2 className="type-section-heading text-[var(--text-main)] flex items-center gap-2">
+                      <HelpCircle className="w-5 h-5 text-[var(--accent)]" />
+                      <span>Quick-Start Guide &amp; Shortcuts</span>
+                    </h2>
+                    <button
+                      type="button"
+                      aria-label="Close Quick Start Tour"
+                      onClick={() => setTourOpen(false)}
+                      className="min-h-[36px] min-w-[36px] rounded-[8px] hover:bg-[var(--bg-hover)] flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <ol className="space-y-2 type-secondary text-[var(--text-main)] list-decimal pl-5">
+                    <li>
+                      <strong>Upload House / Building Photo:</strong> Use{' '}
+                      <em>Photo -&gt; 3D BIM</em> on Dashboard or DefectVision to reconstruct a 3D
+                      building, conceptual BOQ cost, and numbered defect candidates.
+                    </li>
+                    <li>
+                      <strong>Inspect &amp; Edit 3D Model:</strong> Orbit, zoom, inspect roof slabs
+                      &amp; columns, or customize floors &amp; materials in <em>Build AI</em>.
+                    </li>
+                    <li>
+                      <strong>Verify Defects &amp; Ask AI Inspector:</strong> Confirm/Reject defect
+                      areas, assign engineers, and stream Q&amp;A with <em>AI Inspector</em>.
+                    </li>
+                    <li>
+                      <strong>Download Reports:</strong> Export Multi-page PDF, Site Inspection PDF,
+                      PPTX deck, .IFC BIM, or CSV in <em>Reports</em>.
+                    </li>
+                  </ol>
+                  <div className="p-3 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-thin)] type-secondary text-[var(--text-muted)]">
+                    <strong>Keyboard Shortcuts:</strong> <code>1–4</code> camera presets (Iso / Top
+                    / Left / Front), <code>Esc</code> close drawers/dialogs,{' '}
+                    <code>Ctrl+Z / Ctrl+Y</code> undo/redo in Build AI.
+                  </div>
+                </div>
+              </div>
             )}
 
             {costModalSource && activeProject && (

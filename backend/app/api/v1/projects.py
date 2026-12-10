@@ -33,8 +33,10 @@ from app.models.entities import (
     User,
 )
 from app.schemas.project import (
+    BoqRatesUpdate,
     ElementOut,
     LevelOut,
+    ProjectAssumptionsUpdate,
     ProjectCreate,
     ProjectMemberCreate,
     ProjectMemberOut,
@@ -43,7 +45,14 @@ from app.schemas.project import (
     ProjectUpdate,
 )
 from app.services.audit import record_audit
-from app.services.photo_bim_service import SURVEY_DISCLAIMER, analyze_building_photo, build_photo_floors_payload
+from app.services.photo_bim_service import (
+    SURVEY_DISCLAIMER,
+    PhotoBimAnalysis,
+    analyze_building_photo,
+    build_photo_floors_payload,
+    compute_photo_boq_estimate,
+    conceptual_estimate_label,
+)
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -80,6 +89,7 @@ def _serialize_project_with_counts(
         rms_error_mm=project.rms_error_mm,
         telemetry_json=project.telemetry_json,
         trend_4d_json=project.trend_4d_json,
+        boq_rates_json=project.boq_rates_json or {},
         created_at=project.created_at,
         updated_at=project.updated_at,
         level_count=int(level_count),
@@ -204,6 +214,223 @@ def create_project(
     return _serialize_project(db, project)
 
 
+def persist_photo_bim_result(
+    *,
+    db: Session,
+    current_user: User,
+    analysis: PhotoBimAnalysis,
+    clean_raw: bytes,
+    ext: str,
+    img_content_type: str,
+    project_id: str | None = None,
+    location: str | None = None,
+) -> dict[str, Any]:
+    """Persist photo reconstruction into Project, Levels, BIM Elements (with 3D level/element links for defects)."""
+    if project_id:
+        project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+        project.footprint_shape = analysis.footprint_shape
+        project.foundation_type = analysis.foundation_type
+        project.structural_system = analysis.structural_system
+        project.plot_width = analysis.plot_width_m
+        project.plot_depth = analysis.plot_depth_m
+        project.reconstruction_confidence = analysis.confidence
+        project.accuracy_note = analysis.accuracy_note
+    else:
+        project = Project(
+            name=analysis.building_name,
+            category="Photo BIM Reconstruction",
+            type_tag="PhotoBIM",
+            location=(location or "").strip() or "Field Site Photo",
+            client=current_user.full_name,
+            footprint_shape=analysis.footprint_shape,
+            foundation_type=analysis.foundation_type,
+            structural_system=analysis.structural_system,
+            plot_width=analysis.plot_width_m,
+            plot_depth=analysis.plot_depth_m,
+            show_crane=True,
+            is_demo=False,
+            is_sample=False,
+            reconstruction_confidence=analysis.confidence,
+            accuracy_note=analysis.accuracy_note,
+            health_score=max(65.0, round(96.0 - len(analysis.defects) * 6.0, 1)),
+            progress_4d=45.0,
+            rms_error_mm=None,
+            telemetry_json={
+                "source": analysis.analysis_mode,
+                "scale_status": analysis.scale_status,
+                "floor_height_m": analysis.floor_height_m,
+                "wall_material": "Brick / AAC Block",
+            },
+            trend_4d_json=[],
+            boq_rates_json={},
+            created_by=current_user.id,
+        )
+        db.add(project)
+        db.flush()
+
+    storage = get_storage()
+    for old_ext in ALLOWED_IMAGE_EXTS:
+        storage.delete(f"photos/project_{project.id}{old_ext}")
+    _ = store_artifact_bytes(f"photos/project_{project.id}{ext}", clean_raw, content_type=img_content_type)
+    project.photo_path = f"/api/v1/projects/{project.id}/photo?v={int(time.time())}"
+
+    floors_payload = build_photo_floors_payload(
+        floors=analysis.floors,
+        floor_height_m=analysis.floor_height_m,
+        pillars_per_floor=analysis.pillars_per_floor,
+        footprint_shape=analysis.footprint_shape,
+    )
+    concrete, steel, gfa = _compute_rough_estimates(
+        analysis.plot_width_m, analysis.plot_depth_m, floors_payload, analysis.footprint_shape
+    )
+    design = BuildDesign(
+        project_id=project.id,
+        name=analysis.building_name,
+        footprint_shape=analysis.footprint_shape,
+        foundation_type=analysis.foundation_type,
+        structural_system=analysis.structural_system,
+        plot_width=analysis.plot_width_m,
+        plot_depth=analysis.plot_depth_m,
+        floors_json=floors_payload,
+        rough_concrete_m3=concrete,
+        rough_steel_tons=steel,
+        gross_floor_area_m2=gfa,
+        created_by=current_user.id,
+    )
+    db.add(design)
+    db.flush()
+
+    bim_info = materialize_design_bim(design, db, current_user, generate_scan=False)
+
+    created_levels = list(
+        db.scalars(select(Level).where(Level.project_id == project.id).order_by(Level.floor_number.asc()))
+    )
+    created_elements = list(db.scalars(select(Element).where(Element.project_id == project.id)))
+
+    insp_photo_id = str(uuid.uuid4())
+    insp_stored = store_artifact_bytes(f"photos/insp_{insp_photo_id}{ext}", clean_raw, content_type=img_content_type)
+    photo_row = Photo(
+        id=insp_photo_id,
+        project_id=project.id,
+        element_id=created_elements[0].id if created_elements else None,
+        title=f"{analysis.building_name} — Source Photo",
+        location_label=(location or "").strip() or "Uploaded Building Photo",
+        file_path=insp_stored,
+        width_px=analysis.width_px,
+        height_px=analysis.height_px,
+        uploaded_by=current_user.id,
+    )
+    db.add(photo_row)
+    db.flush()
+
+    defect_source = "gemini_vision" if analysis.analysis_mode == "gemini_vision" else "opencv_experimental"
+    saved_defects: list[dict[str, Any]] = []
+    for d in analysis.defects:
+        # Link candidate defect to matching vertical floor level & wall/column element by bbox Y center
+        linked_level_id: str | None = None
+        linked_element_id: str | None = None
+        if created_levels:
+            cy_frac = max(0.0, min(0.999, (d.bbox_y_pct + d.bbox_h_pct * 0.5) / 100.0))
+            lvl_idx = int((1.0 - cy_frac) * len(created_levels))
+            lvl_idx = max(0, min(len(created_levels) - 1, lvl_idx))
+            linked_level_id = created_levels[lvl_idx].id
+            lvl_els = [el for el in created_elements if el.level_id == linked_level_id]
+            pref = next((el for el in lvl_els if "wall" in el.category.lower() or "col" in el.category.lower()), None)
+            chosen_el = pref if pref is not None else (lvl_els[0] if lvl_els else None)
+            linked_element_id = chosen_el.id if chosen_el is not None else None
+
+        df = Defect(
+            project_id=project.id,
+            photo_id=photo_row.id,
+            element_id=linked_element_id,
+            level_id=linked_level_id,
+            title=d.title,
+            defect_type=d.defect_type,
+            severity=d.severity,
+            bbox_x_pct=d.bbox_x_pct,
+            bbox_y_pct=d.bbox_y_pct,
+            bbox_w_pct=d.bbox_w_pct,
+            bbox_h_pct=d.bbox_h_pct,
+            metric_label=d.metric_label,
+            source=defect_source,
+            confidence=d.confidence,
+            review_status=d.review_status,
+            notes=d.notes,
+            created_by=current_user.id,
+        )
+        db.add(df)
+        db.flush()
+        saved_defects.append(
+            {
+                "id": df.id,
+                "element_id": df.element_id,
+                "level_id": df.level_id,
+                "title": df.title,
+                "defect_type": df.defect_type,
+                "severity": df.severity,
+                "metric_label": df.metric_label,
+                "bbox_x_pct": df.bbox_x_pct,
+                "bbox_y_pct": df.bbox_y_pct,
+                "bbox_w_pct": df.bbox_w_pct,
+                "bbox_h_pct": df.bbox_h_pct,
+                "confidence": df.confidence,
+                "review_status": df.review_status,
+                "assigned_to": df.assigned_to,
+                "notes": df.notes,
+                "source": df.source,
+            }
+        )
+
+    record_audit(
+        db,
+        action="project.from_photo",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=project.id,
+        user_id=current_user.id,
+        details={
+            "analysis_mode": analysis.analysis_mode,
+            "scale_status": analysis.scale_status,
+            "confidence": analysis.confidence,
+            "floors": analysis.floors,
+            "shape": analysis.footprint_shape,
+            "candidates": len(saved_defects),
+        },
+    )
+    db.commit()
+    db.refresh(project)
+
+    return {
+        "project": _serialize_project(db, project).model_dump(mode="json"),
+        "bim_model_id": bim_info["bim_model_id"],
+        "photo_id": photo_row.id,
+        "analysis_mode": analysis.analysis_mode,
+        "summary": analysis.summary,
+        "floors": analysis.floors,
+        "floor_height_m": analysis.floor_height_m,
+        "footprint_shape": analysis.footprint_shape,
+        "structural_system": analysis.structural_system,
+        "scaled": analysis.scaled,
+        "scale_status": analysis.scale_status,
+        "confidence": analysis.confidence,
+        "accuracy_note": analysis.accuracy_note,
+        "cost_label": analysis.cost_label,
+        "uncertainty_pct": analysis.uncertainty_pct,
+        "concrete_m3": analysis.concrete_m3,
+        "steel_tonnes": analysis.steel_tonnes,
+        "glazing_m2": analysis.glazing_m2,
+        "gross_floor_area_m2": analysis.gross_floor_area_m2,
+        "estimated_cost_inr": analysis.estimated_cost_inr,
+        "estimated_cost_inr_low": analysis.estimated_cost_inr_low,
+        "estimated_cost_inr_high": analysis.estimated_cost_inr_high,
+        "estimated_cost_usd": analysis.estimated_cost_usd,
+        "estimated_cost_usd_low": analysis.estimated_cost_usd_low,
+        "estimated_cost_usd_high": analysis.estimated_cost_usd_high,
+        "defects": saved_defects,
+        "disclaimer": f"{analysis.cost_label}. {SURVEY_DISCLAIMER}",
+    }
+
+
 @router.post("/from-photo", response_model=dict[str, Any], status_code=status.HTTP_201_CREATED)
 async def reconstruct_bim_from_building_photo(
     file: UploadFile = File(...),
@@ -259,65 +486,59 @@ async def reconstruct_bim_from_building_photo(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-    if project_id:
-        project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
-        project.footprint_shape = analysis.footprint_shape
-        project.foundation_type = analysis.foundation_type
-        project.structural_system = analysis.structural_system
-        project.plot_width = analysis.plot_width_m
-        project.plot_depth = analysis.plot_depth_m
-        project.reconstruction_confidence = analysis.confidence
-        project.accuracy_note = analysis.accuracy_note
-    else:
-        project = Project(
-            name=analysis.building_name,
-            category="Photo BIM Reconstruction",
-            type_tag="PhotoBIM",
-            location=(location or "").strip() or "Field Site Photo",
-            client=current_user.full_name,
-            footprint_shape=analysis.footprint_shape,
-            foundation_type=analysis.foundation_type,
-            structural_system=analysis.structural_system,
-            plot_width=analysis.plot_width_m,
-            plot_depth=analysis.plot_depth_m,
-            show_crane=True,
-            is_demo=False,
-            is_sample=False,
-            reconstruction_confidence=analysis.confidence,
-            accuracy_note=analysis.accuracy_note,
-            health_score=max(65.0, round(96.0 - len(analysis.defects) * 6.0, 1)),
-            progress_4d=45.0,
-            rms_error_mm=None,
-            telemetry_json={"source": analysis.analysis_mode, "scale_status": analysis.scale_status},
-            trend_4d_json=[],
-            created_by=current_user.id,
-        )
-        db.add(project)
-        db.flush()
+    return persist_photo_bim_result(
+        db=db,
+        current_user=current_user,
+        analysis=analysis,
+        clean_raw=clean_raw,
+        ext=ext,
+        img_content_type=img_content_type,
+        project_id=project_id,
+        location=location,
+    )
 
-    storage = get_storage()
-    for old_ext in ALLOWED_IMAGE_EXTS:
-        storage.delete(f"photos/project_{project.id}{old_ext}")
-    _ = store_artifact_bytes(f"photos/project_{project.id}{ext}", clean_raw, content_type=img_content_type)
-    project.photo_path = f"/api/v1/projects/{project.id}/photo?v={int(time.time())}"
+
+@router.patch("/{project_id}/assumptions", response_model=dict[str, Any])
+def update_project_assumptions(
+    project_id: str,
+    payload: ProjectAssumptionsUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> dict[str, Any]:
+    """Update photo/conceptual BIM geometry assumptions (floors, footprint, width, depth) and rebuild 3D BIM."""
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+    project.footprint_shape = payload.footprint_shape
+    project.structural_system = payload.structural_system
+    project.foundation_type = payload.foundation_type
+    project.plot_width = payload.plot_width
+    project.plot_depth = payload.plot_depth
+    telemetry = dict(project.telemetry_json or {})
+    telemetry.update(
+        {
+            "floor_height_m": payload.floor_height_m,
+            "wall_material": payload.wall_material.strip(),
+            "scale_status": "calibrated",
+        }
+    )
+    project.telemetry_json = telemetry
 
     floors_payload = build_photo_floors_payload(
-        floors=analysis.floors,
-        floor_height_m=analysis.floor_height_m,
-        pillars_per_floor=analysis.pillars_per_floor,
-        footprint_shape=analysis.footprint_shape,
+        floors=payload.floors,
+        floor_height_m=payload.floor_height_m,
+        pillars_per_floor=6 if payload.plot_width >= 16.0 else 4,
+        footprint_shape=payload.footprint_shape,
     )
     concrete, steel, gfa = _compute_rough_estimates(
-        analysis.plot_width_m, analysis.plot_depth_m, floors_payload, analysis.footprint_shape
+        payload.plot_width, payload.plot_depth, floors_payload, payload.footprint_shape
     )
     design = BuildDesign(
         project_id=project.id,
-        name=analysis.building_name,
-        footprint_shape=analysis.footprint_shape,
-        foundation_type=analysis.foundation_type,
-        structural_system=analysis.structural_system,
-        plot_width=analysis.plot_width_m,
-        plot_depth=analysis.plot_depth_m,
+        name=f"{project.name} Calibrated",
+        footprint_shape=payload.footprint_shape,
+        foundation_type=payload.foundation_type,
+        structural_system=payload.structural_system,
+        plot_width=payload.plot_width,
+        plot_depth=payload.plot_depth,
         floors_json=floors_payload,
         rough_concrete_m3=concrete,
         rough_steel_tons=steel,
@@ -326,112 +547,67 @@ async def reconstruct_bim_from_building_photo(
     )
     db.add(design)
     db.flush()
-
     bim_info = materialize_design_bim(design, db, current_user, generate_scan=False)
 
-    insp_photo_id = str(uuid.uuid4())
-    insp_stored = store_artifact_bytes(f"photos/insp_{insp_photo_id}{ext}", clean_raw, content_type=img_content_type)
-    photo_row = Photo(
-        id=insp_photo_id,
-        project_id=project.id,
-        element_id=None,
-        title=f"{analysis.building_name} — Source Photo",
-        location_label=(location or "").strip() or "Uploaded Building Photo",
-        file_path=insp_stored,
-        width_px=analysis.width_px,
-        height_px=analysis.height_px,
-        uploaded_by=current_user.id,
+    pillars_per_fl = 6 if payload.plot_width >= 16.0 else 4
+    c_m3, st_t, gl_m2, gfa_m2, cost_inr, cost_usd = compute_photo_boq_estimate(
+        plot_width_m=payload.plot_width,
+        plot_depth_m=payload.plot_depth,
+        floors=payload.floors,
+        footprint_shape=payload.footprint_shape,
+        structural_system=payload.structural_system,
+        foundation_type=payload.foundation_type,
+        pillars_per_floor=pillars_per_fl,
+        rate_overrides=project.boq_rates_json or None,
     )
-    db.add(photo_row)
-    db.flush()
-
-    defect_source = "gemini_vision" if analysis.analysis_mode == "gemini_vision" else "opencv_experimental"
-    saved_defects: list[dict[str, Any]] = []
-    for d in analysis.defects:
-        df = Defect(
-            project_id=project.id,
-            photo_id=photo_row.id,
-            title=d.title,
-            defect_type=d.defect_type,
-            severity=d.severity,
-            bbox_x_pct=d.bbox_x_pct,
-            bbox_y_pct=d.bbox_y_pct,
-            bbox_w_pct=d.bbox_w_pct,
-            bbox_h_pct=d.bbox_h_pct,
-            metric_label=d.metric_label,
-            source=defect_source,
-            confidence=d.confidence,
-            review_status=d.review_status,
-            notes=d.notes,
-            created_by=current_user.id,
-        )
-        db.add(df)
-        db.flush()
-        saved_defects.append(
-            {
-                "id": df.id,
-                "title": df.title,
-                "defect_type": df.defect_type,
-                "severity": df.severity,
-                "metric_label": df.metric_label,
-                "bbox_x_pct": df.bbox_x_pct,
-                "bbox_y_pct": df.bbox_y_pct,
-                "bbox_w_pct": df.bbox_w_pct,
-                "bbox_h_pct": df.bbox_h_pct,
-                "confidence": df.confidence,
-                "review_status": df.review_status,
-                "notes": df.notes,
-                "source": df.source,
-            }
-        )
-
     record_audit(
         db,
-        action="project.from_photo",
+        action="project.assumptions_updated",
         entity_type="project",
         entity_id=project.id,
         project_id=project.id,
         user_id=current_user.id,
-        details={
-            "analysis_mode": analysis.analysis_mode,
-            "scale_status": analysis.scale_status,
-            "confidence": analysis.confidence,
-            "floors": analysis.floors,
-            "shape": analysis.footprint_shape,
-            "candidates": len(saved_defects),
-        },
+        details=payload.model_dump(),
     )
     db.commit()
     db.refresh(project)
-
     return {
         "project": _serialize_project(db, project).model_dump(mode="json"),
         "bim_model_id": bim_info["bim_model_id"],
-        "photo_id": photo_row.id,
-        "analysis_mode": analysis.analysis_mode,
-        "summary": analysis.summary,
-        "floors": analysis.floors,
-        "footprint_shape": analysis.footprint_shape,
-        "structural_system": analysis.structural_system,
-        "scaled": analysis.scaled,
-        "scale_status": analysis.scale_status,
-        "confidence": analysis.confidence,
-        "accuracy_note": analysis.accuracy_note,
-        "cost_label": analysis.cost_label,
-        "uncertainty_pct": analysis.uncertainty_pct,
-        "concrete_m3": analysis.concrete_m3,
-        "steel_tonnes": analysis.steel_tonnes,
-        "glazing_m2": analysis.glazing_m2,
-        "gross_floor_area_m2": analysis.gross_floor_area_m2,
-        "estimated_cost_inr": analysis.estimated_cost_inr,
-        "estimated_cost_inr_low": analysis.estimated_cost_inr_low,
-        "estimated_cost_inr_high": analysis.estimated_cost_inr_high,
-        "estimated_cost_usd": analysis.estimated_cost_usd,
-        "estimated_cost_usd_low": analysis.estimated_cost_usd_low,
-        "estimated_cost_usd_high": analysis.estimated_cost_usd_high,
-        "defects": saved_defects,
-        "disclaimer": f"{analysis.cost_label}. {SURVEY_DISCLAIMER}",
+        "estimated_cost_inr": cost_inr,
+        "estimated_cost_inr_low": round(cost_inr * 0.7),
+        "estimated_cost_inr_high": round(cost_inr * 1.3),
+        "estimated_cost_usd": cost_usd,
+        "concrete_m3": c_m3,
+        "steel_tonnes": st_t,
+        "glazing_m2": gl_m2,
+        "gross_floor_area_m2": gfa_m2,
+        "cost_label": conceptual_estimate_label(),
     }
+
+
+@router.patch("/{project_id}/boq-rates", response_model=ProjectOut)
+def update_project_boq_rates(
+    project_id: str,
+    payload: BoqRatesUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> ProjectOut:
+    """Persist editable unit cost rates for BOQ computation on the active project."""
+    project = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+    project.boq_rates_json = payload.model_dump()
+    record_audit(
+        db,
+        action="project.boq_rates_updated",
+        entity_type="project",
+        entity_id=project.id,
+        project_id=project.id,
+        user_id=current_user.id,
+        details=project.boq_rates_json,
+    )
+    db.commit()
+    db.refresh(project)
+    return _serialize_project(db, project)
 
 
 @router.get("/{project_id}", response_model=ProjectOut)

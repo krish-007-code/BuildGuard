@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,6 +13,8 @@ from app.core.security import decode_access_token
 from app.models.entities import Project, ProjectMember, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
+ACCESS_COOKIE_NAME = "bg_access_token"
+REFRESH_COOKIE_NAME = "bg_refresh_token"
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -35,17 +37,19 @@ def token_issued_before_revocation(claims: dict[str, Any], user: User) -> bool:
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-    if credentials is None:
+    raw_token = credentials.credentials if credentials is not None else request.cookies.get(ACCESS_COOKIE_NAME)
+    if not raw_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
             headers={"WWW-Authenticate": "Bearer"},
         )
     try:
-        payload = decode_access_token(credentials.credentials)
+        payload = decode_access_token(raw_token)
     except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

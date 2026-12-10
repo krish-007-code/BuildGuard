@@ -12,6 +12,12 @@ export interface MaterialEstimatorOptions {
   ironGrade?: 'Fe500D' | 'Fe550' | 'ISMB';
   foundation?: 'raft' | 'piles' | 'footings';
   shape?: BuildingShapeType;
+  customRates?: {
+    concrete_inr_m3?: number;
+    steel_inr_tonne?: number;
+    glazing_inr_m2?: number;
+    finishing_inr_m2?: number;
+  };
 }
 
 export interface MaterialLineItem {
@@ -283,14 +289,33 @@ export function computeBuildingMaterialCost(
     (metrics.widthM + metrics.depthM) * 2 * metrics.heightM * 0.35;
   const paintLitres = Math.max(25, Math.round(coatedSurfaceM2 * 0.24));
 
-  // Cost components
-  const cementCost = cementBags * rates.cementBag[cementGrade];
+  // Cost components (allow per-project editable unit rate overrides)
+  const ov = options.customRates ?? project?.boq_rates_json ?? {};
+  const fxDiv = currency === 'USD' ? 84 : 1;
+  const effCementBagRate =
+    ov.concrete_inr_m3 && ov.concrete_inr_m3 > 0
+      ? (ov.concrete_inr_m3 * 0.45) / CEMENT_BAGS_PER_M3[cementGrade] / fxDiv
+      : rates.cementBag[cementGrade];
+  const effSteelRate =
+    ov.steel_inr_tonne && ov.steel_inr_tonne > 0
+      ? ov.steel_inr_tonne / fxDiv
+      : rates.steelTonne[ironGrade];
+  const effGlassRate =
+    ov.glazing_inr_m2 && ov.glazing_inr_m2 > 0 ? ov.glazing_inr_m2 / fxDiv : rates.glassM2;
+  const effFinishPerSqm =
+    ov.finishing_inr_m2 && ov.finishing_inr_m2 > 0
+      ? (ov.finishing_inr_m2 * 0.2) / fxDiv
+      : currency === 'INR'
+        ? 1450
+        : 58;
+
+  const cementCost = cementBags * effCementBagRate;
   const sandAggCost = sandTonnes * rates.sandTonne + aggregateTonnes * rates.aggregateTonne;
-  const steelCost = steelTonnes * rates.steelTonne[ironGrade];
+  const steelCost = steelTonnes * effSteelRate;
   const foundationExecutionCost = subFoundationVolM3 * rates.foundationM3[foundation];
-  const glassCost = glassAreaM2 * rates.glassM2 * tier.envelope;
+  const glassCost = glassAreaM2 * effGlassRate * tier.envelope;
   const stairAndMasonryCost =
-    stairFlights * rates.stairFlight + gfaM2 * (currency === 'INR' ? 1450 : 58) * tier.interiors;
+    stairFlights * rates.stairFlight + gfaM2 * effFinishPerSqm * tier.interiors;
   const furnitureCost = furnitureSets * rates.furnitureSet * tier.interiors;
   const paintCost = paintLitres * rates.paintLitre * tier.envelope;
   const laborMepCost =

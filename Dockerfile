@@ -32,6 +32,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libice6 \
     libxcb1 \
     libfontconfig1 \
+    fonts-dejavu-core \
+    fonts-noto-core \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/backend

@@ -105,6 +105,7 @@ def compute_photo_boq_estimate(
     structural_system: str,
     foundation_type: str,
     pillars_per_floor: int,
+    rate_overrides: dict[str, Any] | None = None,
 ) -> tuple[float, float, float, float, float, float]:
     """Compute conceptual structural BOQ quantities and screening INR/USD cost estimate."""
     fill = SHAPE_FILL_FACTORS.get(footprint_shape, 1.0)
@@ -117,8 +118,14 @@ def compute_photo_boq_estimate(
     steel_tonnes = round(concrete_m3 * 0.115 * sys_steel_mult, 1)
     glazing_m2 = round((2.0 * (plot_width_m + plot_depth_m)) * (floors * 2.1) * 0.35, 1)
 
+    rates = rate_overrides or {}
+    c_rate = max(500.0, float(rates.get("concrete_inr_m3", 7600.0) or 7600.0))
+    s_rate = max(1000.0, float(rates.get("steel_inr_tonne", 69500.0) or 69500.0))
+    g_rate = max(200.0, float(rates.get("glazing_inr_m2", 4850.0) or 4850.0))
+    f_rate = max(500.0, float(rates.get("finishing_inr_m2", 14500.0) or 14500.0))
+
     cost_inr = round(
-        concrete_m3 * 7600.0 + steel_tonnes * 69500.0 + glazing_m2 * 4850.0 + gfa_m2 * 14500.0,
+        concrete_m3 * c_rate + steel_tonnes * s_rate + glazing_m2 * g_rate + gfa_m2 * f_rate,
         0,
     )
     cost_usd = round(cost_inr / 84.0, 0)
@@ -217,7 +224,7 @@ def is_likely_ui_screenshot(bgr: np.ndarray, gray: np.ndarray) -> bool:
     # Distinguish blank/smooth clean walls from UI screenshots containing text/cards/icons
     edges = cv2.Canny(gray, 60, 180)
     edge_ratio = float(np.mean(edges > 0))
-    if edge_ratio < 0.012:
+    if edge_ratio < 0.0015:
         return False
 
     sx = np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3))
@@ -233,9 +240,13 @@ def is_likely_ui_screenshot(bgr: np.ndarray, gray: np.ndarray) -> bool:
         (800 <= w <= 900 and 600 <= h <= 700)
         and exact_flat_ratio >= 0.82
         and top3_ratio >= 0.35
-        and axis_aligned_ratio >= 0.38
+        and axis_aligned_ratio >= 0.36
     )
-    return bool(axis_aligned_ratio >= 0.42 and (screen_like_aspect or exact_flat_ratio >= 0.72) or sparse_ui)
+    if sparse_ui:
+        return True
+    if edge_ratio < 0.012:
+        return False
+    return bool(axis_aligned_ratio >= 0.42 and (screen_like_aspect or exact_flat_ratio >= 0.72))
 
 
 def _box_iou(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
@@ -394,9 +405,17 @@ def _analyze_with_opencv(
         raise ValueError("Unable to decode construction photo bytes")
 
     h, w = bgr.shape[:2]
+    if min(w, h) < 160 or max(w, h) < 200:
+        raise ValueError("Photo resolution is too small (<200px) for building analysis; upload a clearer site photo.")
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
     if is_likely_ui_screenshot(bgr, gray):
         raise ValueError("This looks like a screenshot, upload a real site photo")
+    lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    edges_check = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 55, 165)
+    if float(np.std(gray)) < 4.5 or (lap_var < 6.0 and float(np.mean(edges_check > 0)) < 0.004):
+        raise ValueError(
+            "Photo is too blurry or has no identifiable building structure; upload a sharper construction photo."
+        )
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
 
     sobel_y = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))

@@ -5,20 +5,24 @@ import json
 import logging
 import time
 from collections import OrderedDict
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
+from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_authorized_project, get_current_user
+from app.api.deps import get_authorized_project, get_current_user, require_roles
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.core.guardrails import enforce_ai_access_and_quota
 from app.core.logging_utils import log_event
-from app.models.entities import Deviation, Element, Setting, User
+from app.models.entities import AiChatMessage, Defect, Deviation, Element, Setting, User
 from app.schemas.ai import DiagnoseRequest, LlmStructuredResponse
 from app.services.audit import record_audit
 from app.services.decision_engine import evaluate_construction_context
@@ -382,4 +386,215 @@ def diagnose_findings(
     while len(_AI_CACHE) > _CACHE_MAX_ENTRIES:
         _AI_CACHE.popitem(last=False)
 
+    if payload.question and payload.question.strip():
+        db.add(
+            AiChatMessage(
+                project_id=project.id,
+                user_id=current_user.id,
+                role="user",
+                content=payload.question.strip(),
+                metadata_json={"element_id": payload.element_id, "persona": payload.context.persona},
+            )
+        )
+        db.add(
+            AiChatMessage(
+                project_id=project.id,
+                user_id=current_user.id,
+                role="assistant",
+                content=explanation,
+                metadata_json={"mode": mode, "badge": badge, "decision": decision, "fallback_used": fallback_used},
+            )
+        )
+        db.commit()
+
     return result
+
+
+class AiChatMessageOut(BaseModel):
+    id: str
+    project_id: str
+    role: str
+    content: str
+    metadata_json: dict[str, Any]
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+@router.get("/history/{project_id}", response_model=list[AiChatMessageOut])
+def list_ai_chat_history(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[AiChatMessageOut]:
+    """Return chronological saved AI Inspector conversation history for a project."""
+    _ = get_authorized_project(db, project_id, current_user)
+    rows = list(
+        db.scalars(
+            select(AiChatMessage)
+            .where(AiChatMessage.project_id == project_id)
+            .order_by(AiChatMessage.created_at.asc())
+            .limit(80)
+        )
+    )
+    return [AiChatMessageOut.model_validate(r) for r in rows]
+
+
+@router.delete("/history/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def clear_ai_chat_history(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "engineer")),
+) -> Response:
+    """Clear persisted AI Inspector chat history for a project."""
+    _ = get_authorized_project(db, project_id, current_user, allow_shared_template=False, require_write=True)
+    db.execute(delete(AiChatMessage).where(AiChatMessage.project_id == project_id))
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/chat/stream")
+def stream_ai_chat(
+    payload: DiagnoseRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> StreamingResponse:
+    """Stream grounded engineering Q&A over SSE and persist both user and assistant messages in DB."""
+    project = get_authorized_project(db, payload.project_id, current_user)
+    enforce_ai_access_and_quota(db, current_user, consume=True)
+    question_text = (payload.question or "").strip() or "Summarize structural status, defects, and priority actions."
+
+    settings_row = db.scalar(select(Setting).where(Setting.project_id == project.id)) or db.scalar(
+        select(Setting).where(Setting.project_id.is_(None))
+    )
+    base_match = settings_row.match_threshold_mm if settings_row else 5.0
+    base_minor = settings_row.minor_threshold_mm if settings_row else 25.0
+    inspection = inspect_project_floors(db, project, settings_row=settings_row)
+    engine_out = evaluate_construction_context(
+        payload.context, inspection, base_match_mm=base_match, base_minor_mm=base_minor
+    )
+    defects = list(db.scalars(select(Defect).where(Defect.project_id == project.id).limit(20)))
+    b_details = inspection["building_details"]
+    verdict_counts = inspection["verdict_counts"]
+    floor_reports = inspection["floor_reports"]
+
+    facts_context = {
+        "project_name": project.name,
+        "building_details": b_details,
+        "verdict_counts": verdict_counts,
+        "decision": inspection["overall_decision"],
+        "guardrails": engine_out["guardrail_notes"],
+        "defects": [
+            {"title": d.title, "severity": d.severity, "review_status": d.review_status, "assigned_to": d.assigned_to}
+            for d in defects
+        ],
+    }
+
+    user_msg = AiChatMessage(
+        project_id=project.id,
+        user_id=current_user.id,
+        role="user",
+        content=question_text,
+        metadata_json={"element_id": payload.element_id, "persona": payload.context.persona},
+    )
+    db.add(user_msg)
+    db.commit()
+
+    use_gemini = bool(settings.GEMINI_API_KEY.strip() and current_user.external_ai_consent)
+    project_id_val = project.id
+    user_id_val = current_user.id
+
+    def _event_stream() -> Iterator[str]:
+        collected_parts: list[str] = []
+        mode_used = "rule_based"
+        fallback_used = False
+        fallback_reason = ""
+
+        if use_gemini:
+            try:
+                from google import genai
+
+                client = genai.Client(api_key=settings.GEMINI_API_KEY.strip())
+                prompt = (
+                    "You are BuildGuard AI Inspector. Answer concisely in markdown bullets using ONLY "
+                    f"<ground_truth_json>{json.dumps(facts_context)}</ground_truth_json>\n"
+                    f"<engineer_query>{question_text}</engineer_query>"
+                )
+                for chunk in client.models.generate_content_stream(model="gemini-2.5-flash", contents=prompt):
+                    txt = getattr(chunk, "text", None) or ""
+                    if txt:
+                        collected_parts.append(txt)
+                        yield f"data: {json.dumps({'delta': txt, 'done': False})}\n\n"
+                if collected_parts:
+                    mode_used = "gemini"
+            except Exception as exc:
+                fallback_used = True
+                fallback_reason = type(exc).__name__
+                log_event(
+                    logger, logging.WARNING, "ai.stream_fallback", project_id=project_id_val, error=fallback_reason
+                )
+        else:
+            fallback_reason = (
+                "Enable Gemini AI consent on your profile to use external LLM responses."
+                if not current_user.external_ai_consent
+                else "GEMINI_API_KEY not configured on server; using deterministic grounded inspection engine."
+            )
+
+        if not collected_parts:
+            floor_summary = ", ".join(
+                f"{fl['floor_code']}: {fl['verified_count']}V/{fl['flagged_count']}F/{fl['pending_count']}P"
+                for fl in floor_reports[:8]
+            )
+            crit_cnt = sum(1 for d in defects if d.severity == "critical")
+            defect_note = (
+                f"{len(defects)} defect candidate(s) logged ({crit_cnt} critical)."
+                if defects
+                else "No surface defect candidates logged yet."
+            )
+            top_rec = engine_out["ranked_decisions"][0] if engine_out["ranked_decisions"] else None
+            rec_line = (
+                f"Priority Action: {top_rec['next_action']}" if top_rec else "Continue scan & field verification."
+            )
+            deterministic_text = (
+                f"Project: {b_details['building_name']} ({b_details['floor_count']} floors, "
+                f"{b_details['total_elements']} BIM elements).\n"
+                f"Overall Status: {inspection['overall_decision']} "
+                f"({verdict_counts['Verified']} Verified, {verdict_counts['Flagged']} Flagged, "
+                f"{verdict_counts['Pending']} Pending).\n"
+                f"Floors: {floor_summary or 'None modeled'}.\n"
+                f"Defects: {defect_note}\n"
+                f"{rec_line}"
+            )
+            words = deterministic_text.split(" ")
+            for i in range(0, len(words), 4):
+                piece = " ".join(words[i : i + 4]) + (" " if i + 4 < len(words) else "")
+                collected_parts.append(piece)
+                yield f"data: {json.dumps({'delta': piece, 'done': False})}\n\n"
+
+        full_text = "".join(collected_parts).strip()
+        with SessionLocal() as save_db:
+            asst_msg = AiChatMessage(
+                project_id=project_id_val,
+                user_id=user_id_val,
+                role="assistant",
+                content=full_text,
+                metadata_json={"mode": mode_used, "fallback_used": fallback_used, "fallback_reason": fallback_reason},
+            )
+            save_db.add(asst_msg)
+            save_db.commit()
+            save_db.refresh(asst_msg)
+            done_payload = {
+                "delta": "",
+                "done": True,
+                "mode": mode_used,
+                "fallback_used": fallback_used,
+                "fallback_reason": fallback_reason,
+                "message_id": asst_msg.id,
+            }
+            yield f"data: {json.dumps(done_payload)}\n\n"
+
+    return StreamingResponse(
+        _event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

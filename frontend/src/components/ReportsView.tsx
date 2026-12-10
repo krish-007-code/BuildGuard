@@ -47,6 +47,9 @@ export function ReportsView({
     deviations.length > 0 ? Math.round((counts.match / deviations.length) * 100) : null;
 
   const [jobProgress, setJobProgress] = useState<string | null>(null);
+  const [sitePdfPending, setSitePdfPending] = useState(false);
+  const [pptxPending, setPptxPending] = useState(false);
+  const [csvPending, setCsvPending] = useState(false);
   const [ifcDownloading, setIfcDownloading] = useState(false);
 
   async function handleDownloadIfc() {
@@ -62,7 +65,7 @@ export function ReportsView({
       await downloadAuthorizedFile(
         `/api/v1/models/${latest.id}/file`,
         `${project.name.replace(/[^a-z0-9-_]+/gi, '_')}.ifc`,
-        { expectedMime: 'application/octet-stream' },
+        { expectedMime: 'application/octet-stream' }
       );
       notify(`Downloaded IFC model "${latest.name}".`);
     } catch (err) {
@@ -109,6 +112,65 @@ export function ReportsView({
       notify(`Downloaded PDF "${reportTitle}".`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to download PDF report.');
+    }
+  }
+
+  async function handleGenerateSitePdf() {
+    if (sitePdfPending) return;
+    setSitePdfPending(true);
+    try {
+      const snap = captureSharedViewportSnapshot();
+      const rep = await generateAndDownloadProjectPdf({
+        projectId: project.id,
+        title: `${project.name} — Site Defect Inspection`,
+        reportType: 'site_inspection',
+        elementCount: elements.length,
+        snapshotsB64: snap ? [snap] : [],
+      });
+      qc.invalidateQueries({ queryKey: ['reports', project.id] });
+      notify(`Downloaded Site Inspection PDF "${rep.title}".`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to generate Site Inspection PDF.');
+    } finally {
+      setSitePdfPending(false);
+    }
+  }
+
+  async function handleExportPptx() {
+    if (pptxPending) return;
+    setPptxPending(true);
+    try {
+      const snap = captureSharedViewportSnapshot();
+      const blob = await api.exportProjectPptxBlob(
+        project.id,
+        `${project.name} — Executive Deck`,
+        snap ? [snap] : []
+      );
+      const safeName = `${project.name.replace(/[^a-z0-9-_]+/gi, '_')}_presentation.pptx`;
+      const { downloadBlobFile } = await import('../utils/downloadFile');
+      downloadBlobFile(blob, safeName);
+      notify(`Downloaded PPTX presentation for ${project.name}.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to export PPTX presentation.');
+    } finally {
+      setPptxPending(false);
+    }
+  }
+
+  async function handleExportUnifiedCsv() {
+    if (csvPending) return;
+    setCsvPending(true);
+    try {
+      await downloadAuthorizedFile(
+        `/api/v1/reports/export/${project.id}/csv`,
+        `${project.name.replace(/[^a-z0-9-_]+/gi, '_')}_audit_export.csv`,
+        { expectedMime: 'text/csv' }
+      );
+      notify(`Downloaded Elements, Defects & BOQ CSV for ${project.name}.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to export unified CSV.');
+    } finally {
+      setCsvPending(false);
     }
   }
 
@@ -160,6 +222,33 @@ export function ReportsView({
             >
               <Download className="w-4 h-4 text-[var(--accent)]" />
               {ifcDownloading ? 'Downloading IFC...' : 'Download .IFC'}
+            </button>
+            <button
+              type="button"
+              disabled={csvPending}
+              onClick={() => void handleExportUnifiedCsv()}
+              className="min-h-[40px] px-4 py-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
+            >
+              <Download className="w-4 h-4 text-[var(--accent)]" />
+              {csvPending ? 'Exporting CSV...' : 'Export CSV'}
+            </button>
+            <button
+              type="button"
+              disabled={pptxPending}
+              onClick={() => void handleExportPptx()}
+              className="min-h-[40px] px-4 py-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
+            >
+              <Download className="w-4 h-4 text-[var(--accent)]" />
+              {pptxPending ? 'Building PPTX...' : 'Export PPTX'}
+            </button>
+            <button
+              type="button"
+              disabled={sitePdfPending}
+              onClick={() => void handleGenerateSitePdf()}
+              className="min-h-[40px] px-4 py-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
+            >
+              <FileText className="w-4 h-4 text-[var(--accent)]" />
+              {sitePdfPending ? 'Generating Site PDF...' : 'Site Inspection PDF'}
             </button>
             <button
               type="button"

@@ -6,13 +6,14 @@ const focusableSelector =
 export function useDialogAccessibility<T extends HTMLElement>(
   open: boolean,
   onClose: () => void,
-  dialogRef: RefObject<T | null>,
+  dialogRef: RefObject<T | null>
 ): void {
   const triggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    triggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const dialog = dialogRef.current;
     const first = dialog?.querySelector<HTMLElement>(focusableSelector);
@@ -26,7 +27,7 @@ export function useDialogAccessibility<T extends HTMLElement>(
       }
       if (event.key !== 'Tab' || !dialog) return;
       const items = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter(
-        (item) => item.offsetParent !== null,
+        (item) => item.offsetParent !== null
       );
       if (items.length === 0) {
         event.preventDefault();

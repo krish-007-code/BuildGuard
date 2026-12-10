@@ -1,10 +1,40 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Cpu, Download, Trash2, Upload } from 'lucide-react';
+import { Camera, Columns2, Cpu, Download, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
 import { api } from '../api/client';
-import type { PhotoToBimResult, Project } from '../api/types';
+import type { PhotoToBimResult, Project, ProjectAssumptionsInput } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { downloadBlobFile, downloadDataUrlAsPng } from '../utils/downloadFile';
+
+async function compressPhotoForUpload(file: File): Promise<File> {
+  if (file.size <= 2_500_000 || typeof createImageBitmap !== 'function') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const maxSide = 1920;
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    if (scale >= 0.99 && file.size <= 4_500_000) {
+      bmp.close();
+      return file;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bmp.width * scale));
+    canvas.height = Math.max(1, Math.round(bmp.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bmp.close();
+      return file;
+    }
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.88)
+    );
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
 
 interface DefectVisionViewProps {
   project: Project;
@@ -70,10 +100,35 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   const [cvPending, setCvPending] = useState(false);
   const [photoActionError, setPhotoActionError] = useState<string | null>(null);
   const [photoBimPending, setPhotoBimPending] = useState(false);
+  const [photoJobStatus, setPhotoJobStatus] = useState<string | null>(null);
   const [photoBimSummary, setPhotoBimSummary] = useState<PhotoToBimResult | null>(null);
+  const [sideBySideMode, setSideBySideMode] = useState(false);
+  const [showDefectOverlay, setShowDefectOverlay] = useState(true);
+  const [isDragActive, setIsDragActive] = useState(false);
+  const [assumptionsDraft, setAssumptionsDraft] = useState<ProjectAssumptionsInput>({
+    floors: Math.max(1, project.level_count || 3),
+    plot_width: project.plot_width || 12,
+    plot_depth: project.plot_depth || 10.5,
+    floor_height_m: Number((project.telemetry_json?.floor_height_m as number | undefined) ?? 3.2),
+    footprint_shape: project.footprint_shape || 'rectangle',
+    structural_system: (project.structural_system as 'rcc' | 'steel' | 'composite') || 'rcc',
+    foundation_type: (project.foundation_type as 'raft' | 'piles' | 'footings') || 'raft',
+    wall_material: String(project.telemetry_json?.wall_material ?? 'Brick / AAC Block'),
+  });
   const [photoBlob, setPhotoBlob] = useState<{ photoId: string; url: string } | null>(null);
 
   const imgBoxRef = useRef<HTMLDivElement | null>(null);
+
+  const elementsQuery = useQuery({
+    queryKey: ['project-elements', project.id],
+    queryFn: () => api.listProjectElements(project.id),
+  });
+  const treeQuery = useQuery({
+    queryKey: ['project-tree', project.id],
+    queryFn: () => api.getProjectTree(project.id),
+  });
+  const projectElements = elementsQuery.data ?? [];
+  const projectLevels = treeQuery.data?.levels ?? [];
 
   const photosQuery = useQuery({
     queryKey: ['photos', project.id],
@@ -135,6 +190,20 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     },
   });
 
+  const applyAssumptionsMut = useMutation({
+    mutationFn: () => api.updateProjectAssumptions(project.id, assumptionsDraft),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
+      qc.invalidateQueries({ queryKey: ['project-elements', project.id] });
+      qc.invalidateQueries({ queryKey: ['dashboard', project.id] });
+      notify('Updated 3D BIM geometry & conceptual BOQ with confirmed assumptions.');
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to rebuild BIM with new assumptions.');
+    },
+  });
+
   const createBoxMut = useMutation({
     mutationFn: (box: {
       x: number;
@@ -183,11 +252,27 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       id,
       resolution_status,
       review_status,
+      assigned_to,
+      element_id,
+      level_id,
+      notes: nextNotes,
     }: {
       id: string;
       resolution_status?: 'open' | 'in_progress' | 'resolved';
       review_status?: 'unreviewed' | 'confirmed' | 'rejected';
-    }) => api.updateDefect(id, { resolution_status, review_status }),
+      assigned_to?: string | null;
+      element_id?: string | null;
+      level_id?: string | null;
+      notes?: string;
+    }) =>
+      api.updateDefect(id, {
+        resolution_status,
+        review_status,
+        assigned_to,
+        element_id,
+        level_id,
+        notes: nextNotes,
+      }),
     onSuccess: (updated) => {
       qc.invalidateQueries({ queryKey: ['photo-defects', activePhoto?.id] });
       const statusLabel = (updated.review_status ?? updated.resolution_status ?? 'open').replace(
@@ -288,16 +373,50 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     }
     setPhotoActionError(null);
     setPhotoBimPending(true);
+    setPhotoJobStatus('Resizing & queuing photo analysis...');
     try {
-      const res = await api.createProjectFromPhoto(photoFile, {
-        ...(project.is_sample
+      const prepared = await compressPhotoForUpload(photoFile);
+      const job = await api.startPhotoToBimJob(prepared, {
+        ...(project.is_sample || project.is_demo
           ? {}
           : { projectId: project.id, projectName: project.name, location: project.location }),
-        knownFloorHeightM: 3.2,
+        knownFloorHeightM: assumptionsDraft.floor_height_m || 3.2,
       });
+      let current = job;
+      const deadline = Date.now() + 90_000;
+      while (current.status === 'queued' || current.status === 'running') {
+        setPhotoJobStatus(`${current.message} (${current.progress_pct}%)`);
+        if (Date.now() > deadline) {
+          throw new Error('Photo analysis job timed out. Try a smaller image or retry.');
+        }
+        await new Promise((r) => window.setTimeout(r, 350));
+        current = await api.getJobStatus(job.id);
+      }
+      if (current.status === 'failed') {
+        throw new Error(current.message || current.error_message || 'Photo analysis failed.');
+      }
+      const res = current.result_json as unknown as PhotoToBimResult;
       setPhotoBimSummary(res);
+      setAssumptionsDraft({
+        floors: res.floors,
+        plot_width: res.project.plot_width,
+        plot_depth: res.project.plot_depth,
+        floor_height_m: res.floor_height_m ?? 3.2,
+        footprint_shape: res.footprint_shape,
+        structural_system: (res.structural_system as 'rcc' | 'steel' | 'composite') || 'rcc',
+        foundation_type: (res.project.foundation_type as 'raft' | 'piles' | 'footings') || 'raft',
+        wall_material: 'Brick / AAC Block',
+      });
       setPhotoFile(null);
       setSelectedPhotoId(res.photo_id);
+      if (res.project?.id) {
+        qc.setQueryData<Project[]>(['projects'], (prev) =>
+          prev ? [res.project, ...prev.filter((p) => p.id !== res.project.id)] : [res.project]
+        );
+        if (res.project.id !== project.id) {
+          useWorkstationStore.getState().setActiveProjectId(res.project.id);
+        }
+      }
       qc.invalidateQueries({ queryKey: ['projects'] });
       qc.invalidateQueries({ queryKey: ['project-tree', res.project.id] });
       qc.invalidateQueries({ queryKey: ['project-elements', res.project.id] });
@@ -312,6 +431,17 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       notify(msg);
     } finally {
       setPhotoBimPending(false);
+      setPhotoJobStatus(null);
+    }
+  }
+
+  function handleDropPhoto(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setIsDragActive(false);
+    const chosen = e.dataTransfer.files?.[0] ?? null;
+    if (chosen) {
+      setPhotoFile(chosen);
+      setPhotoActionError(null);
     }
   }
 
@@ -393,17 +523,35 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 placeholder="Zone / Level"
                 className="w-full min-h-[40px] px-3 py-2 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] type-secondary"
               />
-              <input
-                aria-label="Site inspection photo file"
-                type="file"
-                accept=".png,.jpg,.jpeg,.webp"
-                onChange={(e) => {
-                  const chosen = e.target.files?.[0] ?? null;
-                  setPhotoFile(chosen);
-                  setPhotoActionError(null);
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragActive(true);
                 }}
-                className="w-full min-h-[40px] type-secondary border border-[var(--border-thin)] rounded-[8px] p-2 bg-[var(--bg-app)]"
-              />
+                onDragLeave={() => setIsDragActive(false)}
+                onDrop={handleDropPhoto}
+                className={`p-3 rounded-[8px] border-2 border-dashed cad-transition ${
+                  isDragActive
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                    : 'border-[var(--border-thin)] bg-[var(--bg-app)]'
+                }`}
+              >
+                <div className="type-secondary text-[var(--text-muted)] mb-1.5">
+                  Drag &amp; drop building/site photo here or choose file / camera:
+                </div>
+                <input
+                  aria-label="Site inspection photo file"
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp"
+                  capture="environment"
+                  onChange={(e) => {
+                    const chosen = e.target.files?.[0] ?? null;
+                    setPhotoFile(chosen);
+                    setPhotoActionError(null);
+                  }}
+                  className="w-full min-h-[36px] type-secondary"
+                />
+              </div>
               {photoFile ? (
                 <div className="type-secondary text-[var(--text-muted)] truncate">
                   Selected: <strong className="text-[var(--text-main)]">{photoFile.name}</strong> (
@@ -411,7 +559,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 </div>
               ) : (
                 <div className="type-secondary text-[var(--text-muted)]">
-                  Choose a site photo (.png, .jpg, .webp) to enable Upload and Photo-to-BIM.
+                  Single-photo estimates are approximate unless scaled below.
                 </div>
               )}
               {(uploadMut.isPending || photoBimPending) && (
@@ -422,7 +570,8 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                   className="p-2 rounded-[8px] bg-[var(--accent-soft)] border border-[var(--accent-border)] type-secondary font-bold text-[var(--accent)]"
                 >
                   {photoBimPending
-                    ? 'Generating 3D BIM geometry, BOQ cost range & defect candidates...'
+                    ? photoJobStatus ||
+                      'Generating 3D BIM geometry, BOQ cost range & defect candidates...'
                     : 'Uploading & sanitizing site photo...'}
                 </div>
               )}
@@ -506,6 +655,100 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                       the right.
                     </div>
                   )}
+                  {/* Confirm or edit single-photo structural assumptions */}
+                  <div className="pt-2 border-t border-[var(--border-thin)] space-y-2">
+                    <div className="font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent)]" />
+                      <span>Confirm / Edit Assumptions (Single-Photo Scale)</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block">
+                        <span className="text-[var(--text-muted)]">Floors</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={assumptionsDraft.floors}
+                          onChange={(e) =>
+                            setAssumptionsDraft((p) => ({
+                              ...p,
+                              floors: Math.max(1, Number(e.target.value) || 1),
+                            }))
+                          }
+                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[var(--text-muted)]">Floor H (m)</span>
+                        <input
+                          type="number"
+                          min={2.4}
+                          max={6}
+                          step={0.1}
+                          value={assumptionsDraft.floor_height_m}
+                          onChange={(e) =>
+                            setAssumptionsDraft((p) => ({
+                              ...p,
+                              floor_height_m: Math.max(2.4, Number(e.target.value) || 3.2),
+                            }))
+                          }
+                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[var(--text-muted)]">Width (m)</span>
+                        <input
+                          type="number"
+                          min={4}
+                          max={100}
+                          step={0.5}
+                          value={assumptionsDraft.plot_width}
+                          onChange={(e) =>
+                            setAssumptionsDraft((p) => ({
+                              ...p,
+                              plot_width: Math.max(4, Number(e.target.value) || 12),
+                            }))
+                          }
+                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[var(--text-muted)]">Depth (m)</span>
+                        <input
+                          type="number"
+                          min={4}
+                          max={100}
+                          step={0.5}
+                          value={assumptionsDraft.plot_depth}
+                          onChange={(e) =>
+                            setAssumptionsDraft((p) => ({
+                              ...p,
+                              plot_depth: Math.max(4, Number(e.target.value) || 10),
+                            }))
+                          }
+                          className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular"
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      aria-label="Wall material assumption"
+                      value={assumptionsDraft.wall_material}
+                      onChange={(e) =>
+                        setAssumptionsDraft((p) => ({ ...p, wall_material: e.target.value }))
+                      }
+                      placeholder="Wall material (e.g., Brick / AAC Block)"
+                      className="w-full min-h-[32px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)]"
+                    />
+                    <button
+                      type="button"
+                      disabled={applyAssumptionsMut.isPending}
+                      onClick={() => applyAssumptionsMut.mutate()}
+                      className="w-full min-h-[36px] px-3 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {applyAssumptionsMut.isPending ? 'Updating BIM...' : 'Apply & Update 3D BIM'}
+                    </button>
+                  </div>
                 </div>
               )}
             </form>
@@ -567,6 +810,27 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
+                    aria-pressed={showDefectOverlay}
+                    onClick={() => setShowDefectOverlay((v) => !v)}
+                    className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] rounded-[8px] type-secondary font-bold cursor-pointer"
+                  >
+                    {showDefectOverlay ? 'Hide Overlay' : 'Show Overlay'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={sideBySideMode}
+                    onClick={() => setSideBySideMode((v) => !v)}
+                    className={`min-h-[40px] px-3 py-2 rounded-[8px] border type-secondary font-bold flex items-center gap-1.5 cursor-pointer ${
+                      sideBySideMode
+                        ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-main)]'
+                    }`}
+                  >
+                    <Columns2 className="w-4 h-4" />
+                    <span>Side-by-Side Original</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleDownloadAnnotated}
                     className="min-h-[40px] px-3 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold rounded-[8px] type-secondary flex items-center gap-2 cad-transition cursor-pointer"
                   >
@@ -618,6 +882,18 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               )}
 
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+                {sideBySideMode && photoObjectUrl && (
+                  <div className="xl:col-span-4 relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden">
+                    <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded bg-black/75 text-white type-secondary font-bold">
+                      Original Photo
+                    </span>
+                    <img
+                      src={photoObjectUrl}
+                      alt={`${activePhoto.title} original`}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                )}
                 <div
                   ref={imgBoxRef}
                   onMouseDown={(e) => {
@@ -638,7 +914,7 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                   }}
                   onMouseUp={() => setDrawStart(null)}
                   onMouseLeave={() => setDrawStart(null)}
-                  className="xl:col-span-8 relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden select-none cursor-crosshair"
+                  className={`${sideBySideMode ? 'xl:col-span-4' : 'xl:col-span-8'} relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden select-none cursor-crosshair`}
                 >
                   {photoObjectUrl ? (
                     <img
@@ -653,72 +929,74 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     </div>
                   )}
 
-                  {defects.map((df, idx) => (
-                    <div
-                      key={df.id}
-                      style={{
-                        left: `${df.bbox_x_pct}%`,
-                        top: `${df.bbox_y_pct}%`,
-                        width: `${df.bbox_w_pct}%`,
-                        height: `${df.bbox_h_pct}%`,
-                        borderColor: sevColors[df.severity] ?? '#eab308',
-                      }}
-                      className="absolute border-2 bg-black/10 pointer-events-none"
-                    >
-                      <span
-                        className="inline-flex items-center justify-center w-5 h-5 text-[11px] font-bold bg-black/85 text-white rounded-full -translate-x-1 -translate-y-1"
-                        title={`${df.defect_type} · ${df.metric_label || df.severity}`}
+                  {showDefectOverlay &&
+                    defects.map((df, idx) => (
+                      <div
+                        key={df.id}
+                        style={{
+                          left: `${df.bbox_x_pct}%`,
+                          top: `${df.bbox_y_pct}%`,
+                          width: `${df.bbox_w_pct}%`,
+                          height: `${df.bbox_h_pct}%`,
+                          borderColor: sevColors[df.severity] ?? '#eab308',
+                        }}
+                        className="absolute border-2 bg-black/10 pointer-events-none"
                       >
-                        {idx + 1}
-                      </span>
-                    </div>
-                  ))}
+                        <span
+                          className="inline-flex items-center justify-center w-5 h-5 text-[11px] font-bold bg-black/85 text-white rounded-full -translate-x-1 -translate-y-1"
+                          title={`${df.defect_type} · ${df.metric_label || df.severity}`}
+                        >
+                          {idx + 1}
+                        </span>
+                      </div>
+                    ))}
 
-                  {(() => {
-                    const markerPositions = computeNonOverlappingMarkers(cvSuggestions);
-                    return cvSuggestions.map((sg, idx) => {
-                      const pos = markerPositions[idx] ?? {
-                        xPct: sg.bbox_x_pct,
-                        yPct: sg.bbox_y_pct,
-                      };
-                      const active = activeCandidateIdx === idx;
-                      return (
-                        <div key={`cv-${idx}`}>
-                          <div
-                            style={{
-                              left: `${sg.bbox_x_pct}%`,
-                              top: `${sg.bbox_y_pct}%`,
-                              width: `${sg.bbox_w_pct}%`,
-                              height: `${sg.bbox_h_pct}%`,
-                            }}
-                            className={`absolute border-2 border-dashed pointer-events-none ${
-                              active
-                                ? 'border-amber-400 bg-amber-400/25 ring-2 ring-amber-400'
-                                : 'border-amber-600 bg-amber-500/10'
-                            }`}
-                          />
-                          <button
-                            type="button"
-                            onMouseEnter={() => setActiveCandidateIdx(idx)}
-                            onMouseLeave={() => setActiveCandidateIdx(null)}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveCandidateIdx(idx);
-                            }}
-                            style={{ left: `${pos.xPct}%`, top: `${pos.yPct}%` }}
-                            aria-label={`OpenCV Candidate ${idx + 1}`}
-                            className={`absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 rounded-full text-[11px] font-bold flex items-center justify-center cursor-pointer shadow-sm ${
-                              active
-                                ? 'bg-amber-400 text-black scale-110 ring-2 ring-white'
-                                : 'bg-amber-900 text-amber-100 hover:bg-amber-700'
-                            }`}
-                          >
-                            {idx + 1}
-                          </button>
-                        </div>
-                      );
-                    });
-                  })()}
+                  {showDefectOverlay &&
+                    (() => {
+                      const markerPositions = computeNonOverlappingMarkers(cvSuggestions);
+                      return cvSuggestions.map((sg, idx) => {
+                        const pos = markerPositions[idx] ?? {
+                          xPct: sg.bbox_x_pct,
+                          yPct: sg.bbox_y_pct,
+                        };
+                        const active = activeCandidateIdx === idx;
+                        return (
+                          <div key={`cv-${idx}`}>
+                            <div
+                              style={{
+                                left: `${sg.bbox_x_pct}%`,
+                                top: `${sg.bbox_y_pct}%`,
+                                width: `${sg.bbox_w_pct}%`,
+                                height: `${sg.bbox_h_pct}%`,
+                              }}
+                              className={`absolute border-2 border-dashed pointer-events-none ${
+                                active
+                                  ? 'border-amber-400 bg-amber-400/25 ring-2 ring-amber-400'
+                                  : 'border-amber-600 bg-amber-500/10'
+                              }`}
+                            />
+                            <button
+                              type="button"
+                              onMouseEnter={() => setActiveCandidateIdx(idx)}
+                              onMouseLeave={() => setActiveCandidateIdx(null)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveCandidateIdx(idx);
+                              }}
+                              style={{ left: `${pos.xPct}%`, top: `${pos.yPct}%` }}
+                              aria-label={`OpenCV Candidate ${idx + 1}`}
+                              className={`absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 rounded-full text-[11px] font-bold flex items-center justify-center cursor-pointer shadow-sm ${
+                                active
+                                  ? 'bg-amber-400 text-black scale-110 ring-2 ring-white'
+                                  : 'bg-amber-900 text-amber-100 hover:bg-amber-700'
+                              }`}
+                            >
+                              {idx + 1}
+                            </button>
+                          </div>
+                        );
+                      });
+                    })()}
 
                   {draftBox && (
                     <div
@@ -891,72 +1169,127 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 {defects.map((df) => (
                   <div
                     key={df.id}
-                    className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] flex flex-wrap items-center justify-between gap-2"
+                    className="p-3 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] space-y-2"
                   >
-                    <div className="min-w-0">
-                      <span className="type-body font-bold text-[var(--text-main)]">
-                        {df.title}
-                      </span>
-                      <span className="ml-2 type-secondary text-[var(--text-muted)]">
-                        {df.defect_type} ·{' '}
-                        {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} ·{' '}
-                        {Math.round((df.confidence ?? 0.5) * 100)}% conf ·{' '}
-                        {(df.review_status ?? 'unreviewed').toUpperCase()}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="type-body font-bold text-[var(--text-main)]">
+                          {df.title}
+                        </span>
+                        <span className="ml-2 type-secondary text-[var(--text-muted)]">
+                          {df.defect_type} ·{' '}
+                          {df.severity.charAt(0).toUpperCase() + df.severity.slice(1)} ·{' '}
+                          {Math.round((df.confidence ?? 0.5) * 100)}% conf ·{' '}
+                          {(df.review_status ?? 'unreviewed').toUpperCase()}
+                        </span>
+                      </div>
+                      {canEdit && (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateBoxMut.mutate({ id: df.id, review_status: 'confirmed' })
+                            }
+                            className={`min-h-[36px] px-2.5 py-1 rounded-[8px] border type-secondary font-bold cursor-pointer ${
+                              df.review_status === 'confirmed'
+                                ? 'bg-emerald-700 text-white border-emerald-700'
+                                : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-main)]'
+                            }`}
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateBoxMut.mutate({ id: df.id, review_status: 'rejected' })
+                            }
+                            className={`min-h-[36px] px-2.5 py-1 rounded-[8px] border type-secondary font-bold cursor-pointer ${
+                              df.review_status === 'rejected'
+                                ? 'bg-rose-700 text-white border-rose-700'
+                                : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-main)]'
+                            }`}
+                          >
+                            Reject
+                          </button>
+                          <select
+                            aria-label={`Correction status for ${df.title}`}
+                            value={df.resolution_status ?? 'open'}
+                            onChange={(e) =>
+                              updateBoxMut.mutate({
+                                id: df.id,
+                                resolution_status: e.target.value as
+                                  'open' | 'in_progress' | 'resolved',
+                              })
+                            }
+                            className="min-h-[36px] px-2 py-1 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-panel)] type-secondary text-[var(--text-main)]"
+                          >
+                            <option value="open">Open</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                          </select>
+                          <button
+                            type="button"
+                            aria-label={`Delete box ${df.title}`}
+                            onClick={() => deleteBoxMut.mutate(df.id)}
+                            className="min-h-[36px] min-w-[36px] rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+                            title="Delete box"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                     {canEdit && (
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateBoxMut.mutate({ id: df.id, review_status: 'confirmed' })
-                          }
-                          className={`min-h-[36px] px-2.5 py-1 rounded-[8px] border type-secondary font-bold cursor-pointer ${
-                            df.review_status === 'confirmed'
-                              ? 'bg-emerald-700 text-white border-emerald-700'
-                              : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-main)]'
-                          }`}
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateBoxMut.mutate({ id: df.id, review_status: 'rejected' })
-                          }
-                          className={`min-h-[36px] px-2.5 py-1 rounded-[8px] border type-secondary font-bold cursor-pointer ${
-                            df.review_status === 'rejected'
-                              ? 'bg-rose-700 text-white border-rose-700'
-                              : 'bg-[var(--bg-panel)] border-[var(--border-thin)] text-[var(--text-main)]'
-                          }`}
-                        >
-                          Reject
-                        </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-[var(--border-thin)] type-secondary">
                         <select
-                          aria-label={`Correction status for ${df.title}`}
-                          value={df.resolution_status ?? 'open'}
+                          aria-label={`Link floor level for ${df.title}`}
+                          value={df.level_id ?? ''}
                           onChange={(e) =>
                             updateBoxMut.mutate({
                               id: df.id,
-                              resolution_status: e.target.value as
-                                'open' | 'in_progress' | 'resolved',
+                              level_id: e.target.value || null,
                             })
                           }
-                          className="min-h-[40px] px-2 py-1 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-panel)] type-secondary text-[var(--text-main)]"
+                          className="min-h-[34px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)]"
                         >
-                          <option value="open">Open</option>
-                          <option value="in_progress">In Progress</option>
-                          <option value="resolved">Resolved</option>
+                          <option value="">Link Floor Level (None)</option>
+                          {projectLevels.map((lv) => (
+                            <option key={lv.id} value={lv.id}>
+                              {lv.name}
+                            </option>
+                          ))}
                         </select>
-                        <button
-                          type="button"
-                          aria-label={`Delete box ${df.title}`}
-                          onClick={() => deleteBoxMut.mutate(df.id)}
-                          className="min-h-[40px] min-w-[40px] rounded-[8px] hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-800 dark:text-rose-300 flex items-center justify-center cursor-pointer"
-                          title="Delete box"
+                        <select
+                          aria-label={`Link 3D element for ${df.title}`}
+                          value={df.element_id ?? ''}
+                          onChange={(e) =>
+                            updateBoxMut.mutate({
+                              id: df.id,
+                              element_id: e.target.value || null,
+                            })
+                          }
+                          className="min-h-[34px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)]"
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                          <option value="">Link 3D Element (None)</option>
+                          {projectElements.slice(0, 60).map((el) => (
+                            <option key={el.id} value={el.id}>
+                              {el.name}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          aria-label={`Assign engineer for ${df.title}`}
+                          defaultValue={df.assigned_to ?? ''}
+                          onBlur={(e) => {
+                            const val = e.target.value.trim();
+                            if (val !== (df.assigned_to ?? '')) {
+                              updateBoxMut.mutate({ id: df.id, assigned_to: val || null });
+                            }
+                          }}
+                          placeholder="Assign engineer (e.g., Priya N.)"
+                          className="min-h-[34px] px-2 rounded bg-[var(--bg-panel)] border border-[var(--border-thin)]"
+                        />
                       </div>
                     )}
                   </div>

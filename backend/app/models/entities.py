@@ -75,6 +75,7 @@ class Project(Base):
     rms_error_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
     telemetry_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     trend_4d_json: Mapped[list[float]] = mapped_column(JSON, nullable=False, default=list)
+    boq_rates_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     created_by: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -309,6 +310,13 @@ class Defect(Base):
     photo_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("photos.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    element_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("elements.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    level_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("levels.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    assigned_to: Mapped[str | None] = mapped_column(String(120), nullable=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     defect_type: Mapped[str] = mapped_column(String(64), nullable=False, default="Structural Crack")
     severity: Mapped[str] = mapped_column(String(24), nullable=False, default="minor", index=True)
@@ -461,3 +469,20 @@ class BackgroundJob(Base):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class AiChatMessage(Base):
+    __tablename__ = "ai_chat_messages"
+    __table_args__ = (Index("ix_ai_chat_proj_created", "project_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    role: Mapped[str] = mapped_column(String(24), nullable=False, default="user")
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

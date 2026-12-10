@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import {
   Calculator,
   Check,
   ChevronDown,
   CloudSun,
+  Cpu,
   Maximize2,
   Mountain,
   Paintbrush,
@@ -12,6 +14,7 @@ import {
   Trees,
   Undo2,
 } from 'lucide-react';
+import { api } from '../../api/client';
 import type { ElementItem, LevelItem } from '../../api/types';
 import { ModelHealthPanel } from '../ModelHealthPanel';
 import type { BuildingMeasurementsSummary } from '../../viewer/buildingMeasurements';
@@ -25,6 +28,7 @@ import type { BuildingCostAnalysis } from '../../viewer/materialCostEstimator';
 import { ThreeViewportPane } from '../../viewer/ThreeViewportPane';
 
 interface WorkstationBuildAiTabProps {
+  projectId?: string;
   levels: LevelItem[];
   canEdit: boolean;
   buildName: string;
@@ -83,6 +87,7 @@ interface WorkstationBuildAiTabProps {
 }
 
 export function WorkstationBuildAiTab({
+  projectId,
   levels,
   canEdit,
   buildName,
@@ -137,6 +142,26 @@ export function WorkstationBuildAiTab({
   onSave3dSnapshot,
   onToggleDimensions,
 }: WorkstationBuildAiTabProps) {
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiAnswer, setAiAnswer] = useState<string | null>(null);
+  const [aiStreaming, setAiStreaming] = useState(false);
+
+  async function handleBuildAiQuestion() {
+    const q = aiPrompt.trim();
+    if (!q || !projectId || aiStreaming) return;
+    setAiStreaming(true);
+    setAiAnswer('');
+    try {
+      await api.streamAiChat({ project_id: projectId, question: q }, (delta) =>
+        setAiAnswer((prev) => (prev ?? '') + delta)
+      );
+      setAiPrompt('');
+    } catch (err) {
+      setAiAnswer(err instanceof Error ? err.message : 'Unable to ask Build AI right now.');
+    } finally {
+      setAiStreaming(false);
+    }
+  }
   const activeTopFloor = buildFloors[buildFloors.length - 1];
 
   return (
@@ -765,6 +790,41 @@ export function WorkstationBuildAiTab({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+        {projectId && (
+          <div className="shrink-0 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] p-3 space-y-2">
+            <div className="flex items-center gap-2 type-secondary font-bold text-[var(--text-main)]">
+              <Cpu className="w-4 h-4 text-[var(--accent)]" />
+              <span>Build AI Structural Assistant</span>
+            </div>
+            <div className="flex gap-2">
+              <input
+                aria-label="Ask Build AI about floors or cost"
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && aiPrompt.trim() && !aiStreaming) {
+                    void handleBuildAiQuestion();
+                  }
+                }}
+                placeholder="Ask about slab concrete, spans, or footing sizing..."
+                className="flex-1 min-h-[36px] px-2.5 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)] type-secondary"
+              />
+              <button
+                type="button"
+                disabled={aiStreaming || !aiPrompt.trim()}
+                onClick={() => void handleBuildAiQuestion()}
+                className="min-h-[36px] px-3 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] type-secondary font-bold cursor-pointer disabled:opacity-50"
+              >
+                {aiStreaming ? 'Thinking...' : 'Ask AI'}
+              </button>
+            </div>
+            {aiAnswer !== null && (
+              <div className="p-2 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-thin)] type-secondary whitespace-pre-wrap text-[var(--text-main)] max-h-28 overflow-y-auto">
+                {aiAnswer || 'Streaming response...'}
+              </div>
+            )}
           </div>
         )}
       </div>

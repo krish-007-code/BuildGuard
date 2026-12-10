@@ -1,8 +1,11 @@
 import type {
+  AiChatMessageOut,
   AiDiagnoseOut,
   AlignmentRunOut,
   AuditEntryOut,
+  BackgroundJobOut,
   BimModelOut,
+  BoqRatesInput,
   BuildDesignOut,
   BuildFloorSpec,
   DashboardSummary,
@@ -13,6 +16,7 @@ import type {
   PhotoOut,
   PhotoToBimResult,
   Project,
+  ProjectAssumptionsInput,
   ProjectCreateInput,
   ProjectTree,
   ReportOut,
@@ -21,6 +25,7 @@ import type {
   ToleranceSettings,
   TokenResponse,
   User,
+  UserRole,
 } from './types';
 
 const TOKEN_KEY = 'bg_access_token';
@@ -61,6 +66,7 @@ async function tryRefreshAccessToken(): Promise<boolean> {
       const resp = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ refresh_token: refresh }),
       });
       if (!resp.ok) {
@@ -107,7 +113,11 @@ async function request<T>(path: string, init: RequestInit = {}, allowRefresh = t
   let resp: Response | null = null;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      resp = await fetch(`${API_BASE}/api/v1${path}`, { ...init, headers });
+      resp = await fetch(`${API_BASE}/api/v1${path}`, {
+        ...init,
+        headers,
+        credentials: 'include',
+      });
       if (![502, 503, 504].includes(resp.status) || attempt === maxRetries) {
         break;
       }
@@ -192,6 +202,29 @@ export const api = {
     request<TokenResponse>('/auth/otp/login', {
       method: 'POST',
       body: JSON.stringify({ email, code }),
+    }),
+
+  requestPasswordReset: (email: string) =>
+    request<{ message: string; smtp_configured?: boolean; dev_reset_token?: string }>(
+      '/auth/password-reset/request',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }
+    ),
+
+  confirmPasswordReset: (token: string, new_password: string) =>
+    request<{ status: string }>('/auth/password-reset/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ token, new_password }),
+    }),
+
+  adminListUsers: () => request<User[]>('/auth/admin/users'),
+
+  adminUpdateUser: (userId: string, payload: { role?: UserRole; is_active?: boolean }) =>
+    request<User>(`/auth/admin/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     }),
 
   updatePrivacyConsent: (external_ai_consent: boolean) =>
@@ -282,6 +315,45 @@ export const api = {
     });
   },
 
+  startPhotoToBimJob: (
+    file: File,
+    opts?: {
+      projectName?: string;
+      location?: string;
+      projectId?: string;
+      knownHeightM?: number;
+      knownFloorHeightM?: number;
+      knownWidthM?: number;
+      externalAiConsent?: boolean;
+    }
+  ) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (opts?.projectName) fd.append('project_name', opts.projectName);
+    if (opts?.location) fd.append('location', opts.location);
+    if (opts?.projectId) fd.append('project_id', opts.projectId);
+    if (opts?.knownHeightM) fd.append('known_height_m', String(opts.knownHeightM));
+    if (opts?.knownFloorHeightM) fd.append('known_floor_height_m', String(opts.knownFloorHeightM));
+    if (opts?.knownWidthM) fd.append('known_width_m', String(opts.knownWidthM));
+    if (opts?.externalAiConsent) fd.append('external_ai_consent', 'true');
+    return request<BackgroundJobOut>('/jobs/from-photo', {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  updateProjectAssumptions: (projectId: string, payload: ProjectAssumptionsInput) =>
+    request<Record<string, unknown>>(`/projects/${projectId}/assumptions`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  updateProjectBoqRates: (projectId: string, payload: BoqRatesInput) =>
+    request<Project>(`/projects/${projectId}/boq-rates`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
   cloneProject: (id: string) => request<Project>(`/projects/${id}/clone`, { method: 'POST' }),
 
   deleteProjectPhoto: (id: string) =>
@@ -300,8 +372,7 @@ export const api = {
     });
   },
 
-  listProjectModels: (projectId: string) =>
-    request<BimModelOut[]>(`/models/project/${projectId}`),
+  listProjectModels: (projectId: string) => request<BimModelOut[]>(`/models/project/${projectId}`),
 
   listProjectScans: (projectId: string) => request<ScanOut[]>(`/scans/project/${projectId}`),
 
@@ -419,11 +490,34 @@ export const api = {
 
   listReports: (projectId: string) => request<ReportOut[]>(`/reports/project/${projectId}`),
 
-  generateReport: (projectId: string, title: string, snapshots_b64: string[]) =>
+  generateReport: (
+    projectId: string,
+    title: string,
+    snapshots_b64: string[],
+    report_type: 'audit' | 'site_inspection' = 'audit'
+  ) =>
     request<ReportOut>(`/reports/generate/${projectId}`, {
       method: 'POST',
-      body: JSON.stringify({ title, snapshots_b64 }),
+      body: JSON.stringify({ title, report_type, snapshots_b64 }),
     }),
+
+  exportProjectPptxBlob: async (
+    projectId: string,
+    title: string,
+    snapshots_b64: string[]
+  ): Promise<Blob> => {
+    const token = getStoredToken();
+    const headers = new Headers({ 'Content-Type': 'application/json' });
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const resp = await fetch(`${API_BASE}/api/v1/reports/export/${projectId}/pptx`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify({ title, snapshots_b64 }),
+    });
+    if (!resp.ok) throw new ApiError(resp.status, `Failed to export PPTX (HTTP ${resp.status})`);
+    return resp.blob();
+  },
 
   downloadReportBlob: async (reportId: string): Promise<Blob> => {
     const token = getStoredToken();
@@ -441,32 +535,18 @@ export const api = {
     return resp.blob();
   },
 
-  enqueueReportJob: (projectId: string, title: string, snapshots_b64: string[]) =>
-    request<{
-      id: string;
-      project_id: string | null;
-      job_type: string;
-      status: string;
-      progress_pct: number;
-      message: string;
-      result_json: Record<string, unknown>;
-      error_message?: string | null;
-    }>(`/jobs/reports/generate/${projectId}`, {
+  enqueueReportJob: (
+    projectId: string,
+    title: string,
+    snapshots_b64: string[],
+    report_type: 'audit' | 'site_inspection' = 'audit'
+  ) =>
+    request<BackgroundJobOut>(`/jobs/reports/generate/${projectId}`, {
       method: 'POST',
-      body: JSON.stringify({ title, snapshots_b64 }),
+      body: JSON.stringify({ title, report_type, snapshots_b64 }),
     }),
 
-  getJobStatus: (jobId: string) =>
-    request<{
-      id: string;
-      project_id: string | null;
-      job_type: string;
-      status: string;
-      progress_pct: number;
-      message: string;
-      result_json: Record<string, unknown>;
-      error_message?: string | null;
-    }>(`/jobs/${jobId}`),
+  getJobStatus: (jobId: string) => request<BackgroundJobOut>(`/jobs/${jobId}`),
 
   listPhotos: (projectId: string) => request<PhotoOut[]>(`/photos/project/${projectId}`),
 
@@ -486,6 +566,8 @@ export const api = {
   createDefect: (payload: {
     project_id: string;
     photo_id: string;
+    element_id?: string | null;
+    level_id?: string | null;
     title: string;
     defect_type: string;
     severity: 'critical' | 'minor' | 'missing' | 'uncertain';
@@ -494,7 +576,8 @@ export const api = {
     bbox_w_pct: number;
     bbox_h_pct: number;
     metric_label?: string;
-    source?: 'manual' | 'opencv_experimental';
+    source?: 'manual' | 'opencv_experimental' | 'gemini_vision';
+    assigned_to?: string | null;
     notes?: string;
   }) =>
     request<DefectOut>('/defects', {
@@ -508,6 +591,9 @@ export const api = {
       resolution_status?: 'open' | 'in_progress' | 'resolved';
       review_status?: 'unreviewed' | 'confirmed' | 'rejected';
       severity?: 'critical' | 'minor' | 'missing' | 'uncertain';
+      element_id?: string | null;
+      level_id?: string | null;
+      assigned_to?: string | null;
       notes?: string;
     }
   ) =>
@@ -563,6 +649,87 @@ export const api = {
         ...(context ? { context } : {}),
       }),
     }),
+
+  listAiHistory: (projectId: string) => request<AiChatMessageOut[]>(`/ai/history/${projectId}`),
+
+  clearAiHistory: (projectId: string) =>
+    request<void>(`/ai/history/${projectId}`, { method: 'DELETE' }),
+
+  streamAiChat: async (
+    payload: {
+      project_id: string;
+      element_id?: string | null;
+      question: string;
+      context?: InspectionUserContext;
+    },
+    onDelta: (delta: string) => void,
+    signal?: AbortSignal
+  ): Promise<{ mode: string; fallback_used: boolean; fallback_reason: string }> => {
+    const token = getStoredToken();
+    const headers = new Headers({ 'Content-Type': 'application/json' });
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const resp = await fetch(`${API_BASE}/api/v1/ai/chat/stream`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      signal,
+      body: JSON.stringify({
+        project_id: payload.project_id,
+        element_id: payload.element_id ?? null,
+        question: payload.question,
+        run_floor_audit: false,
+        ...(payload.context ? { context: payload.context } : {}),
+      }),
+    });
+    if (!resp.ok) {
+      let msg = `AI stream failed (HTTP ${resp.status})`;
+      try {
+        const d = (await resp.json()) as { detail?: string };
+        if (d?.detail) msg = d.detail;
+      } catch {
+        // ignore non-JSON
+      }
+      throw new ApiError(resp.status, msg);
+    }
+    const reader = resp.body?.getReader();
+    if (!reader) {
+      throw new Error('Streaming reader not supported in this browser.');
+    }
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finalMeta = { mode: 'rule_based', fallback_used: false, fallback_reason: '' };
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        try {
+          const parsed = JSON.parse(trimmed.slice(5).trim()) as {
+            delta?: string;
+            done?: boolean;
+            mode?: string;
+            fallback_used?: boolean;
+            fallback_reason?: string;
+          };
+          if (parsed.delta) onDelta(parsed.delta);
+          if (parsed.done) {
+            finalMeta = {
+              mode: parsed.mode ?? 'rule_based',
+              fallback_used: Boolean(parsed.fallback_used),
+              fallback_reason: parsed.fallback_reason ?? '',
+            };
+          }
+        } catch {
+          // ignore partial SSE line
+        }
+      }
+    }
+    return finalMeta;
+  },
 
   listBuildDesigns: (projectId: string) =>
     request<BuildDesignOut[]>(`/build-designs/project/${projectId}`),

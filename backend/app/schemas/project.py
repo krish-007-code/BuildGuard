@@ -90,6 +90,30 @@ class ElementOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class BoqRatesUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    concrete_inr_m3: float = Field(default=7600.0, ge=500.0, le=500000.0)
+    steel_inr_tonne: float = Field(default=69500.0, ge=1000.0, le=2000000.0)
+    glazing_inr_m2: float = Field(default=4850.0, ge=200.0, le=200000.0)
+    finishing_inr_m2: float = Field(default=14500.0, ge=500.0, le=500000.0)
+
+
+class ProjectAssumptionsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    floors: int = Field(default=3, ge=1, le=20)
+    plot_width: float = Field(default=12.0, ge=4.0, le=100.0)
+    plot_depth: float = Field(default=10.5, ge=4.0, le=100.0)
+    floor_height_m: float = Field(default=3.2, ge=2.4, le=6.0)
+    footprint_shape: Literal[
+        "rectangle", "l-shape", "u-shape", "t-shape", "h-shape", "hexagon", "y-wing", "cylinder"
+    ] = "rectangle"
+    structural_system: Literal["rcc", "steel", "composite"] = "rcc"
+    foundation_type: Literal["raft", "piles", "footings"] = "raft"
+    wall_material: str = Field(default="Brick / AAC Block", min_length=2, max_length=64)
+
+
 class ProjectOut(ProjectBase):
     id: str
     is_demo: bool
@@ -102,6 +126,7 @@ class ProjectOut(ProjectBase):
     rms_error_mm: float | None
     telemetry_json: dict[str, Any]
     trend_4d_json: list[float]
+    boq_rates_json: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
     level_count: int = 0

@@ -1,26 +1,43 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 UserRole = Literal["admin", "engineer", "viewer"]
 PublicRegisterRole = Literal["engineer", "viewer"]
 
 
+def _check_email_format(value: str) -> str:
+    cleaned = value.strip().lower()
+    if "@" not in cleaned or "." not in cleaned.split("@", 1)[-1] or len(cleaned) < 5:
+        raise ValueError("Enter a valid email address")
+    return cleaned
+
+
 class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(min_length=3, max_length=255)
+    email: str = Field(min_length=5, max_length=255)
     password: str = Field(min_length=4, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def _val_email(cls, v: str) -> str:
+        return _check_email_format(v)
 
 
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(min_length=3, max_length=255)
+    email: str = Field(min_length=5, max_length=255)
     full_name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=10, max_length=128)
     role: PublicRegisterRole = "engineer"
+
+    @field_validator("email")
+    @classmethod
+    def _val_email(cls, v: str) -> str:
+        return _check_email_format(v)
 
 
 class AdminCreateUserRequest(BaseModel):
@@ -94,10 +111,17 @@ class TokenResponse(BaseModel):
     dev_verification_otp: str | None = None
 
 
+class AdminUpdateUserRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: UserRole | None = None
+    is_active: bool | None = None
+
+
 class RefreshRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    refresh_token: str = Field(min_length=16, max_length=2048)
+    refresh_token: str | None = Field(default=None, min_length=16, max_length=2048)
 
 
 class LogoutRequest(BaseModel):

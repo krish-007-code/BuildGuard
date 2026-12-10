@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,7 +9,10 @@ import {
   Download,
   FileText,
   Layers,
+  MessageSquare,
+  RotateCcw,
   SlidersHorizontal,
+  Trash2,
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -255,10 +258,75 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
   const [pendingElementId, setPendingElementId] = useState<string | null>(null);
   const [liveDiagnosis, setLiveDiagnosis] = useState<AiDiagnoseOut | null>(null);
   const [context, setContext] = useState<InspectionUserContext>(DEFAULT_CONTEXT);
+  const [streamingReply, setStreamingReply] = useState<string>('');
+  const [streamingActive, setStreamingActive] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [lastAskedQuestion, setLastAskedQuestion] = useState<string>('');
+  const [streamMetaNote, setStreamMetaNote] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const streamAbortRef = useRef<AbortController | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerDialogRef = useRef<HTMLDivElement>(null);
   useDialogAccessibility(open, onClose, drawerDialogRef);
+
+  const historyQuery = useQuery({
+    queryKey: ['ai-chat-history', project.id],
+    queryFn: () => api.listAiHistory(project.id),
+    enabled: open && Boolean(project.id),
+    refetchOnWindowFocus: false,
+  });
+
+  const handleAskStream = useCallback(
+    async (rawQ: string) => {
+      const q = rawQ.trim();
+      if (!q || streamingActive) return;
+      streamAbortRef.current?.abort();
+      const ctrl = new AbortController();
+      streamAbortRef.current = ctrl;
+      setLastAskedQuestion(q);
+      setStreamError(null);
+      setStreamingReply('');
+      setStreamingActive(true);
+      setQuestion('');
+      try {
+        const meta = await api.streamAiChat(
+          {
+            project_id: project.id,
+            element_id: selectedElement?.id ?? null,
+            question: q,
+            context,
+          },
+          (delta) => {
+            setStreamingReply((prev) => prev + delta);
+          },
+          ctrl.signal
+        );
+        if (meta.fallback_reason) {
+          setStreamMetaNote(meta.fallback_reason);
+        } else {
+          setStreamMetaNote(null);
+        }
+        await qc.invalidateQueries({ queryKey: ['ai-chat-history', project.id] });
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setStreamError(
+          err instanceof Error ? err.message : 'Unable to stream AI Inspector response.'
+        );
+      } finally {
+        setStreamingActive(false);
+        setStreamingReply('');
+      }
+    },
+    [context, project.id, qc, selectedElement?.id, streamingActive]
+  );
+
+  const clearHistoryMut = useMutation({
+    mutationFn: () => api.clearAiHistory(project.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['ai-chat-history', project.id] });
+      notify('Cleared saved AI Inspector conversation history.');
+    },
+  });
 
   const diagMut = useMutation({
     mutationFn: ({
@@ -599,9 +667,17 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
             {diagMut.isError && (
               <div
                 role="alert"
-                className="p-4 rounded-[12px] border border-rose-700/40 bg-rose-50 text-rose-800 dark:bg-rose-950/75 dark:text-rose-200 type-secondary"
+                className="p-4 rounded-[12px] border border-rose-700/40 bg-rose-50 text-rose-800 dark:bg-rose-950/75 dark:text-rose-200 type-secondary flex items-center justify-between gap-2"
               >
-                Unable to complete AI inspection right now. Please try again.
+                <span>Unable to complete AI inspection right now.</span>
+                <button
+                  type="button"
+                  onClick={() => diagMut.mutate({ qOverride: '', runAudit: true })}
+                  className="min-h-[32px] px-3 rounded-[8px] border border-rose-700/40 bg-white/80 dark:bg-black/30 font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Retry</span>
+                </button>
               </div>
             )}
 
@@ -794,13 +870,86 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
             ) : null}
           </div>
 
-          {/* Optional Question Re-Analysis */}
-          <div className="space-y-2 pt-3 border-t border-[var(--border-thin)]">
+          {/* Optional Streaming Q&A + Persisted Chat History */}
+          <div className="space-y-3 pt-3 border-t border-[var(--border-thin)]">
+            <div className="flex items-center justify-between">
+              <span className="type-secondary font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                <MessageSquare className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+                <span>AI Inspector Chat History</span>
+              </span>
+              {canEdit && (historyQuery.data?.length ?? 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => clearHistoryMut.mutate()}
+                  className="type-secondary text-[var(--text-muted)] hover:text-rose-700 flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear</span>
+                </button>
+              )}
+            </div>
+
+            {streamMetaNote && (
+              <div className="px-3 py-1.5 rounded-[8px] bg-[var(--amber-soft)] border border-[var(--amber-border)] text-[var(--amber-accent)] type-secondary">
+                {streamMetaNote}
+              </div>
+            )}
+
+            {(historyQuery.data?.length ?? 0) > 0 || streamingActive ? (
+              <div className="space-y-2 max-h-56 overflow-y-auto p-2 rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-thin)]">
+                {(historyQuery.data ?? []).map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`p-2.5 rounded-[8px] type-secondary whitespace-pre-wrap ${
+                      msg.role === 'user'
+                        ? 'bg-[var(--bg-panel)] border border-[var(--border-thin)] text-[var(--text-main)] font-bold'
+                        : 'bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--text-main)]'
+                    }`}
+                  >
+                    <div className="text-[11px] uppercase tracking-wide text-[var(--text-muted)] mb-1">
+                      {msg.role === 'user' ? 'Engineer Question' : 'AI Inspector'}
+                    </div>
+                    {msg.content}
+                  </div>
+                ))}
+                {streamingActive && (
+                  <div className="p-2.5 rounded-[8px] type-secondary whitespace-pre-wrap bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--text-main)]">
+                    <div className="text-[11px] uppercase tracking-wide text-[var(--text-muted)] mb-1">
+                      AI Inspector (streaming...)
+                    </div>
+                    {streamingReply || 'Analyzing project context...'}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="type-secondary text-[var(--text-muted)]">
+                Ask about cracks, tolerances, deviations, remedial fixes, or cost summary.
+              </div>
+            )}
+
+            {streamError && (
+              <div
+                role="alert"
+                className="p-2.5 rounded-[8px] border border-rose-700/40 bg-rose-50 dark:bg-rose-950/75 text-rose-800 dark:text-rose-200 type-secondary flex items-center justify-between gap-2"
+              >
+                <span>{streamError}</span>
+                {lastAskedQuestion && (
+                  <button
+                    type="button"
+                    onClick={() => void handleAskStream(lastAskedQuestion)}
+                    className="px-2.5 py-1 rounded border border-rose-700/40 font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Retry
+                  </button>
+                )}
+              </div>
+            )}
+
             <label
               htmlFor="ai-question-input"
               className="block type-secondary text-[var(--text-muted)]"
             >
-              Ask specific inspection question (optional)
+              Ask specific inspection question (streaming)
             </label>
             <div className="flex gap-2">
               <input
@@ -809,8 +958,8 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
                 maxLength={500}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !diagMut.isPending) {
-                    diagMut.mutate({ qOverride: question, runAudit: false });
+                  if (e.key === 'Enter' && !streamingActive && question.trim()) {
+                    void handleAskStream(question);
                   }
                 }}
                 placeholder="Explain variance and next check"
@@ -818,11 +967,11 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
               />
               <button
                 type="button"
-                disabled={diagMut.isPending}
-                onClick={() => diagMut.mutate({ qOverride: question, runAudit: false })}
+                disabled={streamingActive || !question.trim()}
+                onClick={() => void handleAskStream(question)}
                 className="min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
-                Ask
+                {streamingActive ? '...' : 'Ask'}
               </button>
             </div>
           </div>

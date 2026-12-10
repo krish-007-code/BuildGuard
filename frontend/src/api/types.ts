@@ -43,6 +43,7 @@ export interface Project {
   rms_error_mm: number | null;
   telemetry_json: Record<string, unknown>;
   trend_4d_json: number[];
+  boq_rates_json?: Record<string, number>;
   created_at: string;
   updated_at: string;
   level_count: number;
@@ -271,6 +272,8 @@ export interface DefectOut {
   id: string;
   project_id: string;
   photo_id: string;
+  element_id?: string | null;
+  level_id?: string | null;
   title: string;
   defect_type: string;
   severity: 'critical' | 'minor' | 'missing' | 'uncertain';
@@ -279,12 +282,51 @@ export interface DefectOut {
   bbox_w_pct: number;
   bbox_h_pct: number;
   metric_label: string;
-  source: 'manual' | 'opencv_experimental';
+  source: 'manual' | 'opencv_experimental' | 'gemini_vision';
   resolution_status?: 'open' | 'in_progress' | 'resolved';
   confidence?: number;
   review_status?: 'unreviewed' | 'confirmed' | 'rejected' | string;
+  assigned_to?: string | null;
   notes: string;
   created_at: string;
+}
+
+export interface AiChatMessageOut {
+  id: string;
+  project_id: string;
+  role: 'user' | 'assistant' | string;
+  content: string;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface BackgroundJobOut {
+  id: string;
+  project_id: string | null;
+  job_type: string;
+  status: 'queued' | 'running' | 'completed' | 'failed' | string;
+  progress_pct: number;
+  message: string;
+  result_json: Record<string, unknown>;
+  error_message?: string | null;
+}
+
+export interface ProjectAssumptionsInput {
+  floors: number;
+  plot_width: number;
+  plot_depth: number;
+  floor_height_m: number;
+  footprint_shape: string;
+  structural_system: 'rcc' | 'steel' | 'composite';
+  foundation_type: 'raft' | 'piles' | 'footings';
+  wall_material: string;
+}
+
+export interface BoqRatesInput {
+  concrete_inr_m3: number;
+  steel_inr_tonne: number;
+  glazing_inr_m2: number;
+  finishing_inr_m2: number;
 }
 
 export type PersonaRole =
@@ -449,6 +491,8 @@ export interface BuildDesignOut {
 
 export interface PhotoDetectedDefectOut {
   id: string;
+  element_id?: string | null;
+  level_id?: string | null;
   title: string;
   defect_type: string;
   severity: 'critical' | 'minor' | 'missing' | 'uncertain' | string;
@@ -459,6 +503,7 @@ export interface PhotoDetectedDefectOut {
   bbox_h_pct: number;
   confidence?: number;
   review_status?: 'unreviewed' | 'confirmed' | 'rejected' | string;
+  assigned_to?: string | null;
   notes: string;
   source: string;
 }
@@ -470,6 +515,7 @@ export interface PhotoToBimResult {
   analysis_mode: 'gemini_vision' | 'opencv_photogrammetry' | string;
   summary: string;
   floors: number;
+  floor_height_m?: number;
   footprint_shape: string;
   structural_system: string;
   scaled?: boolean;

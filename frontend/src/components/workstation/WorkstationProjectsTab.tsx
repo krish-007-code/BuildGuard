@@ -125,8 +125,8 @@ export function WorkstationProjectsTab({
                       {p.category}
                     </span>
                     {isSample && (
-                      <span className="absolute top-2 right-2 px-2.5 py-1 rounded-[8px] type-secondary font-bold bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-thin)]">
-                        Sample project
+                      <span className="absolute top-2 right-2 px-2.5 py-1 rounded-[8px] type-secondary font-bold bg-[var(--amber-soft)] text-[var(--amber-accent)] border border-[var(--amber-border)]">
+                        Demo
                       </span>
                     )}
                   </div>

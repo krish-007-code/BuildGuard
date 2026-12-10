@@ -20,7 +20,7 @@ from app.core.database import get_db
 from app.core.guardrails import sanitize_and_validate_image_bytes
 from app.core.storage import load_artifact_bytes, store_artifact_bytes
 from app.core.upload_utils import read_upload_bounded
-from app.models.entities import Defect, Element, Photo, User
+from app.models.entities import Defect, Element, Level, Photo, User
 from app.services.audit import record_audit
 from app.services.photo_bim_service import extract_surface_defect_candidates, is_likely_ui_screenshot
 
@@ -48,6 +48,8 @@ class DefectCreate(BaseModel):
 
     project_id: str
     photo_id: str
+    element_id: str | None = None
+    level_id: str | None = None
     title: str = Field(min_length=1, max_length=200)
     defect_type: str = Field(default="Structural Crack", max_length=64)
     severity: str = Field(default="minor", pattern="^(critical|minor|missing|uncertain)$")
@@ -59,6 +61,7 @@ class DefectCreate(BaseModel):
     source: str = Field(default="manual", pattern="^(manual|opencv_experimental|gemini_vision)$")
     confidence: float = Field(default=0.75, ge=0.0, le=1.0)
     review_status: Literal["unreviewed", "confirmed", "rejected"] = "unreviewed"
+    assigned_to: str | None = Field(default=None, max_length=120)
     notes: str = Field(default="", max_length=2000)
 
 
@@ -68,6 +71,9 @@ class DefectUpdate(BaseModel):
     resolution_status: Literal["open", "in_progress", "resolved"] | None = None
     review_status: Literal["unreviewed", "confirmed", "rejected"] | None = None
     severity: Literal["critical", "minor", "missing", "uncertain"] | None = None
+    element_id: str | None = None
+    level_id: str | None = None
+    assigned_to: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
 
 
@@ -75,6 +81,8 @@ class DefectOut(BaseModel):
     id: str
     project_id: str
     photo_id: str
+    element_id: str | None = None
+    level_id: str | None = None
     title: str
     defect_type: str
     severity: str
@@ -87,6 +95,7 @@ class DefectOut(BaseModel):
     resolution_status: str = "open"
     confidence: float = 0.5
     review_status: str = "unreviewed"
+    assigned_to: str | None = None
     notes: str
     created_at: datetime
 
@@ -224,9 +233,20 @@ def create_defect_box(
     if photo is None or photo.project_id != payload.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found for project")
 
+    if payload.element_id:
+        el = db.get(Element, payload.element_id)
+        if el is None or el.project_id != payload.project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found for project")
+    if payload.level_id:
+        lv = db.get(Level, payload.level_id)
+        if lv is None or lv.project_id != payload.project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Level not found for project")
+
     df = Defect(
         project_id=payload.project_id,
         photo_id=payload.photo_id,
+        element_id=payload.element_id,
+        level_id=payload.level_id,
         title=payload.title.strip(),
         defect_type=payload.defect_type.strip(),
         severity=payload.severity,
@@ -238,6 +258,7 @@ def create_defect_box(
         source=payload.source,
         confidence=payload.confidence,
         review_status=payload.review_status,
+        assigned_to=payload.assigned_to.strip() if payload.assigned_to else None,
         notes=payload.notes.strip(),
         created_by=current_user.id,
     )
@@ -270,6 +291,14 @@ def update_defect_box(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found")
     _ = get_authorized_project(db, df.project_id, current_user, allow_shared_template=False, require_write=True)
     updates = payload.model_dump(exclude_unset=True)
+    if updates.get("element_id"):
+        el = db.get(Element, str(updates["element_id"]))
+        if el is None or el.project_id != df.project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Element not found for project")
+    if updates.get("level_id"):
+        lv = db.get(Level, str(updates["level_id"]))
+        if lv is None or lv.project_id != df.project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Level not found for project")
     for k, v in updates.items():
         if isinstance(v, str):
             v = v.strip()

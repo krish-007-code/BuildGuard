@@ -136,7 +136,12 @@ describe('Resilience & UI Component Safety', () => {
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'arjun@site.in' },
     });
-    fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: 'StrongPass123!' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
+      target: { value: 'StrongPass123!' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+      target: { value: 'StrongPass123!' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Create account & Enter/i }));
 
     await waitFor(() => {
@@ -280,14 +285,16 @@ describe('Resilience & UI Component Safety', () => {
     expect(onRunManualAlign).not.toHaveBeenCalled();
   });
 
-  it('blocks admin role option in LoginGate registration, supports OTP tab, and generates pillar rebar + plinth/top slabs', () => {
+  it('blocks admin role option in LoginGate registration, supports Forgot Password reset, and generates pillar rebar + plinth/top slabs', () => {
     render(<LoginGate />);
     fireEvent.click(screen.getByRole('tab', { name: /Create Account/i }));
     expect(screen.queryByRole('option', { name: /Admin/i })).toBeNull();
     expect(screen.getByRole('option', { name: /Structural Engineer/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Email \+ OTP/i }));
-    expect(screen.getByRole('button', { name: /Send OTP/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Sign In$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Forgot password\?/i }));
+    expect(screen.getByRole('button', { name: /Send Reset Instructions/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Back to Sign In/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /Privacy & Terms/i }));
     expect(
@@ -354,9 +361,25 @@ describe('Resilience & UI Component Safety', () => {
     vi.spyOn(api, 'listPhotos').mockResolvedValue([mockPhoto]);
     vi.spyOn(api, 'fetchAuthorizedBlobUrl').mockResolvedValue('blob:http://localhost/ph-1');
     vi.spyOn(api, 'listPhotoDefects').mockResolvedValue([]);
-    vi.spyOn(api, 'createProjectFromPhoto')
+    vi.spyOn(api, 'startPhotoToBimJob')
       .mockRejectedValueOnce(new Error('This looks like a screenshot, upload a real site photo'))
       .mockResolvedValueOnce({
+        id: 'job-photo-1',
+        project_id: proj.id,
+        job_type: 'photo_bim',
+        status: 'queued',
+        progress_pct: 10,
+        message: 'Queued...',
+        result_json: {},
+      });
+    vi.spyOn(api, 'getJobStatus').mockResolvedValue({
+      id: 'job-photo-1',
+      project_id: proj.id,
+      job_type: 'photo_bim',
+      status: 'completed',
+      progress_pct: 100,
+      message: '3D BIM model & defects ready',
+      result_json: {
         project: proj,
         bim_model_id: 'bim-1',
         photo_id: 'ph-1',
@@ -380,7 +403,8 @@ describe('Resilience & UI Component Safety', () => {
         confidence: 0.72,
         defects: [],
         disclaimer: 'Not a substitute for a licensed structural/civil engineer survey.',
-      } satisfies PhotoToBimResult);
+      } satisfies PhotoToBimResult,
+    });
     vi.spyOn(api, 'suggestCracksOpencv').mockResolvedValue({
       photo_id: 'ph-1',
       experimental_warning: 'Candidate areas for human review.',

@@ -62,10 +62,10 @@ export function Modals({
   const modalDialogRef = useRef<HTMLFormElement>(null);
   const anyModalOpen = Boolean(
     createModalMode ||
-      settingsModalOpen ||
-      ifcUploadModalOpen ||
-      scanUploadModalOpen ||
-      manualAlignModalOpen,
+    settingsModalOpen ||
+    ifcUploadModalOpen ||
+    scanUploadModalOpen ||
+    manualAlignModalOpen
   );
   const closeAllModals = useCallback(() => {
     setCreateModalMode(null);

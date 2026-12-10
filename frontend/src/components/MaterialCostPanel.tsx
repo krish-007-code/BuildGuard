@@ -1,5 +1,16 @@
 import { memo, useMemo, useState } from 'react';
-import { Calculator, Download, FileText, IndianRupee, DollarSign, Layers, X } from 'lucide-react';
+import {
+  Calculator,
+  Download,
+  FileText,
+  IndianRupee,
+  DollarSign,
+  Layers,
+  Save,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import { api } from '../api/client';
 import type { ElementItem, LevelItem, Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { downloadBlobFile, generateAndDownloadProjectPdf } from '../utils/downloadFile';
@@ -35,10 +46,49 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
   compact = false,
   onClose,
 }: MaterialCostPanelProps) {
+  const user = useWorkstationStore((s) => s.user);
   const notify = useWorkstationStore((s) => s.notify);
+  const canEdit =
+    (user?.role === 'admin' || user?.role === 'engineer') &&
+    !(project?.is_sample || project?.is_demo);
   const [currency, setCurrency] = useState<CostCurrency>('INR');
   const [finishTier, setFinishTier] = useState<FinishTier>('commercial');
   const [costPdfPending, setCostPdfPending] = useState(false);
+  const [ratesSaving, setRatesSaving] = useState(false);
+  const [showRateEditor, setShowRateEditor] = useState(false);
+  const [rateDraft, setRateDraft] = useState<{
+    pid: string;
+    concrete_inr_m3: number;
+    steel_inr_tonne: number;
+    glazing_inr_m2: number;
+    finishing_inr_m2: number;
+  } | null>(null);
+
+  const activeRates = useMemo(() => {
+    const savedRates = project?.boq_rates_json ?? {};
+    const draft = rateDraft && rateDraft.pid === project?.id ? rateDraft : null;
+    return {
+      concrete_inr_m3: draft ? draft.concrete_inr_m3 : Number(savedRates.concrete_inr_m3 ?? 7600),
+      steel_inr_tonne: draft ? draft.steel_inr_tonne : Number(savedRates.steel_inr_tonne ?? 69500),
+      glazing_inr_m2: draft ? draft.glazing_inr_m2 : Number(savedRates.glazing_inr_m2 ?? 4850),
+      finishing_inr_m2: draft
+        ? draft.finishing_inr_m2
+        : Number(savedRates.finishing_inr_m2 ?? 14500),
+    };
+  }, [rateDraft, project?.id, project?.boq_rates_json]);
+
+  async function handleSaveRates() {
+    if (!project?.id || ratesSaving) return;
+    setRatesSaving(true);
+    try {
+      await api.updateProjectBoqRates(project.id, activeRates);
+      notify('Saved custom BOQ unit rates.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to save BOQ rates.');
+    } finally {
+      setRatesSaving(false);
+    }
+  }
 
   const analysis = useMemo(
     () =>
@@ -46,8 +96,9 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
         ...estimatorOverrides,
         currency,
         finishTier,
+        customRates: activeRates,
       }),
-    [elements, project, levels, estimatorOverrides, currency, finishTier]
+    [elements, project, levels, estimatorOverrides, currency, finishTier, activeRates]
   );
 
   const displayName = buildingTitle || analysis.buildingName;
@@ -170,6 +221,17 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
             </button>
           </div>
 
+          {project?.id && (
+            <button
+              type="button"
+              onClick={() => setShowRateEditor((v) => !v)}
+              className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] type-secondary font-bold flex items-center gap-1.5 cad-transition cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4 text-[var(--accent)]" />
+              <span>Edit Rates</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleExportCsv}
@@ -255,6 +317,56 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
             </div>
           </div>
         </div>
+
+        {/* Editable BOQ Unit Rate Table */}
+        {showRateEditor && project?.id && (
+          <div className="p-3 bg-[var(--bg-app)] border border-[var(--accent-border)] rounded-[12px] space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="type-secondary font-bold text-[var(--text-main)]">
+                Editable BOQ Unit Rates (INR base)
+              </span>
+              {canEdit && (
+                <button
+                  type="button"
+                  disabled={ratesSaving}
+                  onClick={() => void handleSaveRates()}
+                  className="min-h-[36px] px-3 py-1 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] type-secondary font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{ratesSaving ? 'Saving...' : 'Save Rates to Project'}</span>
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 type-secondary">
+              {(
+                [
+                  { key: 'concrete_inr_m3', label: 'Concrete (₹/m³)' },
+                  { key: 'steel_inr_tonne', label: 'Steel (₹/tonne)' },
+                  { key: 'glazing_inr_m2', label: 'Glazing (₹/m²)' },
+                  { key: 'finishing_inr_m2', label: 'Finishes (₹/m² GFA)' },
+                ] as const
+              ).map((f) => (
+                <label key={f.key} className="block">
+                  <span className="text-[var(--text-muted)] block mb-1">{f.label}</span>
+                  <input
+                    type="number"
+                    min={200}
+                    max={2000000}
+                    value={activeRates[f.key]}
+                    onChange={(e) =>
+                      setRateDraft({
+                        pid: project.id,
+                        ...activeRates,
+                        [f.key]: Math.max(200, Number(e.target.value) || 0),
+                      })
+                    }
+                    className="w-full min-h-[36px] px-2 py-1 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)] text-[var(--text-main)] cad-tabular"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Itemized Bill of Quantities Table */}
         <div className="bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden">

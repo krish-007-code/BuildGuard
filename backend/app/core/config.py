@@ -81,22 +81,16 @@ class Settings(BaseSettings):
                     "Invalid production configuration: JWT_SECRET_KEY must be a unique >= 32-char secret."
                 )
             if not self.DATABASE_URL.strip():
-                raise RuntimeError(
-                    "Invalid production configuration: DATABASE_URL is required."
-                )
+                raise RuntimeError("Invalid production configuration: DATABASE_URL is required.")
             if self.DATABASE_URL.startswith("sqlite"):
                 raise RuntimeError(
                     "Invalid production configuration: DATABASE_URL must point to Postgres in production."
                 )
             storage_backend = self.STORAGE_BACKEND.strip().lower()
             if storage_backend not in {"s3", "local"}:
-                raise RuntimeError(
-                    "Invalid production configuration: STORAGE_BACKEND must be 's3' or 'local'."
-                )
+                raise RuntimeError("Invalid production configuration: STORAGE_BACKEND must be 's3' or 'local'.")
             if storage_backend == "s3" and not self.S3_BUCKET.strip():
-                raise RuntimeError(
-                    "Invalid production configuration: S3_BUCKET is required when STORAGE_BACKEND='s3'."
-                )
+                raise RuntimeError("Invalid production configuration: S3_BUCKET is required when STORAGE_BACKEND='s3'.")
             if not (self.REDIS_URL and self.REDIS_URL.strip()):
                 raise RuntimeError(
                     "Invalid production configuration: REDIS_URL is required in production for rate limiting."
