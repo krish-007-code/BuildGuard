@@ -8,6 +8,7 @@ import { downloadAuthorizedFile, generateAndDownloadProjectPdf } from '../utils/
 import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { captureSharedViewportSnapshot } from '../viewer/SharedCanvasHost';
 import { MaterialCostPanel } from './MaterialCostPanel';
+import { ModelHealthPanel } from './ModelHealthPanel';
 
 interface ReportsViewProps {
   project: Project;
@@ -130,6 +131,11 @@ export function ReportsView({
             <button
               type="button"
               disabled={genMut.isPending}
+              title={
+                genMut.isPending
+                  ? 'PDF report generation is in progress...'
+                  : 'Generate & download multi-page inspection audit PDF'
+              }
               onClick={() => genMut.mutate()}
               className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
             >
@@ -138,6 +144,9 @@ export function ReportsView({
           </div>
         )}
       </div>
+
+      {/* Pre-export Revit-style Model Health Check */}
+      <ModelHealthPanel elements={elements} levels={levels} />
 
       {/* Selected Building Analysis Card */}
       <div className="stitch-card p-4 space-y-3">

@@ -624,7 +624,11 @@ export function ThreeViewportPane({
                   ? 'border-[var(--amber-accent)] text-[var(--amber-accent)] bg-[var(--amber-soft)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-thin)] text-[var(--text-muted)]'
               }`}
-              title="Isolate selected"
+              title={
+                selectedElementIds.length === 0
+                  ? 'Select an element in the 3D view first to isolate'
+                  : 'Isolate selected'
+              }
             >
               <Focus className="w-4 h-4" />
             </button>
@@ -633,7 +637,11 @@ export function ThreeViewportPane({
               disabled={selectedElementIds.length === 0}
               onClick={hideSelected}
               className="min-h-[40px] min-w-[40px] px-2 rounded-[8px] border border-[var(--border-thin)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center cad-transition cursor-pointer disabled:opacity-40"
-              title="Hide selected"
+              title={
+                selectedElementIds.length === 0
+                  ? 'Select an element in the 3D view first to hide'
+                  : 'Hide selected'
+              }
             >
               <EyeOff className="w-4 h-4" />
             </button>

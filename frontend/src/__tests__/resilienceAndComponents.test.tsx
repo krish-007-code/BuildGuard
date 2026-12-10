@@ -10,8 +10,11 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoginGate } from '../components/LoginGate';
 import { MaterialCostPanel } from '../components/MaterialCostPanel';
 import { Modals } from '../components/Modals';
+import { ModelHealthPanel } from '../components/ModelHealthPanel';
+import { WorkstationBuildAiTab } from '../components/workstation/WorkstationBuildAiTab';
 import { WorkstationScanCompareTab } from '../components/workstation/WorkstationScanCompareTab';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { analyzeModelHealth } from '../utils/modelHealthCheck';
 import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { computeBuildingMaterialCost } from '../viewer/materialCostEstimator';
 import { ThreeViewportPane } from '../viewer/ThreeViewportPane';
@@ -669,5 +672,220 @@ describe('Resilience & UI Component Safety', () => {
     expect(northImg).toHaveTextContent('N');
     fireEvent.click(screen.getByRole('button', { name: 'Rotate floor plan left 90 degrees' }));
     expect(screen.getByTestId('plan-rotation-readout')).toHaveTextContent('0°');
+  });
+
+  it('catches view crashes in ErrorBoundary with Report issue diagnostics, checks Model Health warnings, and supports Build AI Undo/Redo', () => {
+    // 1. ErrorBoundary + Report issue
+    function ExplodingPanel({ shouldThrow }: { shouldThrow: boolean }) {
+      if (shouldThrow) throw new Error('Simulated WebGL panel fault');
+      return <div>Recovered Panel Content</div>;
+    }
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(
+      <ErrorBoundary viewName="Build AI Workbench" compact>
+        <ExplodingPanel shouldThrow />
+      </ErrorBoundary>
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Build AI Workbench recovered from an unexpected error'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Report issue' }));
+    expect(screen.getByText(/Diagnostic summary/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Simulated WebGL panel fault/).length).toBeGreaterThanOrEqual(2);
+
+    rerender(
+      <ErrorBoundary viewName="Build AI Workbench" compact>
+        <ExplodingPanel shouldThrow={false} />
+      </ErrorBoundary>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByText('Recovered Panel Content')).toBeInTheDocument();
+    errSpy.mockRestore();
+
+    // 2. Model health check catches missing slab, floating beam, short column, and zero-size element
+    const badLevels = [
+      {
+        id: 'l1',
+        project_id: 'p-bad',
+        floor_number: 1,
+        name: 'L1',
+        elevation_m: 0,
+        height_m: 3.5,
+        scale: 1,
+        stage: 'structure',
+      },
+    ];
+    const badElements = [
+      {
+        id: 'slab-base',
+        project_id: 'p-bad',
+        level_id: 'l1',
+        ifc_global_id: 's0',
+        ifc_type: 'IfcSlab',
+        category: 'Slabs',
+        name: 'Base Plinth Slab',
+        planned_x: 0,
+        planned_y: 0,
+        planned_z: 0,
+        dim_x: 10,
+        dim_y: 0.25,
+        dim_z: 10,
+        properties_json: {},
+      },
+      {
+        id: 'col-short',
+        project_id: 'p-bad',
+        level_id: 'l1',
+        ifc_global_id: 'c1',
+        ifc_type: 'IfcColumn',
+        category: 'Columns',
+        name: 'Short Column C1',
+        planned_x: 0,
+        planned_y: 1.0,
+        planned_z: 0,
+        dim_x: 0.4,
+        dim_y: 2.0,
+        dim_z: 0.4,
+        properties_json: {},
+      },
+      {
+        id: 'beam-float',
+        project_id: 'p-bad',
+        level_id: 'l1',
+        ifc_global_id: 'b1',
+        ifc_type: 'IfcBeam',
+        category: 'Beams',
+        name: 'Floating Beam B1',
+        planned_x: 8,
+        planned_y: 4.5,
+        planned_z: 8,
+        dim_x: 3,
+        dim_y: 0.4,
+        dim_z: 0.3,
+        properties_json: {},
+      },
+      {
+        id: 'wall-zero',
+        project_id: 'p-bad',
+        level_id: 'l1',
+        ifc_global_id: 'w0',
+        ifc_type: 'IfcWall',
+        category: 'Walls',
+        name: 'Degenerate Wall W0',
+        planned_x: 2,
+        planned_y: 1,
+        planned_z: 2,
+        dim_x: 0,
+        dim_y: 2,
+        dim_z: 0.2,
+        properties_json: {},
+      },
+    ];
+    const health = analyzeModelHealth(badElements, badLevels);
+    expect(health.healthy).toBe(false);
+    const codes = new Set(health.warnings.map((w) => w.code));
+    expect(codes.has('MISSING_SLAB')).toBe(true);
+    expect(codes.has('FLOATING_BEAM')).toBe(true);
+    expect(codes.has('COLUMN_NOT_REACHING_SLAB')).toBe(true);
+    expect(codes.has('ZERO_SIZE_ELEMENT')).toBe(true);
+
+    render(<ModelHealthPanel elements={badElements} levels={badLevels} />);
+    expect(screen.getByRole('region', { name: 'Model health check' })).toHaveTextContent(
+      /structural warning/i
+    );
+
+    const healthyElements = generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'p-ok');
+    expect(analyzeModelHealth(healthyElements, badLevels).healthy).toBe(true);
+
+    // 3. Build AI Undo/Redo history in store + WorkstationBuildAiTab toolbar
+    act(() => {
+      useWorkstationStore.setState({
+        buildDraft: DEFAULT_BUILD_DRAFT,
+        buildDraftDirty: false,
+        buildHistoryPast: [],
+        buildHistoryFuture: [],
+      });
+      useWorkstationStore.getState().setBuildDraft({ width: 24 });
+    });
+    expect(useWorkstationStore.getState().buildDraft.width).toBe(24);
+    expect(useWorkstationStore.getState().buildHistoryPast).toHaveLength(1);
+
+    const undoHandler = vi.fn(() => useWorkstationStore.getState().undoBuildDraft());
+    const redoHandler = vi.fn(() => useWorkstationStore.getState().redoBuildDraft());
+    const draftMetrics = computeBuildingMeasurements(healthyElements, null, badLevels);
+    const draftCost = computeBuildingMaterialCost(healthyElements, null, badLevels);
+
+    render(
+      <WorkstationBuildAiTab
+        levels={badLevels}
+        canEdit
+        buildName={DEFAULT_BUILD_DRAFT.name}
+        buildShape={DEFAULT_BUILD_DRAFT.shape}
+        buildWidth={24}
+        buildDepth={DEFAULT_BUILD_DRAFT.depth}
+        buildFloorHeight={DEFAULT_BUILD_DRAFT.floorHeight}
+        buildPillarsPerFloor={DEFAULT_BUILD_DRAFT.pillarsPerFloor}
+        buildFoundation={DEFAULT_BUILD_DRAFT.foundation}
+        cementGrade={DEFAULT_BUILD_DRAFT.cementGrade}
+        ironGrade={DEFAULT_BUILD_DRAFT.ironGrade}
+        paintWallHex={DEFAULT_BUILD_DRAFT.paintWallHex}
+        paintPillarHex={DEFAULT_BUILD_DRAFT.paintPillarHex}
+        buildFloors={DEFAULT_BUILD_DRAFT.floors}
+        totalHeightM="3.5"
+        gfaM2={168}
+        roughConcreteM3={20}
+        roughSteelT={2.5}
+        buildCostAnalysis={draftCost}
+        buildingMetrics={draftMetrics}
+        previewElements={healthyElements}
+        canUndo
+        canRedo={false}
+        onUndo={undoHandler}
+        onRedo={redoHandler}
+        surroundings={{ trees: false, land: false, sky: false }}
+        surroundingsOpen={false}
+        showBuildingDimensions={false}
+        showMeasurementsPanel={false}
+        savePending={false}
+        onSetBuildName={vi.fn()}
+        onSetBuildShape={vi.fn()}
+        onSetBuildWidth={vi.fn()}
+        onSetBuildDepth={vi.fn()}
+        onSetBuildFloorHeight={vi.fn()}
+        onSetBuildPillarsPerFloor={vi.fn()}
+        onSetBuildFoundation={vi.fn()}
+        onSetCementGrade={vi.fn()}
+        onSetIronGrade={vi.fn()}
+        onSetPaintWallHex={vi.fn()}
+        onSetPaintPillarHex={vi.fn()}
+        onResetFloors={vi.fn()}
+        onAddFloor={vi.fn()}
+        onRemoveFloor={vi.fn()}
+        onToggleFloorLayer={vi.fn()}
+        onApplyAllLayers={vi.fn()}
+        onToggleSurroundingsOpen={vi.fn()}
+        onToggleSurroundingsOption={vi.fn()}
+        onSaveAndPromote={vi.fn()}
+        onOpenFullscreen={vi.fn()}
+        onOpenCostModal={vi.fn()}
+        onSave3dSnapshot={vi.fn()}
+        onToggleDimensions={vi.fn()}
+      />
+    );
+
+    const undoBtn = screen.getByRole('button', { name: 'Undo Build AI edit' });
+    const redoBtn = screen.getByRole('button', { name: 'Redo Build AI edit' });
+    expect(undoBtn).toBeEnabled();
+    expect(redoBtn).toBeDisabled();
+    expect(redoBtn).toHaveAttribute('title', 'Nothing to redo');
+
+    fireEvent.click(undoBtn);
+    expect(undoHandler).toHaveBeenCalledTimes(1);
+    expect(useWorkstationStore.getState().buildDraft.width).toBe(DEFAULT_BUILD_DRAFT.width);
+
+    act(() => {
+      useWorkstationStore.getState().redoBuildDraft();
+    });
+    expect(useWorkstationStore.getState().buildDraft.width).toBe(24);
   });
 });

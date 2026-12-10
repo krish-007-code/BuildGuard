@@ -262,6 +262,11 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
                   key={preset.label}
                   type="button"
                   disabled={!canEdit}
+                  title={
+                    !canEdit
+                      ? 'Clone sample or sign in as Engineer/Admin to change tolerances'
+                      : `Apply ${preset.label} tolerance preset`
+                  }
                   onClick={() => {
                     setTolDraft(null);
                     onUpdateTolerances(preset.match, preset.minor);
@@ -311,6 +316,11 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
             <button
               type="button"
               disabled={!canEdit}
+              title={
+                !canEdit
+                  ? 'Clone sample or sign in as Engineer/Admin to change tolerances'
+                  : 'Apply custom tolerance thresholds (mm)'
+              }
               onClick={() => {
                 const m = Number(editMatch);
                 const mn = Number(editMinor);
@@ -671,6 +681,11 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
                       <button
                         type="button"
                         disabled={!canEdit || reviewPending}
+                        title={
+                          !canEdit
+                            ? 'Sign in as Engineer/Admin or clone sample to submit sign-off'
+                            : 'Verify selected element'
+                        }
                         onClick={() => onSubmitReview('Verified')}
                         className="min-h-[40px] px-2 rounded-[8px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/75 dark:hover:bg-emerald-900 dark:text-emerald-200 border border-emerald-700/30 dark:border-emerald-700/50 type-secondary font-bold flex items-center justify-center gap-1 cad-transition cursor-pointer disabled:opacity-45"
                       >
@@ -679,6 +694,11 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
                       <button
                         type="button"
                         disabled={!canEdit || reviewPending}
+                        title={
+                          !canEdit
+                            ? 'Sign in as Engineer/Admin or clone sample to submit sign-off'
+                            : 'Flag selected element'
+                        }
                         onClick={() => onSubmitReview('Flagged')}
                         className="min-h-[40px] px-2 rounded-[8px] bg-rose-50 hover:bg-rose-100 text-rose-800 dark:bg-rose-950/75 dark:hover:bg-rose-900 dark:text-rose-200 border border-rose-700/30 dark:border-rose-700/50 type-secondary font-bold cad-transition cursor-pointer disabled:opacity-45"
                       >
@@ -687,6 +707,11 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
                       <button
                         type="button"
                         disabled={!canEdit || reviewPending}
+                        title={
+                          !canEdit
+                            ? 'Sign in as Engineer/Admin or clone sample to submit sign-off'
+                            : 'Reset selected element review to Pending'
+                        }
                         onClick={() => onSubmitReview('Pending')}
                         className="min-h-[40px] px-2 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] type-secondary font-bold cad-transition cursor-pointer disabled:opacity-45"
                       >
@@ -708,6 +733,13 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
                   <button
                     type="button"
                     disabled={!canEdit || pdfPending}
+                    title={
+                      !canEdit
+                        ? 'Sign in as Engineer/Admin or clone sample to generate audit PDF'
+                        : pdfPending
+                          ? 'Generating multi-page audit PDF...'
+                          : 'Generate & download multi-page inspection audit PDF'
+                    }
                     onClick={onDownloadPdf}
                     className="w-full min-h-[40px] px-4 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body cad-transition cursor-pointer disabled:opacity-50"
                   >

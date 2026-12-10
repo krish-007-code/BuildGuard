@@ -7,10 +7,13 @@ import {
   Mountain,
   Paintbrush,
   Plus,
+  Redo2,
   Ruler,
   Trees,
+  Undo2,
 } from 'lucide-react';
-import type { LevelItem } from '../../api/types';
+import type { ElementItem, LevelItem } from '../../api/types';
+import { ModelHealthPanel } from '../ModelHealthPanel';
 import type { BuildingMeasurementsSummary } from '../../viewer/buildingMeasurements';
 import {
   CEMENT_GRADES,
@@ -42,6 +45,11 @@ interface WorkstationBuildAiTabProps {
   roughSteelT: number;
   buildCostAnalysis: BuildingCostAnalysis;
   buildingMetrics: BuildingMeasurementsSummary;
+  previewElements?: ElementItem[];
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
   surroundings: { trees: boolean; land: boolean; sky: boolean };
   surroundingsOpen: boolean;
   showBuildingDimensions: boolean;
@@ -95,6 +103,11 @@ export function WorkstationBuildAiTab({
   roughSteelT,
   buildCostAnalysis,
   buildingMetrics,
+  previewElements = [],
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
   surroundings,
   surroundingsOpen,
   showBuildingDimensions,
@@ -139,13 +152,39 @@ export function WorkstationBuildAiTab({
               Adjust specs on the left and inspect 3D live.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onResetFloors}
-            className="min-h-[40px] px-3 rounded-[8px] bg-transparent hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-[var(--border-thin)] hover:border-rose-700/40 text-rose-800 dark:text-rose-300 type-secondary font-bold cad-transition shrink-0 cursor-pointer"
-          >
-            Reset 1F
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onUndo && (
+              <button
+                type="button"
+                aria-label="Undo Build AI edit"
+                disabled={!canUndo}
+                onClick={onUndo}
+                title={canUndo ? 'Undo last Build AI edit' : 'Nothing to undo'}
+                className="min-h-[40px] min-w-[40px] px-2.5 rounded-[8px] bg-[var(--bg-app)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] text-[var(--text-main)] type-secondary font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+            )}
+            {onRedo && (
+              <button
+                type="button"
+                aria-label="Redo Build AI edit"
+                disabled={!canRedo}
+                onClick={onRedo}
+                title={canRedo ? 'Redo Build AI edit' : 'Nothing to redo'}
+                className="min-h-[40px] min-w-[40px] px-2.5 rounded-[8px] bg-[var(--bg-app)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] text-[var(--text-main)] type-secondary font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Redo2 className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onResetFloors}
+              className="min-h-[40px] px-3 rounded-[8px] bg-transparent hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-[var(--border-thin)] hover:border-rose-700/40 text-rose-800 dark:text-rose-300 type-secondary font-bold cad-transition shrink-0 cursor-pointer"
+            >
+              Reset 1F
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Middle Workbench Controls */}
@@ -615,11 +654,22 @@ export function WorkstationBuildAiTab({
             </div>
           </div>
 
+          {previewElements.length > 0 && (
+            <ModelHealthPanel elements={previewElements} levels={levels} compact />
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
               disabled={!canEdit || savePending}
               onClick={onSaveAndPromote}
+              title={
+                !canEdit
+                  ? 'Sign in as Engineer/Admin or clone starter project to save building edits'
+                  : savePending
+                    ? 'Saving building model to database...'
+                    : 'Save parametric BIM model and open 3D view'
+              }
               className="min-h-[40px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body px-3 py-1 rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
             >
               {savePending ? 'Saving and opening 3D...' : 'Build & Open 3D View'}

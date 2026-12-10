@@ -123,8 +123,12 @@ interface WorkstationState {
   // Shared Build AI draft state (synced across Simple Build AI & CAD Pro)
   buildDraft: BuildDraftConfig;
   buildDraftDirty: boolean;
+  buildHistoryPast: BuildDraftConfig[];
+  buildHistoryFuture: BuildDraftConfig[];
   setBuildDraft: (patch: Partial<BuildDraftConfig>, markDirty?: boolean) => void;
   setBuildDraftDirty: (dirty: boolean) => void;
+  undoBuildDraft: () => void;
+  redoBuildDraft: () => void;
 
   // Live Scan / Deviation overlays + 5k/2M stress mode
   deviationMap: Record<string, DeviationOverlayItem>;
@@ -289,12 +293,44 @@ export const useWorkstationStore = create<WorkstationState>()(
 
       buildDraft: DEFAULT_BUILD_DRAFT,
       buildDraftDirty: false,
+      buildHistoryPast: [],
+      buildHistoryFuture: [],
       setBuildDraft: (patch, markDirty = true) =>
-        set((s) => ({
-          buildDraft: { ...s.buildDraft, ...patch },
-          buildDraftDirty: markDirty ? true : s.buildDraftDirty,
-        })),
+        set((s) => {
+          const nextDraft = { ...s.buildDraft, ...patch };
+          const shouldRecord = markDirty !== false;
+          return {
+            buildDraft: nextDraft,
+            buildDraftDirty: markDirty ? true : s.buildDraftDirty,
+            buildHistoryPast: shouldRecord
+              ? [...s.buildHistoryPast.slice(-29), s.buildDraft]
+              : s.buildHistoryPast,
+            buildHistoryFuture: shouldRecord ? [] : s.buildHistoryFuture,
+          };
+        }),
       setBuildDraftDirty: (buildDraftDirty) => set({ buildDraftDirty }),
+      undoBuildDraft: () =>
+        set((s) => {
+          if (s.buildHistoryPast.length === 0) return {};
+          const prev = s.buildHistoryPast[s.buildHistoryPast.length - 1];
+          return {
+            buildDraft: prev,
+            buildDraftDirty: true,
+            buildHistoryPast: s.buildHistoryPast.slice(0, -1),
+            buildHistoryFuture: [s.buildDraft, ...s.buildHistoryFuture].slice(0, 30),
+          };
+        }),
+      redoBuildDraft: () =>
+        set((s) => {
+          if (s.buildHistoryFuture.length === 0) return {};
+          const [next, ...rest] = s.buildHistoryFuture;
+          return {
+            buildDraft: next,
+            buildDraftDirty: true,
+            buildHistoryPast: [...s.buildHistoryPast.slice(-29), s.buildDraft],
+            buildHistoryFuture: rest,
+          };
+        }),
 
       deviationMap: {},
       pointCloudData: null,
@@ -323,6 +359,8 @@ export const useWorkstationStore = create<WorkstationState>()(
         set({
           activeProjectId,
           buildDraftDirty: false,
+          buildHistoryPast: [],
+          buildHistoryFuture: [],
           selectedElementIds: [],
           hiddenElementIds: [],
           isolatedElementIds: [],

@@ -42,6 +42,7 @@ import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { computeBuildingMaterialCost } from '../viewer/materialCostEstimator';
 import { captureSharedViewportSnapshot, SharedCanvasHost } from '../viewer/SharedCanvasHost';
 import { ThreeViewportPane } from '../viewer/ThreeViewportPane';
+import { ErrorBoundary } from './ErrorBoundary';
 import { WorkstationBuildAiTab } from './workstation/WorkstationBuildAiTab';
 import { SIMPLE_TABS } from './workstation/WorkstationConstants';
 import { WorkstationDashboardTab } from './workstation/WorkstationDashboardTab';
@@ -121,8 +122,12 @@ export function SimpleWorkstation({
     setScanUploadModalOpen,
     alignmentProgress,
     buildDraft,
+    buildHistoryPast,
+    buildHistoryFuture,
     setBuildDraft,
     setBuildDraftDirty,
+    undoBuildDraft,
+    redoBuildDraft,
     surroundings,
     toggleSurroundings,
     openViewport,
@@ -870,99 +875,103 @@ export function SimpleWorkstation({
                 )}
 
                 {simpleTab === 'dashboard' && activeProject && (
-                  <WorkstationDashboardTab
-                    activeProject={activeProject}
-                    levels={levels}
-                    elements={elements}
-                    deviations={deviations}
-                    latestRun={latestRun}
-                    dashCounts={dashCounts}
-                    completionPct={completionPct}
-                    coveragePct={coveragePct}
-                    budgetUtilPct={budgetUtilPct}
-                    spentCompact={spentCompact}
-                    scanPtsLabel={scanPtsLabel}
-                    rmseMm={rmseMm}
-                    canEdit={canEdit}
-                    activeCostAnalysis={activeCostAnalysis}
-                    buildingMetrics={buildingMetrics}
-                    pdfPending={pdfDownloadMut.isPending}
-                    photoBimPending={photoToBimMut.isPending}
-                    photoBimError={
-                      photoToBimMut.isError
-                        ? photoToBimMut.error instanceof Error
-                          ? photoToBimMut.error.message
-                          : 'Unable to analyze construction photo.'
-                        : null
-                    }
-                    photoAnalysis={photoAnalysis}
-                    photoScaleFloorHeight={photoScaleFloorHeight}
-                    photoExternalAiConsent={photoExternalAiConsent}
-                    onSetPhotoScaleFloorHeight={setPhotoScaleFloorHeight}
-                    onSetPhotoExternalAiConsent={(next) => {
-                      setPhotoExternalAiConsent(next);
-                      void api
-                        .updatePrivacyConsent(next)
-                        .then(setUser)
-                        .catch(() => {});
-                    }}
-                    showBuildingDimensions={showBuildingDimensions}
-                    showMeasurementsPanel={showMeasurementsPanel}
-                    dashStyleMode={dashStyleMode}
-                    activeCameraPreset={activeCameraPreset}
-                    onSetSimpleTab={setSimpleTab}
-                    onOpenCostModal={() => setCostModalSource('active')}
-                    onDownloadPdf={() => pdfDownloadMut.mutate()}
-                    onReconstructFromPhoto={(f) => photoToBimMut.mutate(f)}
-                    onToggleBuildingDimensions={toggleBuildingDimensions}
-                    onToggleMeasurementsPanel={() => setShowMeasurementsPanel((v) => !v)}
-                    onSave3dSnapshot={handleSave3dSnapshot}
-                    onSetActiveCameraPreset={setActiveCameraPreset}
-                    onToggleDashStyleMode={() =>
-                      setDashStyleMode((m) =>
-                        m === 'Realistic' ? 'Deviation Heatmap' : 'Realistic'
-                      )
-                    }
-                    onOpenFullscreen={() => setFullscreenViewOpen(true)}
-                    onUploadPhoto={onUploadPhoto}
-                    onDeletePhoto={onDeletePhoto}
-                    onSelectElementAndCompare={(id) => {
-                      setSelectedElementIds([id]);
-                      setSimpleTab('scan-compare');
-                    }}
-                  />
+                  <ErrorBoundary viewName="Construction Overview Dashboard" compact>
+                    <WorkstationDashboardTab
+                      activeProject={activeProject}
+                      levels={levels}
+                      elements={elements}
+                      deviations={deviations}
+                      latestRun={latestRun}
+                      dashCounts={dashCounts}
+                      completionPct={completionPct}
+                      coveragePct={coveragePct}
+                      budgetUtilPct={budgetUtilPct}
+                      spentCompact={spentCompact}
+                      scanPtsLabel={scanPtsLabel}
+                      rmseMm={rmseMm}
+                      canEdit={canEdit}
+                      activeCostAnalysis={activeCostAnalysis}
+                      buildingMetrics={buildingMetrics}
+                      pdfPending={pdfDownloadMut.isPending}
+                      photoBimPending={photoToBimMut.isPending}
+                      photoBimError={
+                        photoToBimMut.isError
+                          ? photoToBimMut.error instanceof Error
+                            ? photoToBimMut.error.message
+                            : 'Unable to analyze construction photo.'
+                          : null
+                      }
+                      photoAnalysis={photoAnalysis}
+                      photoScaleFloorHeight={photoScaleFloorHeight}
+                      photoExternalAiConsent={photoExternalAiConsent}
+                      onSetPhotoScaleFloorHeight={setPhotoScaleFloorHeight}
+                      onSetPhotoExternalAiConsent={(next) => {
+                        setPhotoExternalAiConsent(next);
+                        void api
+                          .updatePrivacyConsent(next)
+                          .then(setUser)
+                          .catch(() => {});
+                      }}
+                      showBuildingDimensions={showBuildingDimensions}
+                      showMeasurementsPanel={showMeasurementsPanel}
+                      dashStyleMode={dashStyleMode}
+                      activeCameraPreset={activeCameraPreset}
+                      onSetSimpleTab={setSimpleTab}
+                      onOpenCostModal={() => setCostModalSource('active')}
+                      onDownloadPdf={() => pdfDownloadMut.mutate()}
+                      onReconstructFromPhoto={(f) => photoToBimMut.mutate(f)}
+                      onToggleBuildingDimensions={toggleBuildingDimensions}
+                      onToggleMeasurementsPanel={() => setShowMeasurementsPanel((v) => !v)}
+                      onSave3dSnapshot={handleSave3dSnapshot}
+                      onSetActiveCameraPreset={setActiveCameraPreset}
+                      onToggleDashStyleMode={() =>
+                        setDashStyleMode((m) =>
+                          m === 'Realistic' ? 'Deviation Heatmap' : 'Realistic'
+                        )
+                      }
+                      onOpenFullscreen={() => setFullscreenViewOpen(true)}
+                      onUploadPhoto={onUploadPhoto}
+                      onDeletePhoto={onDeletePhoto}
+                      onSelectElementAndCompare={(id) => {
+                        setSelectedElementIds([id]);
+                        setSimpleTab('scan-compare');
+                      }}
+                    />
+                  </ErrorBoundary>
                 )}
 
                 {simpleTab === 'projects' && (
-                  <WorkstationProjectsTab
-                    projects={projects}
-                    activeProjectId={activeProject?.id}
-                    canEdit={canEdit}
-                    isAdmin={user?.role === 'admin'}
-                    photoBimPending={photoToBimMut.isPending}
-                    onOpenNewProjectModal={() => setCreateModalMode('template')}
-                    onReconstructFromPhoto={(f) => photoToBimMut.mutate(f)}
-                    onCloneProject={async (id) => {
-                      try {
-                        const cloned = await api.cloneProject(id);
-                        qc.setQueryData<Project[]>(['projects'], (prev) =>
-                          prev ? [cloned, ...prev.filter((p) => p.id !== cloned.id)] : [cloned]
-                        );
-                        setActiveProjectId(cloned.id);
-                        setSimpleTab('dashboard');
-                        qc.invalidateQueries({ queryKey: ['projects'] });
-                        notify(`Cloned to your workspace: ${cloned.name}`);
-                      } catch (err) {
-                        notify(err instanceof Error ? err.message : 'Unable to clone project.');
-                      }
-                    }}
-                    onSelectProjectTab={(id, tab) => {
-                      setActiveProjectId(id);
-                      setSimpleTab(tab);
-                    }}
-                    onDeleteProject={onDeleteProject}
-                    onDeletePhoto={onDeletePhoto}
-                  />
+                  <ErrorBoundary viewName="Projects & Twins" compact>
+                    <WorkstationProjectsTab
+                      projects={projects}
+                      activeProjectId={activeProject?.id}
+                      canEdit={canEdit}
+                      isAdmin={user?.role === 'admin'}
+                      photoBimPending={photoToBimMut.isPending}
+                      onOpenNewProjectModal={() => setCreateModalMode('template')}
+                      onReconstructFromPhoto={(f) => photoToBimMut.mutate(f)}
+                      onCloneProject={async (id) => {
+                        try {
+                          const cloned = await api.cloneProject(id);
+                          qc.setQueryData<Project[]>(['projects'], (prev) =>
+                            prev ? [cloned, ...prev.filter((p) => p.id !== cloned.id)] : [cloned]
+                          );
+                          setActiveProjectId(cloned.id);
+                          setSimpleTab('dashboard');
+                          qc.invalidateQueries({ queryKey: ['projects'] });
+                          notify(`Cloned to your workspace: ${cloned.name}`);
+                        } catch (err) {
+                          notify(err instanceof Error ? err.message : 'Unable to clone project.');
+                        }
+                      }}
+                      onSelectProjectTab={(id, tab) => {
+                        setActiveProjectId(id);
+                        setSimpleTab(tab);
+                      }}
+                      onDeleteProject={onDeleteProject}
+                      onDeletePhoto={onDeletePhoto}
+                    />
+                  </ErrorBoundary>
                 )}
 
                 {!activeProject && simpleTab !== 'projects' && (
@@ -1035,208 +1044,225 @@ export function SimpleWorkstation({
                 )}
 
                 {simpleTab === 'build-ai' && activeProject && (
-                  <WorkstationBuildAiTab
-                    levels={levels}
-                    canEdit={canEdit}
-                    buildName={buildName}
-                    buildShape={buildShape}
-                    buildWidth={buildWidth}
-                    buildDepth={buildDepth}
-                    buildFloorHeight={buildFloorHeight}
-                    buildPillarsPerFloor={buildPillarsPerFloor}
-                    buildFoundation={buildFoundation}
-                    cementGrade={cementGrade}
-                    ironGrade={ironGrade}
-                    paintWallHex={paintWallHex}
-                    paintPillarHex={paintPillarHex}
-                    buildFloors={buildFloors}
-                    totalHeightM={totalHeightM}
-                    gfaM2={gfaM2}
-                    roughConcreteM3={roughConcreteM3}
-                    roughSteelT={roughSteelT}
-                    buildCostAnalysis={buildCostAnalysis}
-                    buildingMetrics={buildingMetrics}
-                    surroundings={surroundings}
-                    surroundingsOpen={surroundingsOpen}
-                    showBuildingDimensions={showBuildingDimensions}
-                    showMeasurementsPanel={showMeasurementsPanel}
-                    savePending={buildSavePromoteMut.isPending}
-                    onSetBuildName={setBuildName}
-                    onSetBuildShape={setBuildShape}
-                    onSetBuildWidth={setBuildWidth}
-                    onSetBuildDepth={setBuildDepth}
-                    onSetBuildFloorHeight={setBuildFloorHeight}
-                    onSetBuildPillarsPerFloor={setBuildPillarsPerFloor}
-                    onSetBuildFoundation={setBuildFoundation}
-                    onSetCementGrade={setCementGrade}
-                    onSetIronGrade={setIronGrade}
-                    onSetPaintWallHex={setPaintWallHex}
-                    onSetPaintPillarHex={setPaintPillarHex}
-                    onResetFloors={() =>
-                      setBuildFloors([
-                        {
-                          floorNumber: 1,
-                          label: 'Floor 1 (Ground)',
-                          height: 3.5,
-                          pillars: true,
-                          rebar: true,
-                          slab: true,
-                          beams: false,
-                          stairs: true,
-                          facade: true,
-                          furniture: false,
-                        },
-                      ])
-                    }
-                    onAddFloor={addBuildFloor}
-                    onRemoveFloor={removeBuildFloor}
-                    onToggleFloorLayer={toggleFloorLayer}
-                    onApplyAllLayers={applyGlassAndFurnitureToAll}
-                    onToggleSurroundingsOpen={() => setSurroundingsOpen((v) => !v)}
-                    onToggleSurroundingsOption={toggleSurroundings}
-                    onSaveAndPromote={() => buildSavePromoteMut.mutate()}
-                    onOpenFullscreen={() => setFullscreenViewOpen(true)}
-                    onOpenCostModal={() => setCostModalSource('build-ai')}
-                    onSave3dSnapshot={handleSave3dSnapshot}
-                    onToggleDimensions={() => {
-                      toggleBuildingDimensions();
-                      setShowMeasurementsPanel((v) => !v);
-                    }}
-                  />
+                  <ErrorBoundary viewName="Build AI Parametric Workbench" compact>
+                    <WorkstationBuildAiTab
+                      levels={levels}
+                      canEdit={canEdit}
+                      buildName={buildName}
+                      buildShape={buildShape}
+                      buildWidth={buildWidth}
+                      buildDepth={buildDepth}
+                      buildFloorHeight={buildFloorHeight}
+                      buildPillarsPerFloor={buildPillarsPerFloor}
+                      buildFoundation={buildFoundation}
+                      cementGrade={cementGrade}
+                      ironGrade={ironGrade}
+                      paintWallHex={paintWallHex}
+                      paintPillarHex={paintPillarHex}
+                      buildFloors={buildFloors}
+                      totalHeightM={totalHeightM}
+                      gfaM2={gfaM2}
+                      roughConcreteM3={roughConcreteM3}
+                      roughSteelT={roughSteelT}
+                      buildCostAnalysis={buildCostAnalysis}
+                      buildingMetrics={buildingMetrics}
+                      previewElements={buildPreviewElements}
+                      canUndo={buildHistoryPast.length > 0}
+                      canRedo={buildHistoryFuture.length > 0}
+                      onUndo={undoBuildDraft}
+                      onRedo={redoBuildDraft}
+                      surroundings={surroundings}
+                      surroundingsOpen={surroundingsOpen}
+                      showBuildingDimensions={showBuildingDimensions}
+                      showMeasurementsPanel={showMeasurementsPanel}
+                      savePending={buildSavePromoteMut.isPending}
+                      onSetBuildName={setBuildName}
+                      onSetBuildShape={setBuildShape}
+                      onSetBuildWidth={setBuildWidth}
+                      onSetBuildDepth={setBuildDepth}
+                      onSetBuildFloorHeight={setBuildFloorHeight}
+                      onSetBuildPillarsPerFloor={setBuildPillarsPerFloor}
+                      onSetBuildFoundation={setBuildFoundation}
+                      onSetCementGrade={setCementGrade}
+                      onSetIronGrade={setIronGrade}
+                      onSetPaintWallHex={setPaintWallHex}
+                      onSetPaintPillarHex={setPaintPillarHex}
+                      onResetFloors={() =>
+                        setBuildFloors([
+                          {
+                            floorNumber: 1,
+                            label: 'Floor 1 (Ground)',
+                            height: 3.5,
+                            pillars: true,
+                            rebar: true,
+                            slab: true,
+                            beams: false,
+                            stairs: true,
+                            facade: true,
+                            furniture: false,
+                          },
+                        ])
+                      }
+                      onAddFloor={addBuildFloor}
+                      onRemoveFloor={removeBuildFloor}
+                      onToggleFloorLayer={toggleFloorLayer}
+                      onApplyAllLayers={applyGlassAndFurnitureToAll}
+                      onToggleSurroundingsOpen={() => setSurroundingsOpen((v) => !v)}
+                      onToggleSurroundingsOption={toggleSurroundings}
+                      onSaveAndPromote={() => buildSavePromoteMut.mutate()}
+                      onOpenFullscreen={() => setFullscreenViewOpen(true)}
+                      onOpenCostModal={() => setCostModalSource('build-ai')}
+                      onSave3dSnapshot={handleSave3dSnapshot}
+                      onToggleDimensions={() => {
+                        toggleBuildingDimensions();
+                        setShowMeasurementsPanel((v) => !v);
+                      }}
+                    />
+                  </ErrorBoundary>
                 )}
 
                 {simpleTab === 'scan-compare' && activeProject && (
-                  <WorkstationScanCompareTab
-                    activeProject={activeProject}
-                    levels={levels}
-                    elements={filteredScanElements}
-                    deviations={deviations}
-                    latestRun={latestRun}
-                    floorFilter={floorFilter}
-                    splitCompare={splitCompare}
-                    visualStyle={visualStyle}
-                    activePlanFloor={activePlanFloor}
-                    matchThresholdMm={projectSettingsQuery.data?.match_threshold_mm ?? 5}
-                    minorThresholdMm={projectSettingsQuery.data?.minor_threshold_mm ?? 25}
-                    buildingMetrics={buildingMetrics}
-                    activeCostAnalysis={activeCostAnalysis}
-                    showBuildingDimensions={showBuildingDimensions}
-                    showMeasurementsPanel={showMeasurementsPanel}
-                    selectedElement={selectedElement}
-                    selectedDeviation={selectedDeviation}
-                    currentReview={currentReview}
-                    reviewComment={reviewComment}
-                    canEdit={canEdit}
-                    reviewPending={reviewMut.isPending}
-                    pdfPending={pdfDownloadMut.isPending}
-                    onFilterFloor={(lvlId) => {
-                      setFloorFilter(lvlId);
-                      const lvlIdx = levels.findIndex((l) => l.id === lvlId);
-                      if (lvlIdx >= 0) setActivePlanFloor(levels[lvlIdx].floor_number);
-                    }}
-                    onSelectPreset={(style, split) => {
-                      setSplitCompare(split);
-                      setVisualStyle(style);
-                    }}
-                    onRunScanCompare={() => {
-                      if (activeProject.scan_count > 0) {
-                        void _onRunAutoAlign();
-                      } else {
-                        setScanUploadModalOpen(true);
-                      }
-                    }}
-                    onUpdateTolerances={(matchMm, minorMm) => {
-                      void api
-                        .updateSettings(
-                          { match_threshold_mm: matchMm, minor_threshold_mm: minorMm },
-                          activeProject.id
-                        )
-                        .then(async () => {
-                          qc.invalidateQueries({ queryKey: ['settings'] });
-                          if (latestRun?.id) {
-                            await api.computeDeviations(latestRun.id);
-                            qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
-                            qc.invalidateQueries({ queryKey: ['dashboard', activeProject.id] });
-                          }
-                          notify(
-                            `Updated tolerances: Match <= ${matchMm} mm, Minor <= ${minorMm} mm.`
-                          );
-                        })
-                        .catch((err) => {
-                          notify(
-                            err instanceof Error ? err.message : 'Unable to save tolerance preset.'
-                          );
-                        });
-                    }}
-                    onOpenAiInspector={onOpenAiInspector}
-                    onToggleDimensions={() => {
-                      toggleBuildingDimensions();
-                      setShowMeasurementsPanel((v) => !v);
-                    }}
-                    onSave3dSnapshot={handleSave3dSnapshot}
-                    onOpenCostModal={() => setCostModalSource('active')}
-                    onOpenFullscreen={() => setFullscreenViewOpen(true)}
-                    onSelectElement={(id) => setSelectedElementIds([id])}
-                    onChangeReviewComment={setReviewComment}
-                    onSubmitReview={(status) => reviewMut.mutate(status)}
-                    onDownloadPdf={() => pdfDownloadMut.mutate()}
-                  />
+                  <ErrorBoundary viewName="Scan & Compare View" compact>
+                    <WorkstationScanCompareTab
+                      activeProject={activeProject}
+                      levels={levels}
+                      elements={filteredScanElements}
+                      deviations={deviations}
+                      latestRun={latestRun}
+                      floorFilter={floorFilter}
+                      splitCompare={splitCompare}
+                      visualStyle={visualStyle}
+                      activePlanFloor={activePlanFloor}
+                      matchThresholdMm={projectSettingsQuery.data?.match_threshold_mm ?? 5}
+                      minorThresholdMm={projectSettingsQuery.data?.minor_threshold_mm ?? 25}
+                      buildingMetrics={buildingMetrics}
+                      activeCostAnalysis={activeCostAnalysis}
+                      showBuildingDimensions={showBuildingDimensions}
+                      showMeasurementsPanel={showMeasurementsPanel}
+                      selectedElement={selectedElement}
+                      selectedDeviation={selectedDeviation}
+                      currentReview={currentReview}
+                      reviewComment={reviewComment}
+                      canEdit={canEdit}
+                      reviewPending={reviewMut.isPending}
+                      pdfPending={pdfDownloadMut.isPending}
+                      onFilterFloor={(lvlId) => {
+                        setFloorFilter(lvlId);
+                        const lvlIdx = levels.findIndex((l) => l.id === lvlId);
+                        if (lvlIdx >= 0) setActivePlanFloor(levels[lvlIdx].floor_number);
+                      }}
+                      onSelectPreset={(style, split) => {
+                        setSplitCompare(split);
+                        setVisualStyle(style);
+                      }}
+                      onRunScanCompare={() => {
+                        if (activeProject.scan_count > 0) {
+                          void _onRunAutoAlign();
+                        } else {
+                          setScanUploadModalOpen(true);
+                        }
+                      }}
+                      onUpdateTolerances={(matchMm, minorMm) => {
+                        void api
+                          .updateSettings(
+                            { match_threshold_mm: matchMm, minor_threshold_mm: minorMm },
+                            activeProject.id
+                          )
+                          .then(async () => {
+                            qc.invalidateQueries({ queryKey: ['settings'] });
+                            if (latestRun?.id) {
+                              await api.computeDeviations(latestRun.id);
+                              qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
+                              qc.invalidateQueries({ queryKey: ['dashboard', activeProject.id] });
+                            }
+                            notify(
+                              `Updated tolerances: Match <= ${matchMm} mm, Minor <= ${minorMm} mm.`
+                            );
+                          })
+                          .catch((err) => {
+                            notify(
+                              err instanceof Error
+                                ? err.message
+                                : 'Unable to save tolerance preset.'
+                            );
+                          });
+                      }}
+                      onOpenAiInspector={onOpenAiInspector}
+                      onToggleDimensions={() => {
+                        toggleBuildingDimensions();
+                        setShowMeasurementsPanel((v) => !v);
+                      }}
+                      onSave3dSnapshot={handleSave3dSnapshot}
+                      onOpenCostModal={() => setCostModalSource('active')}
+                      onOpenFullscreen={() => setFullscreenViewOpen(true)}
+                      onSelectElement={(id) => setSelectedElementIds([id])}
+                      onChangeReviewComment={setReviewComment}
+                      onSubmitReview={(status) => reviewMut.mutate(status)}
+                      onDownloadPdf={() => pdfDownloadMut.mutate()}
+                    />
+                  </ErrorBoundary>
                 )}
 
                 {simpleTab === 'defect-vision' && activeProject && (
-                  <div className="cad-panel-enter bg-transparent overflow-hidden">
-                    <Suspense fallback={<PanelLoader label="Loading DefectVision..." />}>
-                      <DefectVisionView
-                        project={activeProject}
-                        onOpenAiInspector={onOpenAiInspector}
-                      />
-                    </Suspense>
-                  </div>
-                )}
-
-                {simpleTab === 'reports' && activeProject && (
-                  <div className="space-y-4 cad-panel-enter">
-                    <div className="bg-transparent border border-[var(--border-thin)] rounded-[12px] p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                      <div className="lg:col-span-4 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] p-4 flex flex-col justify-between gap-2">
-                        <div>
-                          <div className="type-secondary text-[var(--text-muted)]">
-                            Selected building 3D capture
-                          </div>
-                          <div className="type-section-heading text-[var(--text-main)] mt-1">
-                            {activeProject.name}
-                          </div>
-                          <p className="type-secondary cad-tabular text-[var(--text-muted)] mt-2">
-                            Size: {buildingMetrics.widthM} m × {buildingMetrics.depthM} m ×{' '}
-                            {buildingMetrics.heightM} m · Avg pillar span:{' '}
-                            {buildingMetrics.avgPillarSpacingM ?? '—'} m
-                          </p>
-                        </div>
-                        <div className="type-secondary text-[var(--text-muted)]">
-                          This live 3D view is included on Page 2 of your generated audit PDF.
-                        </div>
-                      </div>
-                      <div className="lg:col-span-8 h-56 rounded-[12px] overflow-hidden border border-[var(--border-thin)] bg-transparent">
-                        <ThreeViewportPane
-                          paneId="simple-report-3d"
-                          mode="3d"
-                          styleOverride={deviations.length > 0 ? 'Deviation Heatmap' : 'Realistic'}
-                          levels={levels}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="bg-transparent">
-                      <Suspense fallback={<PanelLoader label="Loading Reports..." />}>
-                        <ReportsView
+                  <ErrorBoundary viewName="DefectVision Inspector" compact>
+                    <div className="cad-panel-enter bg-transparent overflow-hidden">
+                      <Suspense fallback={<PanelLoader label="Loading DefectVision..." />}>
+                        <DefectVisionView
                           project={activeProject}
-                          levels={levels}
-                          elements={elements}
-                          deviations={deviations}
                           onOpenAiInspector={onOpenAiInspector}
                         />
                       </Suspense>
                     </div>
-                  </div>
+                  </ErrorBoundary>
+                )}
+
+                {simpleTab === 'reports' && activeProject && (
+                  <ErrorBoundary viewName="Reports & Audit Export" compact>
+                    <div className="space-y-4 cad-panel-enter">
+                      <div className="bg-transparent border border-[var(--border-thin)] rounded-[12px] p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                        <div className="lg:col-span-4 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[12px] p-4 flex flex-col justify-between gap-2">
+                          <div>
+                            <div className="type-secondary text-[var(--text-muted)]">
+                              Selected building 3D capture
+                            </div>
+                            <div className="type-section-heading text-[var(--text-main)] mt-1">
+                              {activeProject.name}
+                            </div>
+                            <p className="type-secondary cad-tabular text-[var(--text-muted)] mt-2">
+                              Size: {buildingMetrics.widthM} m × {buildingMetrics.depthM} m ×{' '}
+                              {buildingMetrics.heightM} m · Avg pillar span:{' '}
+                              {buildingMetrics.avgPillarSpacingM ?? '—'} m
+                            </p>
+                          </div>
+                          <div className="type-secondary text-[var(--text-muted)]">
+                            This live 3D view is included on Page 2 of your generated audit PDF.
+                          </div>
+                        </div>
+                        <div className="lg:col-span-8 h-56 rounded-[12px] overflow-hidden border border-[var(--border-thin)] bg-transparent">
+                          <ThreeViewportPane
+                            paneId="simple-report-3d"
+                            mode="3d"
+                            styleOverride={
+                              deviations.length > 0 ? 'Deviation Heatmap' : 'Realistic'
+                            }
+                            levels={levels}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="bg-transparent">
+                        <Suspense fallback={<PanelLoader label="Loading Reports..." />}>
+                          <ReportsView
+                            project={activeProject}
+                            levels={levels}
+                            elements={elements}
+                            deviations={deviations}
+                            onOpenAiInspector={onOpenAiInspector}
+                          />
+                        </Suspense>
+                      </div>
+                    </div>
+                  </ErrorBoundary>
                 )}
               </main>
             )}
@@ -1252,27 +1278,33 @@ export function SimpleWorkstation({
                 }}
               >
                 <div className="w-full max-w-5xl max-h-[90vh] overflow-y-auto cad-panel-enter">
-                  <Suspense fallback={<PanelLoader label="Calculating materials and cost..." />}>
-                    <MaterialCostPanel
-                      project={activeProject}
-                      levels={levels}
-                      elements={costModalSource === 'build-ai' ? buildPreviewElements : elements}
-                      buildingTitle={
-                        costModalSource === 'build-ai' ? buildName : activeProject.name
-                      }
-                      estimatorOverrides={
-                        costModalSource === 'build-ai'
-                          ? {
-                              cementGrade,
-                              ironGrade,
-                              foundation: buildFoundation,
-                              shape: buildShape,
-                            }
-                          : undefined
-                      }
-                      onClose={() => setCostModalSource(null)}
-                    />
-                  </Suspense>
+                  <ErrorBoundary
+                    viewName="Material Cost Breakdown"
+                    compact
+                    onReset={() => setCostModalSource(null)}
+                  >
+                    <Suspense fallback={<PanelLoader label="Calculating materials and cost..." />}>
+                      <MaterialCostPanel
+                        project={activeProject}
+                        levels={levels}
+                        elements={costModalSource === 'build-ai' ? buildPreviewElements : elements}
+                        buildingTitle={
+                          costModalSource === 'build-ai' ? buildName : activeProject.name
+                        }
+                        estimatorOverrides={
+                          costModalSource === 'build-ai'
+                            ? {
+                                cementGrade,
+                                ironGrade,
+                                foundation: buildFoundation,
+                                shape: buildShape,
+                              }
+                            : undefined
+                        }
+                        onClose={() => setCostModalSource(null)}
+                      />
+                    </Suspense>
+                  </ErrorBoundary>
                 </div>
               </div>
             )}

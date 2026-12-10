@@ -96,6 +96,21 @@ function WorkstationShell() {
     return () => clearTimeout(t);
   }, [toastMessage, notify]);
 
+  // Global guard against unhandled promise rejections so async errors surface cleanly to the user.
+  useEffect(() => {
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      event.preventDefault();
+      const reason = event.reason;
+      const msg =
+        reason instanceof Error ? reason.message : 'An unexpected background operation failed.';
+      notify(msg);
+    };
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+    return () => {
+      window.removeEventListener('unhandledrejection', onUnhandledRejection);
+    };
+  }, [notify]);
+
   // Wake backend server gently during intro splash & keep free-tier hosting responsive.
   useEffect(() => {
     void api.probeHealth(15000);
@@ -555,28 +570,34 @@ function WorkstationShell() {
           )}
 
           <div className="flex-1 min-h-0 flex overflow-hidden">
-            <ProjectBrowser projects={projects} tree={treeQuery.data} />
-            <ViewportHost
-              projects={projects}
-              activeProject={activeProject}
-              tree={treeQuery.data}
-              elements={elements}
-              deviations={deviations}
-              onDeleteProject={async (id) => {
-                await deleteProjectMut.mutateAsync(id);
-              }}
-              onUploadPhoto={async (id, file) => {
-                await uploadPhotoMut.mutateAsync({ id, file });
-              }}
-              onOpenAiInspector={() => setAiDrawerOpen(true)}
-            />
-            <PropertiesPalette
-              project={activeProject}
-              selectedElement={selectedElement}
-              selectionCount={selectedElementIds.length}
-              selectedDeviation={selectedDeviation}
-              onOpenAiInspector={() => setAiDrawerOpen(true)}
-            />
+            <ErrorBoundary viewName="Project Browser" compact>
+              <ProjectBrowser projects={projects} tree={treeQuery.data} />
+            </ErrorBoundary>
+            <ErrorBoundary viewName="CAD Viewport" compact>
+              <ViewportHost
+                projects={projects}
+                activeProject={activeProject}
+                tree={treeQuery.data}
+                elements={elements}
+                deviations={deviations}
+                onDeleteProject={async (id) => {
+                  await deleteProjectMut.mutateAsync(id);
+                }}
+                onUploadPhoto={async (id, file) => {
+                  await uploadPhotoMut.mutateAsync({ id, file });
+                }}
+                onOpenAiInspector={() => setAiDrawerOpen(true)}
+              />
+            </ErrorBoundary>
+            <ErrorBoundary viewName="Properties Palette" compact>
+              <PropertiesPalette
+                project={activeProject}
+                selectedElement={selectedElement}
+                selectionCount={selectedElementIds.length}
+                selectedDeviation={selectedDeviation}
+                onOpenAiInspector={() => setAiDrawerOpen(true)}
+              />
+            </ErrorBoundary>
           </div>
 
           {/* Bottom Status Bar */}
@@ -630,14 +651,20 @@ function WorkstationShell() {
       </Suspense>
 
       {activeProject && aiDrawerOpen && (
-        <Suspense fallback={null}>
-          <AiInspectorDrawer
-            open={aiDrawerOpen}
-            onClose={() => setAiDrawerOpen(false)}
-            project={activeProject}
-            selectedElement={selectedElement}
-          />
-        </Suspense>
+        <ErrorBoundary
+          viewName="AI Inspector Drawer"
+          compact
+          onReset={() => setAiDrawerOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <AiInspectorDrawer
+              open={aiDrawerOpen}
+              onClose={() => setAiDrawerOpen(false)}
+              project={activeProject}
+              selectedElement={selectedElement}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {toastMessage && (
