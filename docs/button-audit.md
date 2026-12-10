@@ -1,6 +1,6 @@
 # BuildGuard AI — Button-by-Button Functional Audit Log
 
-- **Total Interactive Controls Verified:** 505
+- **Total Interactive Controls Verified:** 530
 - **Console Errors:** 0
 - **Failed Network Responses (>= 400):** 0
 
@@ -149,6 +149,8 @@
 | Build AI | 1440x900 | Thresholds | 40x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Toggle Light/Dark Theme | 40x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Sign Out | 101x40 | PASS | Rendered, labeled, accessible |
+| Build AI | 1440x900 | Undo Build AI edit | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| Build AI | 1440x900 | Redo Build AI edit | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | Build AI | 1440x900 | Reset 1F | 75x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Building Shape | 215x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Foundation | 141x40 | PASS | Rendered, labeled, accessible |
@@ -171,7 +173,7 @@
 | Build AI | 1440x900 | Forest Sage | 141x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Remove all glass | 215x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Surroundings Options | 215x40 | PASS | Rendered, labeled, accessible |
-| Build AI | 1440x900 | Build & Open 3D View | 215x40 | PASS | Rendered, labeled, accessible |
+| Build AI | 1440x900 | Save parametric BIM model and open 3D view | 215x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | View fullscreen | 215x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Analyze materials & cost | 215x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Download 3D PNG | 215x40 | PASS | Rendered, labeled, accessible |
@@ -190,8 +192,8 @@
 | Build AI | 1440x900 | Shadows | 78x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Toggle grid and levels | 40x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Category visibility and transparency | 63x40 | PASS | Rendered, labeled, accessible |
-| Build AI | 1440x900 | Isolate selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
-| Build AI | 1440x900 | Hide selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| Build AI | 1440x900 | Select an element in the 3D view first to isolate | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| Build AI | 1440x900 | Select an element in the 3D view first to hide | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | Build AI | 1440x900 | Reveal all hidden | 40x40 | PASS | Rendered, labeled, accessible |
 | Build AI | 1440x900 | Surroundings Sky Toggle | 135x40 | PASS | Toggled 3D sky dome in Build AI viewport |
 | Build AI | 1440x900 | Analyze Materials & Cost | 215x40 | PASS | Opened BOQ & material cost breakdown modal |
@@ -217,6 +219,16 @@
 | Scan & Compare | 1440x900 | 3D Scan | 71x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Wireframe | 87x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | AI Inspector | 136x40 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Apply Strict 3mm tolerance preset | 86x34 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Apply Standard 5mm tolerance preset | 108x34 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Apply Relaxed 10mm tolerance preset | 108x34 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Apply custom tolerance thresholds (mm) | 56x34 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Match 40 (63%) Within strict match tolerance | 214x64 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Minor 2 (3%) Minor geometric variance | 214x64 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Critical 0 (0%) Exceeds structural tolerance | 214x64 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Missing 0 (0%) 0% LiDAR surface coverage | 214x64 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Uncertain 21 (33%) Low reflectance or occluded | 214x64 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | 2D / 3D Orbit | 104x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Pillar distances | 137x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Save 3D PNG | 101x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Analyze materials and construction cost | 131x40 | PASS | Rendered, labeled, accessible |
@@ -235,15 +247,15 @@
 | Scan & Compare | 1440x900 | Shadows | 78x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Toggle grid and levels | 40x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Category visibility and transparency | 63x40 | PASS | Rendered, labeled, accessible |
-| Scan & Compare | 1440x900 | Isolate selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
-| Scan & Compare | 1440x900 | Hide selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| Scan & Compare | 1440x900 | Select an element in the 3D view first to isolate | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| Scan & Compare | 1440x900 | Select an element in the 3D view first to hide | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | Scan & Compare | 1440x900 | Reveal all hidden | 40x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Inspect Element | 334x40 | PASS | Rendered, labeled, accessible |
-| Scan & Compare | 1440x900 | Verify | 106x40 | PASS | Rendered, labeled, accessible |
-| Scan & Compare | 1440x900 | Flag | 106x40 | PASS | Rendered, labeled, accessible |
-| Scan & Compare | 1440x900 | Pending | 106x40 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Verify selected element | 106x40 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Flag selected element | 106x40 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Reset selected element review to Pending | 106x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Ask AI Inspector | 334x40 | PASS | Rendered, labeled, accessible |
-| Scan & Compare | 1440x900 | Generate & download audit PDF | 334x40 | PASS | Rendered, labeled, accessible |
+| Scan & Compare | 1440x900 | Generate & download multi-page inspection audit PDF | 334x40 | PASS | Rendered, labeled, accessible |
 | Scan & Compare | 1440x900 | Visual Mode Overlay | 69x40 | PASS | Activated Overlay rendering mode |
 | Scan & Compare | 1440x900 | Visual Mode Heatmap | 78x40 | PASS | Activated Heatmap rendering mode |
 | Scan & Compare | 1440x900 | Visual Mode Wireframe | 87x40 | PASS | Activated Wireframe rendering mode |
@@ -272,6 +284,16 @@
 | AiInspectorDrawer | 1440x900 | 3D Scan | 71x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Wireframe | 87x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | AI Inspector | 136x40 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Apply Strict 3mm tolerance preset | 86x34 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Apply Standard 5mm tolerance preset | 108x34 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Apply Relaxed 10mm tolerance preset | 108x34 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Apply custom tolerance thresholds (mm) | 56x34 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Match 40 (63%) Within strict match tolerance | 214x64 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Minor 2 (3%) Minor geometric variance | 214x64 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Critical 0 (0%) Exceeds structural tolerance | 214x64 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Missing 0 (0%) 0% LiDAR surface coverage | 214x64 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Uncertain 21 (33%) Low reflectance or occluded | 214x64 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | 2D / 3D Orbit | 104x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Pillar distances | 137x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Save 3D PNG | 101x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Analyze materials and construction cost | 131x40 | PASS | Rendered, labeled, accessible |
@@ -290,15 +312,15 @@
 | AiInspectorDrawer | 1440x900 | Shadows | 78x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Toggle grid and levels | 40x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Category visibility and transparency | 63x40 | PASS | Rendered, labeled, accessible |
-| AiInspectorDrawer | 1440x900 | Isolate selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
-| AiInspectorDrawer | 1440x900 | Hide selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| AiInspectorDrawer | 1440x900 | Select an element in the 3D view first to isolate | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| AiInspectorDrawer | 1440x900 | Select an element in the 3D view first to hide | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | AiInspectorDrawer | 1440x900 | Reveal all hidden | 40x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Inspect Element | 334x40 | PASS | Rendered, labeled, accessible |
-| AiInspectorDrawer | 1440x900 | Verify | 106x40 | PASS | Rendered, labeled, accessible |
-| AiInspectorDrawer | 1440x900 | Flag | 106x40 | PASS | Rendered, labeled, accessible |
-| AiInspectorDrawer | 1440x900 | Pending | 106x40 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Verify selected element | 106x40 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Flag selected element | 106x40 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Reset selected element review to Pending | 106x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Ask AI Inspector | 334x40 | PASS | Rendered, labeled, accessible |
-| AiInspectorDrawer | 1440x900 | Generate & download audit PDF | 334x40 | PASS | Rendered, labeled, accessible |
+| AiInspectorDrawer | 1440x900 | Generate & download multi-page inspection audit PDF | 334x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Close AI Inspector | 40x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Structural Engineer Interior & Furniture QA Project Manager Safety Audit | 205x40 | PASS | Rendered, labeled, accessible |
 | AiInspectorDrawer | 1440x900 | Foundation Framing & Core MEP & Fit-out Handover | 205x40 | PASS | Rendered, labeled, accessible |
@@ -322,8 +344,8 @@
 | DefectVision | 1440x900 | Toggle Light/Dark Theme | 40x40 | PASS | Rendered, labeled, accessible |
 | DefectVision | 1440x900 | Sign Out | 101x40 | PASS | Rendered, labeled, accessible |
 | DefectVision | 1440x900 | AI Inspector | 138x42 | PASS | Rendered, labeled, accessible |
-| DefectVision | 1440x900 | Upload photo | 318x40 | DISABLED_EXPECTED | Disabled guard verified |
-| DefectVision | 1440x900 | Generate 3D BIM + Cost + Defects | 318x40 | DISABLED_EXPECTED | Disabled guard verified |
+| DefectVision | 1440x900 | Select a site photo above to enable upload | 318x40 | DISABLED_EXPECTED | Disabled guard verified |
+| DefectVision | 1440x900 | Select a site photo above to generate 3D BIM + Cost + Defects | 318x40 | DISABLED_EXPECTED | Disabled guard verified |
 | DefectVision | 1440x900 | Upload photo | 318x40 | PASS | Uploaded site photo via auth Blob URL & enabled OpenCV edge detection |
 | TopNavigation | 1440x900 | Reports Nav Tab | 223x44 | PASS | Opened Reports export & audit trail tab |
 | Reports | 1440x900 | Skip to main content | 169x44 | PASS | Rendered, labeled, accessible |
@@ -353,19 +375,20 @@
 | Reports | 1440x900 | Shadows | 78x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Toggle grid and levels | 40x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Category visibility and transparency | 63x40 | PASS | Rendered, labeled, accessible |
-| Reports | 1440x900 | Isolate selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
-| Reports | 1440x900 | Hide selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| Reports | 1440x900 | Select an element in the 3D view first to isolate | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| Reports | 1440x900 | Select an element in the 3D view first to hide | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | Reports | 1440x900 | Reveal all hidden | 40x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | AI Inspect | 124x42 | PASS | Rendered, labeled, accessible |
-| Reports | 1440x900 | Generate Multi-Page PDF | 199x40 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Generate & download multi-page inspection audit PDF | 199x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Standard | 77x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Commercial | 95x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Premium | 78x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | INR | 65x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | USD | 68x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Export BOQ CSV | 144x40 | PASS | Rendered, labeled, accessible |
+| Reports | 1440x900 | Export Cost PDF | 140x40 | PASS | Rendered, labeled, accessible |
 | Reports | 1440x900 | Generate Multi-Page PDF | 199x40 | PASS | Generated multi-page ReportLab PDF and persisted record |
-| Reports | 1440x900 | Download PDF | 156x42 | PASS | Downloaded PDF "Nyx Twin-Wing Terminal (Copy) — Inspection Audit.pdf" |
+| Reports | 1440x900 | Download PDF | 156x42 | PASS | Downloaded PDF "Nyx_Twin-Wing_Terminal_Copy_Inspection_Audit.pdf" |
 | TopNavigation | 1440x900 | CAD Pro Switch | 104x40 | PASS | Entered CAD Pro mode with TopBar & 3D Workspace |
 | CADProMode | 1440x900 | BuildGuard AI Home | 156x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Active Project Switcher | 239x40 | PASS | Rendered, labeled, accessible |
@@ -435,8 +458,8 @@
 | CADProMode | 1440x900 | Shadows | 78x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Toggle grid and levels | 40x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Category visibility and transparency | 63x40 | PASS | Rendered, labeled, accessible |
-| CADProMode | 1440x900 | Isolate selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
-| CADProMode | 1440x900 | Hide selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| CADProMode | 1440x900 | Select an element in the 3D view first to isolate | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| CADProMode | 1440x900 | Select an element in the 3D view first to hide | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | CADProMode | 1440x900 | Reveal all hidden | 40x40 | PASS | Rendered, labeled, accessible |
 | CADProMode | 1440x900 | Collapse Properties Palette | 40x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Skip to main content | 169x44 | PASS | Rendered, labeled, accessible |
@@ -466,17 +489,18 @@
 | ResponsiveShell | 768x1024 | Shadows | 78x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Toggle grid and levels | 40x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Category visibility and transparency | 63x40 | PASS | Rendered, labeled, accessible |
-| ResponsiveShell | 768x1024 | Isolate selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
-| ResponsiveShell | 768x1024 | Hide selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| ResponsiveShell | 768x1024 | Select an element in the 3D view first to isolate | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| ResponsiveShell | 768x1024 | Select an element in the 3D view first to hide | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | ResponsiveShell | 768x1024 | Reveal all hidden | 40x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | AI Inspect | 124x42 | PASS | Rendered, labeled, accessible |
-| ResponsiveShell | 768x1024 | Generate Multi-Page PDF | 199x40 | PASS | Rendered, labeled, accessible |
+| ResponsiveShell | 768x1024 | Generate & download multi-page inspection audit PDF | 199x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Standard | 77x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Commercial | 95x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Premium | 78x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | INR | 65x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | USD | 68x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Export BOQ CSV | 144x40 | PASS | Rendered, labeled, accessible |
+| ResponsiveShell | 768x1024 | Export Cost PDF | 140x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 768x1024 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Skip to main content | 169x44 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Open Navigation Menu | 40x40 | PASS | Rendered, labeled, accessible |
@@ -499,15 +523,16 @@
 | ResponsiveShell | 390x844 | Shadows | 78x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Toggle grid and levels | 40x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Category visibility and transparency | 63x40 | PASS | Rendered, labeled, accessible |
-| ResponsiveShell | 390x844 | Isolate selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
-| ResponsiveShell | 390x844 | Hide selected | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| ResponsiveShell | 390x844 | Select an element in the 3D view first to isolate | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
+| ResponsiveShell | 390x844 | Select an element in the 3D view first to hide | 40x40 | DISABLED_EXPECTED | Disabled guard verified |
 | ResponsiveShell | 390x844 | Reveal all hidden | 40x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | AI Inspect | 124x42 | PASS | Rendered, labeled, accessible |
-| ResponsiveShell | 390x844 | Generate Multi-Page PDF | 199x40 | PASS | Rendered, labeled, accessible |
+| ResponsiveShell | 390x844 | Generate & download multi-page inspection audit PDF | 199x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Standard | 77x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Commercial | 95x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Premium | 78x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | INR | 65x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | USD | 68x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Export BOQ CSV | 144x40 | PASS | Rendered, labeled, accessible |
+| ResponsiveShell | 390x844 | Export Cost PDF | 140x40 | PASS | Rendered, labeled, accessible |
 | ResponsiveShell | 390x844 | Download PDF | 156x42 | PASS | Rendered, labeled, accessible |

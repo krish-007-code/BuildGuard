@@ -33,18 +33,22 @@ async function collectVisibleButtons(page: Page) {
           style.visibility !== 'hidden' &&
           style.display !== 'none';
         if (!visible) return null;
-        const label =
-          (html.getAttribute('aria-label') ||
-            html.getAttribute('title') ||
-            html.innerText ||
-            html.textContent ||
-            '').trim().replace(/\s+/g, ' ');
+        const label = (
+          html.getAttribute('aria-label') ||
+          html.getAttribute('title') ||
+          html.innerText ||
+          html.textContent ||
+          ''
+        )
+          .trim()
+          .replace(/\s+/g, ' ');
         return {
           tag: html.tagName.toLowerCase(),
           role: html.getAttribute('role') || html.tagName.toLowerCase(),
           label,
           ariaLabel: html.getAttribute('aria-label') || '',
-          disabled: (html as HTMLButtonElement).disabled || html.getAttribute('aria-disabled') === 'true',
+          disabled:
+            (html as HTMLButtonElement).disabled || html.getAttribute('aria-disabled') === 'true',
           width: Math.round(rect.width),
           height: Math.round(rect.height),
         };
@@ -70,7 +74,10 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
   const recordViewControls = async (view: string, viewportLabel: string) => {
     const controls = await collectVisibleButtons(page);
     for (const c of controls) {
-      expect(c.label.length, `Unlabeled control on ${view} (${viewportLabel}): ${c.tag}`).toBeGreaterThan(0);
+      expect(
+        c.label.length,
+        `Unlabeled control on ${view} (${viewportLabel}): ${c.tag}`
+      ).toBeGreaterThan(0);
       expect(c.width, `Zero-width control "${c.label}" on ${view}`).toBeGreaterThan(0);
       expect(c.height, `Zero-height control "${c.label}" on ${view}`).toBeGreaterThan(0);
       entries.push({
@@ -119,10 +126,16 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-  await page.getByRole('dialog', { name: 'BuildGuard AI intro splash' }).waitFor({ state: 'visible', timeout: 10000 });
+  await page
+    .getByRole('dialog', { name: 'BuildGuard AI intro splash' })
+    .waitFor({ state: 'visible', timeout: 10000 });
   await recordViewControls('SplashScreen', '1440x900');
-  await page.getByRole('dialog', { name: 'BuildGuard AI intro splash' }).waitFor({ state: 'hidden', timeout: 15000 });
-  await page.getByRole('button', { name: /Sign in to Workstation/i }).waitFor({ state: 'visible', timeout: 8000 });
+  await page
+    .getByRole('dialog', { name: 'BuildGuard AI intro splash' })
+    .waitFor({ state: 'hidden', timeout: 15000 });
+  await page
+    .getByRole('button', { name: /Sign in to Workstation/i })
+    .waitFor({ state: 'visible', timeout: 8000 });
 
   await recordViewControls('LoginGate', '1440x900');
   await page.getByRole('tab', { name: /Create Account/i }).click();
@@ -185,7 +198,9 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     'Projects Nav Tab',
     () => page.getByRole('navigation').getByRole('button', { name: 'Projects', exact: true }),
     async () => {
-      await page.getByRole('heading', { name: 'Veyra Hexagonal Atrium' }).waitFor({ state: 'visible', timeout: 8000 });
+      await page
+        .getByRole('heading', { name: 'Veyra Hexagonal Atrium' })
+        .waitFor({ state: 'visible', timeout: 8000 });
       return 'Loaded 6+ seeded portfolio cards';
     }
   );
@@ -233,7 +248,9 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     'Analyze Materials & Cost',
     () => page.getByRole('button', { name: /Analyze Materials & Cost/i }),
     async () => {
-      await page.waitForSelector('text=Material Analysis & Construction Cost Prediction', { timeout: 5000 });
+      await page.waitForSelector('text=Material Analysis & Construction Cost Prediction', {
+        timeout: 5000,
+      });
       return 'Opened BOQ & material cost breakdown modal';
     }
   );
@@ -273,9 +290,13 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     }
   );
   await recordViewControls('AiInspectorDrawer', '1440x900');
-  await page.getByRole('button', { name: /Close/i }).first().click().catch(async () => {
-    await page.keyboard.press('Escape');
-  });
+  await page
+    .getByRole('button', { name: /Close/i })
+    .first()
+    .click()
+    .catch(async () => {
+      await page.keyboard.press('Escape');
+    });
 
   // DefectVision tab + real PNG upload + OpenCV + Download Annotated PNG
   await clickAndVerify(
@@ -284,7 +305,9 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     'DefectVision Nav Tab',
     () => page.getByRole('navigation').getByRole('button', { name: 'DefectVision', exact: true }),
     async () => {
-      await page.locator('input[aria-label="Site inspection photo file"]').waitFor({ state: 'visible', timeout: 8000 });
+      await page
+        .locator('input[aria-label="Site inspection photo file"]')
+        .waitFor({ state: 'visible', timeout: 8000 });
       return 'Opened DefectVision crack & photo workbench';
     }
   );
@@ -305,7 +328,9 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     'Upload photo',
     () => page.getByRole('button', { name: /^Upload photo$/i }),
     async () => {
-      await page.getByRole('button', { name: /OpenCV Crack Suggest/i }).waitFor({ state: 'visible', timeout: 10000 });
+      await page
+        .getByRole('button', { name: /OpenCV Crack Suggest/i })
+        .waitFor({ state: 'visible', timeout: 10000 });
       return 'Uploaded site photo via auth Blob URL & enabled OpenCV edge detection';
     }
   );
@@ -317,7 +342,9 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     'Reports Nav Tab',
     () => page.getByRole('navigation').getByRole('button', { name: 'Reports', exact: true }),
     async () => {
-      await page.getByRole('button', { name: /Generate Multi-Page PDF/i }).waitFor({ state: 'visible', timeout: 8000 });
+      await page
+        .getByRole('button', { name: /Generate Multi-Page PDF/i })
+        .waitFor({ state: 'visible', timeout: 8000 });
       return 'Opened Reports export & audit trail tab';
     }
   );
@@ -329,7 +356,7 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     'Generate Multi-Page PDF',
     () => page.getByRole('button', { name: /Generate Multi-Page PDF/i }),
     async () => {
-      await page.waitForSelector('text=Generated PDF report', { timeout: 20000 });
+      await page.waitForSelector('text=/Generated.*PDF report/i', { timeout: 20000 });
       return 'Generated multi-page ReportLab PDF and persisted record';
     }
   );
@@ -359,7 +386,9 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     'CAD Pro Switch',
     () => cadProBtn,
     async () => {
-      await page.getByRole('button', { name: /Simple UI/i }).waitFor({ state: 'visible', timeout: 8000 });
+      await page
+        .getByRole('button', { name: /Simple UI/i })
+        .waitFor({ state: 'visible', timeout: 8000 });
       return 'Entered CAD Pro mode with TopBar & 3D Workspace';
     }
   );
@@ -380,15 +409,24 @@ test('Complete Button-by-Button Functional & Responsive Audit across views', asy
     await recordViewControls('ResponsiveShell', vp.label);
   }
 
-  expect(failedRequests, `HTTP >=400 during button audit: ${JSON.stringify(failedRequests)}`).toEqual([]);
-  expect(consoleErrors, `Console errors during button audit: ${consoleErrors.join('; ')}`).toEqual([]);
+  expect(
+    failedRequests,
+    `HTTP >=400 during button audit: ${JSON.stringify(failedRequests)}`
+  ).toEqual([]);
+  expect(consoleErrors, `Console errors during button audit: ${consoleErrors.join('; ')}`).toEqual(
+    []
+  );
 
   // Persist structured JSON + Markdown audit artifact
   const docsDir = resolve(repoRoot, 'docs');
   mkdirSync(docsDir, { recursive: true });
   writeFileSync(
     resolve(docsDir, 'button-audit.json'),
-    JSON.stringify({ totalControlsChecked: entries.length, failedRequests, consoleErrors, entries }, null, 2),
+    JSON.stringify(
+      { totalControlsChecked: entries.length, failedRequests, consoleErrors, entries },
+      null,
+      2
+    ),
     'utf-8'
   );
 

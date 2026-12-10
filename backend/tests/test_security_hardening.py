@@ -436,11 +436,23 @@ async def test_photo_to_bim_cost_and_defect_reconstruction(client: httpx.AsyncCl
     )
     assert bad_img.status_code == 400
 
-    # Upload a synthetic construction building elevation PNG with structural bands and crack contour
+    # Upload a synthetic textured construction building elevation PNG with sky/concrete gradient and crack contour
+    import numpy as np
+
+    rng = np.random.default_rng(7)
+    yy, xx = np.mgrid[0:640, 0:480]
+    sky = np.clip(185 + 0.08 * yy + 0.05 * xx + rng.normal(0, 5.5, (640, 480)), 0, 255).astype(np.uint8)
+    arr = np.stack([sky, np.clip(sky - 4, 0, 255), np.clip(sky - 10, 0, 255)], axis=-1)
+    # Concrete facade block with subtle stucco/sensor variation
+    facade_tex = np.clip(148 + 0.06 * (yy[80:580, 90:390] - 80) + rng.normal(0, 7.0, (500, 300)), 0, 255).astype(
+        np.uint8
+    )
+    arr[80:580, 90:390, :] = np.stack([facade_tex, facade_tex, np.clip(facade_tex + 4, 0, 255)], axis=-1)
+
     buf = io.BytesIO()
-    img = Image.new("RGB", (480, 640), (210, 214, 220))
+    img = Image.fromarray(arr, mode="RGB")
     draw = ImageDraw.Draw(img)
-    draw.rectangle([90, 80, 390, 580], fill=(155, 162, 170), outline=(45, 50, 58), width=4)
+    draw.rectangle([90, 80, 390, 580], outline=(45, 50, 58), width=4)
     for y in (200, 320, 440):
         draw.line([(95, y), (385, y)], fill=(60, 70, 82), width=6)
     draw.line([(160, 340), (285, 425)], fill=(25, 25, 30), width=5)

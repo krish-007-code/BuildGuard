@@ -69,7 +69,9 @@ export const ModelHealthPanel = memo(function ModelHealthPanel({
             >
               <span
                 className={`px-1.5 py-0.5 rounded font-bold shrink-0 ${
-                  w.severity === 'critical' ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white'
+                  w.severity === 'critical'
+                    ? 'bg-rose-800 text-white'
+                    : 'bg-amber-900 text-amber-50'
                 }`}
               >
                 {w.code}
