@@ -38,4 +38,4 @@ pytest-cov==7.1.0
 httpx==0.29.0
 moto[s3]==5.2.7
 ruff==0.15.6
-mypy==1.19.1
+mypy==2.4.1
