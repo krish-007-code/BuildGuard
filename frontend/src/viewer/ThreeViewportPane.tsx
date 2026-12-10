@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, Focus, Grid3x3, Layers, Sun, X } from 'lucide-react';
+import {
+  Compass,
+  Eye,
+  EyeOff,
+  Focus,
+  Grid3x3,
+  Layers,
+  RotateCcw,
+  RotateCw,
+  Sun,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type { LevelItem } from '../api/types';
 import {
   useWorkstationStore,
@@ -8,7 +21,12 @@ import {
   type ElevationDir,
   type VisualStyle,
 } from '../stores/useWorkstationStore';
-import { applyPanePreset, clearPaneMeasurement, registerViewportPane } from './SharedCanvasHost';
+import {
+  applyPanePreset,
+  clearPaneMeasurement,
+  registerViewportPane,
+  zoomPane,
+} from './SharedCanvasHost';
 import { ViewCube } from './ViewCube';
 
 const VISUAL_STYLES: VisualStyle[] = [
@@ -94,6 +112,8 @@ export function ThreeViewportPane({
     toggleGridAndLevels,
     activePlanFloor,
     setActivePlanFloor,
+    planRotationDeg,
+    setPlanRotationDeg,
     activeElevationDir,
     setActiveElevationDir,
     selectedElementIds,
@@ -156,24 +176,110 @@ export function ThreeViewportPane({
           </div>
         )}
 
-        {/* Plan / Elevation Quick Switcher */}
+        {/* Plan / Elevation Quick Switcher + 2D Rotation / Zoom / North Arrow */}
         {mode === 'plan' && (
-          <div className="absolute top-2 left-2 z-20 flex items-center gap-2 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] px-3 py-1 type-secondary">
-            <Layers className="w-4 h-4 text-[var(--accent)]" />
-            <span>Plan cut:</span>
-            <select
-              aria-label="Floor Plan Level"
-              value={activePlanFloor}
-              onChange={(e) => setActivePlanFloor(Number(e.target.value))}
-              className="min-h-[40px] bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[8px] px-2 type-secondary"
+          <>
+            <div className="absolute top-2 left-2 z-20 flex flex-wrap items-center gap-1.5 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] px-2.5 py-1.5 type-secondary">
+              <Layers className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+              <select
+                aria-label="Floor Plan Level"
+                value={activePlanFloor}
+                onChange={(e) => setActivePlanFloor(Number(e.target.value))}
+                className="min-h-[34px] bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[6px] px-2 type-secondary"
+              >
+                {(levels.length > 0 ? levels : [{ floor_number: 1, name: 'Level 1' }]).map((l) => (
+                  <option key={l.floor_number} value={l.floor_number}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-label="Rotate floor plan left 90 degrees"
+                title="Rotate left 90°"
+                onClick={() => setPlanRotationDeg(planRotationDeg - 90)}
+                className="min-h-[34px] px-2 rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] flex items-center gap-1 font-bold cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>-90°</span>
+              </button>
+              <button
+                type="button"
+                aria-label="Rotate floor plan right 90 degrees"
+                title="Rotate right 90°"
+                onClick={() => setPlanRotationDeg(planRotationDeg + 90)}
+                className="min-h-[34px] px-2 rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] flex items-center gap-1 font-bold cursor-pointer"
+              >
+                <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>+90°</span>
+              </button>
+              <label className="flex items-center gap-1.5 px-1">
+                <span className="sr-only">Floor plan free rotation</span>
+                <input
+                  aria-label="Floor plan rotation angle"
+                  type="range"
+                  min={0}
+                  max={360}
+                  step={1}
+                  value={Math.round(planRotationDeg)}
+                  onChange={(e) => setPlanRotationDeg(Number(e.target.value))}
+                  className="w-20"
+                />
+                <span
+                  data-testid="plan-rotation-readout"
+                  className="cad-tabular font-bold w-10 text-right"
+                >
+                  {Math.round(planRotationDeg)}°
+                </span>
+              </label>
+              <button
+                type="button"
+                aria-label="Zoom in floor plan"
+                title="Zoom in"
+                onClick={() => zoomPane(paneId, 0.8)}
+                className="min-h-[34px] min-w-[34px] rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] flex items-center justify-center cursor-pointer"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom out floor plan"
+                title="Zoom out"
+                onClick={() => zoomPane(paneId, 1.25)}
+                className="min-h-[34px] min-w-[34px] rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] flex items-center justify-center cursor-pointer"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Reset floor plan view"
+                onClick={() => {
+                  setPlanRotationDeg(0);
+                  applyPanePreset(paneId, 'Top');
+                }}
+                className="min-h-[34px] px-2 rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] font-bold cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+
+            {/* Rotating North Arrow with upright "N" text label */}
+            <div
+              role="img"
+              aria-label={`North direction indicator rotated ${Math.round(planRotationDeg)} degrees`}
+              className="pointer-events-none absolute top-2 right-2 z-20 flex flex-col items-center justify-center px-2.5 py-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)] type-secondary"
             >
-              {(levels.length > 0 ? levels : [{ floor_number: 1, name: 'Level 1' }]).map((l) => (
-                <option key={l.floor_number} value={l.floor_number}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </div>
+              <span className="font-bold text-[var(--accent)] leading-none mb-1">N</span>
+              <Compass
+                className="w-5 h-5 text-[var(--text-main)] transition-transform duration-150"
+                style={{ transform: `rotate(${planRotationDeg}deg)` }}
+                aria-hidden="true"
+              />
+              <span className="cad-tabular text-[10px] text-[var(--text-muted)] mt-0.5">
+                {Math.round(planRotationDeg)}°
+              </span>
+            </div>
+          </>
         )}
 
         {mode === 'elevation' && (

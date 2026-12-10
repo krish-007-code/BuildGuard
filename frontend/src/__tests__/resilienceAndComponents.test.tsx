@@ -10,7 +10,11 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoginGate } from '../components/LoginGate';
 import { MaterialCostPanel } from '../components/MaterialCostPanel';
 import { Modals } from '../components/Modals';
+import { WorkstationScanCompareTab } from '../components/workstation/WorkstationScanCompareTab';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
+import { computeBuildingMaterialCost } from '../viewer/materialCostEstimator';
+import { ThreeViewportPane } from '../viewer/ThreeViewportPane';
 import { DEFAULT_BUILD_DRAFT, generateBuildPreviewElements } from '../viewer/buildDraftUtils';
 
 describe('Resilience & UI Component Safety', () => {
@@ -449,5 +453,221 @@ describe('Resilience & UI Component Safety', () => {
     const sideList = screen.getByRole('region', { name: 'OpenCV candidate markers list' });
     expect(sideList).toHaveTextContent('Candidate areas for human review (2)');
     expect(sideList).toHaveTextContent('Contrast 31.2%');
+  });
+
+  it('renders Scan & Compare empty state, RMSE quality, clickable filter tiles, tolerance presets, and 2D floor plan rotation with upright North arrow', () => {
+    const onRunScanCompare = vi.fn();
+    const onUpdateTolerances = vi.fn();
+    const proj: Project = {
+      id: 'proj-sc-1',
+      name: 'Tower Block S',
+      category: 'Commercial',
+      type_tag: 'RCC',
+      location: 'Hyderabad',
+      client: 'Client S',
+      footprint_shape: 'rectangle',
+      foundation_type: 'raft',
+      structural_system: 'rcc',
+      plot_width: 16,
+      plot_depth: 12,
+      show_crane: false,
+      is_demo: false,
+      is_sample: false,
+      photo_path: null,
+      health_score: 92,
+      progress_4d: 65,
+      rms_error_mm: 3.8,
+      telemetry_json: {},
+      trend_4d_json: [],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      level_count: 1,
+      element_count: 2,
+      scan_count: 1,
+      bim_model_count: 1,
+    };
+    const elements = [
+      {
+        id: 'el-1',
+        project_id: 'proj-sc-1',
+        level_id: 'lvl-1',
+        ifc_global_id: 'g1',
+        ifc_type: 'IfcColumn',
+        category: 'Columns' as const,
+        name: 'C1 Column',
+        planned_x: 0,
+        planned_y: 1.5,
+        planned_z: 0,
+        dim_x: 0.4,
+        dim_y: 3,
+        dim_z: 0.4,
+        properties_json: { material: 'Concrete' },
+      },
+      {
+        id: 'el-2',
+        project_id: 'proj-sc-1',
+        level_id: 'lvl-1',
+        ifc_global_id: 'g2',
+        ifc_type: 'IfcBeam',
+        category: 'Beams' as const,
+        name: 'B1 Critical Beam',
+        planned_x: 2,
+        planned_y: 2.9,
+        planned_z: 0,
+        dim_x: 4,
+        dim_y: 0.4,
+        dim_z: 0.3,
+        properties_json: { material: 'Concrete' },
+      },
+    ];
+    const levels = [
+      {
+        id: 'lvl-1',
+        project_id: 'proj-sc-1',
+        name: 'Ground Level',
+        floor_number: 1,
+        elevation_m: 0,
+        height_m: 3,
+        scale: 1,
+        stage: 'structure',
+      },
+    ];
+    const metrics = computeBuildingMeasurements(elements, proj, levels);
+    const costAnalysis = computeBuildingMaterialCost(elements, proj, levels);
+
+    const baseProps = {
+      activeProject: proj,
+      levels,
+      elements,
+      floorFilter: 'all',
+      splitCompare: false,
+      visualStyle: 'Deviation Heatmap' as const,
+      activePlanFloor: 1,
+      matchThresholdMm: 5,
+      minorThresholdMm: 25,
+      buildingMetrics: metrics,
+      activeCostAnalysis: costAnalysis,
+      showBuildingDimensions: false,
+      showMeasurementsPanel: false,
+      selectedElement: elements[0],
+      selectedDeviation: null,
+      currentReview: null,
+      reviewComment: '',
+      canEdit: true,
+      reviewPending: false,
+      pdfPending: false,
+      onFilterFloor: vi.fn(),
+      onSelectPreset: vi.fn(),
+      onRunScanCompare,
+      onUpdateTolerances,
+      onOpenAiInspector: vi.fn(),
+      onToggleDimensions: vi.fn(),
+      onSave3dSnapshot: vi.fn(),
+      onOpenCostModal: vi.fn(),
+      onOpenFullscreen: vi.fn(),
+      onSelectElement: vi.fn(),
+      onChangeReviewComment: vi.fn(),
+      onSubmitReview: vi.fn(),
+      onDownloadPdf: vi.fn(),
+    };
+
+    const { rerender } = render(
+      <WorkstationScanCompareTab {...baseProps} deviations={[]} latestRun={null} />
+    );
+    expect(screen.getByText('Run scan comparison to see results')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Run Scan Comparison' }));
+    expect(onRunScanCompare).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <WorkstationScanCompareTab
+        {...baseProps}
+        latestRun={{
+          id: 'run-1',
+          project_id: 'proj-sc-1',
+          bim_model_id: 'bm-1',
+          scan_id: 'sc-1',
+          method: 'fpfh_icp',
+          status: 'completed',
+          progress_pct: 100,
+          inlier_rmse_m: 0.0038,
+          fitness: 0.96,
+          transform_matrix_json: [
+            [1, 0, 0, 0],
+            [0, 1, 0, 0],
+            [0, 0, 1, 0],
+            [0, 0, 0, 1],
+          ],
+          duration_ms: 420,
+          error_message: null,
+        }}
+        deviations={[
+          {
+            id: 'dev-1',
+            project_id: 'proj-sc-1',
+            element_id: 'el-1',
+            scan_id: 'sc-1',
+            alignment_run_id: 'run-1',
+            signed_offset_mm: 2.1,
+            abs_offset_mm: 2.1,
+            scanned_x: 0.001,
+            scanned_y: 1.5,
+            scanned_z: 0.001,
+            scan_noise_mm: 0.8,
+            coverage_ratio: 0.94,
+            point_count_near: 450,
+            status: 'match',
+            computed_at: '2026-01-01T00:00:00Z',
+            element_name: 'C1 Column',
+            element_category: 'Columns',
+          },
+          {
+            id: 'dev-2',
+            project_id: 'proj-sc-1',
+            element_id: 'el-2',
+            scan_id: 'sc-1',
+            alignment_run_id: 'run-1',
+            signed_offset_mm: 31.5,
+            abs_offset_mm: 31.5,
+            scanned_x: 2.018,
+            scanned_y: 2.922,
+            scanned_z: 0.009,
+            scan_noise_mm: 1.2,
+            coverage_ratio: 0.72,
+            point_count_near: 310,
+            status: 'critical',
+            computed_at: '2026-01-01T00:00:00Z',
+            element_name: 'B1 Critical Beam',
+            element_category: 'Beams',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('3.8 mm')).toBeInTheDocument();
+    expect(screen.getByText('Good')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Deviation breakdown stacked bar' })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Strict 3mm' }));
+    expect(onUpdateTolerances).toHaveBeenCalledWith(3, 15);
+
+    const criticalTile = screen.getByRole('button', { name: /critical/i });
+    expect(criticalTile).toHaveTextContent('1 (50%)');
+    fireEvent.click(criticalTile);
+    expect(criticalTile).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Clear status filter' })).toBeInTheDocument();
+
+    // Verify 2D Floor Plan controls & upright North indicator in ThreeViewportPane
+    useWorkstationStore.setState({ planRotationDeg: 0 });
+    render(<ThreeViewportPane paneId="test-plan-2d" mode="plan" levels={levels} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate floor plan right 90 degrees' }));
+    expect(screen.getByTestId('plan-rotation-readout')).toHaveTextContent('90°');
+    const northImg = screen.getByRole('img', {
+      name: 'North direction indicator rotated 90 degrees',
+    });
+    expect(northImg).toHaveTextContent('N');
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate floor plan left 90 degrees' }));
+    expect(screen.getByTestId('plan-rotation-readout')).toHaveTextContent('0°');
   });
 });

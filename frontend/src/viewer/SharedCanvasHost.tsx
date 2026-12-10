@@ -740,9 +740,12 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
         }
 
         if (rt.spec.mode === 'plan') {
-          cam.position.set(rt.target.x, 65, rt.target.z + 0.01);
+          const rad = ((st.planRotationDeg || 0) * Math.PI) / 180;
+          cam.up.set(Math.sin(rad), 0, -Math.cos(rad));
+          cam.position.set(rt.target.x, 65, rt.target.z);
           cam.lookAt(rt.target.x, 0, rt.target.z);
         } else if (rt.spec.mode === 'elevation') {
+          cam.up.set(0, 1, 0);
           const dirMap: Record<ElevationDir, [number, number]> = {
             North: [0, -55],
             South: [0, 55],
@@ -753,6 +756,7 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
           cam.position.set(rt.target.x + ex, rt.target.y, rt.target.z + ez);
           cam.lookAt(rt.target);
         } else {
+          cam.up.set(0, 1, 0);
           const cp = Math.cos(rt.pitch);
           cam.position.set(
             rt.target.x + rt.distance * cp * Math.sin(rt.yaw),
@@ -1504,13 +1508,27 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
         });
       } else if (dragMode === 'pan') {
         const panScale = activePane.distance * 0.0014;
-        const right = new THREE.Vector3(Math.cos(activePane.yaw), 0, -Math.sin(activePane.yaw));
-        activePane.target.addScaledVector(right, -dx * panScale);
-        activePane.target.y += dy * panScale;
+        if (activePane.spec.mode === 'plan') {
+          const rad = ((stateRef.current.planRotationDeg || 0) * Math.PI) / 180;
+          const upVec = new THREE.Vector3(Math.sin(rad), 0, -Math.cos(rad));
+          const rightVec = new THREE.Vector3(Math.cos(rad), 0, Math.sin(rad));
+          activePane.target.addScaledVector(rightVec, -dx * panScale);
+          activePane.target.addScaledVector(upVec, dy * panScale);
+        } else {
+          const right = new THREE.Vector3(Math.cos(activePane.yaw), 0, -Math.sin(activePane.yaw));
+          activePane.target.addScaledVector(right, -dx * panScale);
+          activePane.target.y += dy * panScale;
+        }
       } else if (dragMode === 'orbit') {
-        activePane.yaw -= dx * 0.007;
-        activePane.pitch = Math.max(-1.45, Math.min(1.54, activePane.pitch + dy * 0.007));
-        activePane.spec.onCameraOrientation?.(activePane.yaw, activePane.pitch);
+        if (activePane.spec.mode === 'plan') {
+          useWorkstationStore
+            .getState()
+            .setPlanRotationDeg((stateRef.current.planRotationDeg || 0) + dx * 0.45);
+        } else {
+          activePane.yaw -= dx * 0.007;
+          activePane.pitch = Math.max(-1.45, Math.min(1.54, activePane.pitch + dy * 0.007));
+          activePane.spec.onCameraOrientation?.(activePane.yaw, activePane.pitch);
+        }
       }
     };
 

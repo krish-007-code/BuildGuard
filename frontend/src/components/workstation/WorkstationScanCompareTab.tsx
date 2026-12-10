@@ -1,21 +1,50 @@
-import { memo } from 'react';
-import { Calculator, CheckCircle2, Cpu, Layers, Maximize2, Ruler } from 'lucide-react';
-import type { DeviationOut, ElementItem, LevelItem, Project, ReviewOut } from '../../api/types';
+import { memo, useMemo, useState } from 'react';
+import {
+  Calculator,
+  CheckCircle2,
+  Cpu,
+  Layers,
+  Maximize2,
+  Play,
+  Ruler,
+  SlidersHorizontal,
+} from 'lucide-react';
+import type {
+  AlignmentRunOut,
+  DeviationOut,
+  ElementItem,
+  LevelItem,
+  Project,
+  ReviewOut,
+} from '../../api/types';
 import type { VisualStyle } from '../../stores/useWorkstationStore';
 import type { BuildingMeasurementsSummary } from '../../viewer/buildingMeasurements';
 import type { BuildingCostAnalysis } from '../../viewer/materialCostEstimator';
 import { ThreeViewportPane } from '../../viewer/ThreeViewportPane';
 import { STATUS_BADGES, VIEW_MODE_PRESETS } from './WorkstationConstants';
 
+type DeviationStatusKey = 'match' | 'minor' | 'critical' | 'missing' | 'uncertain';
+
+const STATUS_LEGEND: Record<DeviationStatusKey, string> = {
+  match: 'Within strict match tolerance',
+  minor: 'Minor geometric variance',
+  critical: 'Exceeds structural tolerance',
+  missing: '0% LiDAR surface coverage',
+  uncertain: 'Low reflectance or occluded',
+};
+
 interface WorkstationScanCompareTabProps {
   activeProject: Project;
   levels: LevelItem[];
   elements: ElementItem[];
   deviations: DeviationOut[];
+  latestRun: AlignmentRunOut | null;
   floorFilter: string;
   splitCompare: boolean;
   visualStyle: VisualStyle;
   activePlanFloor: number | null;
+  matchThresholdMm: number;
+  minorThresholdMm: number;
   buildingMetrics: BuildingMeasurementsSummary;
   activeCostAnalysis: BuildingCostAnalysis;
   showBuildingDimensions: boolean;
@@ -29,6 +58,8 @@ interface WorkstationScanCompareTabProps {
   pdfPending: boolean;
   onFilterFloor: (levelId: string) => void;
   onSelectPreset: (style: VisualStyle, split: boolean) => void;
+  onRunScanCompare: () => void;
+  onUpdateTolerances: (matchMm: number, minorMm: number) => void;
   onOpenAiInspector: () => void;
   onToggleDimensions: () => void;
   onSave3dSnapshot: () => void;
@@ -45,10 +76,13 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
   levels,
   elements,
   deviations,
+  latestRun,
   floorFilter,
   splitCompare,
   visualStyle,
   activePlanFloor,
+  matchThresholdMm,
+  minorThresholdMm,
   buildingMetrics,
   activeCostAnalysis,
   showBuildingDimensions,
@@ -62,6 +96,8 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
   pdfPending,
   onFilterFloor,
   onSelectPreset,
+  onRunScanCompare,
+  onUpdateTolerances,
   onOpenAiInspector,
   onToggleDimensions,
   onSave3dSnapshot,
@@ -72,6 +108,51 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
   onSubmitReview,
   onDownloadPdf,
 }: WorkstationScanCompareTabProps) {
+  const [statusFilter, setStatusFilter] = useState<DeviationStatusKey | null>(null);
+  const [viewProjectionMode, setViewProjectionMode] = useState<'3d' | 'plan'>('3d');
+  const [tolDraft, setTolDraft] = useState<{ pid: string; match: string; minor: string } | null>(
+    null
+  );
+
+  const editMatch = tolDraft?.pid === activeProject.id ? tolDraft.match : String(matchThresholdMm);
+  const editMinor = tolDraft?.pid === activeProject.id ? tolDraft.minor : String(minorThresholdMm);
+
+  const statusBreakdown = useMemo(() => {
+    const counts: Record<DeviationStatusKey, number> = {
+      match: 0,
+      minor: 0,
+      critical: 0,
+      missing: 0,
+      uncertain: 0,
+    };
+    for (const d of deviations) {
+      const k = d.status as DeviationStatusKey;
+      if (k in counts) counts[k] += 1;
+    }
+    const total = Math.max(1, deviations.length);
+    return (Object.keys(counts) as DeviationStatusKey[]).map((key) => ({
+      key,
+      count: counts[key],
+      pct: Math.round((counts[key] / total) * 100),
+      badge: STATUS_BADGES[key] ?? STATUS_BADGES.uncertain,
+      legend: STATUS_LEGEND[key],
+    }));
+  }, [deviations]);
+
+  const filteredElements = useMemo(() => {
+    if (!statusFilter) return elements;
+    const matchedIds = new Set(
+      deviations.filter((d) => d.status === statusFilter).map((d) => d.element_id)
+    );
+    return elements.filter((el) => matchedIds.has(el.id));
+  }, [elements, deviations, statusFilter]);
+
+  const rmseMm =
+    latestRun?.inlier_rmse_m !== null && latestRun?.inlier_rmse_m !== undefined
+      ? latestRun.inlier_rmse_m * 1000
+      : null;
+  const rmseQuality =
+    rmseMm === null ? null : rmseMm <= 5.0 ? 'Good' : rmseMm <= 15.0 ? 'Fair' : 'Poor';
   return (
     <div className="space-y-4 cad-panel-enter">
       {/* View Mode Pills, Floor Filter & Color Legend */}
@@ -136,6 +217,218 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
         </div>
       </div>
 
+      {/* Scan Comparison Metrics, Clickable Filter Tiles, Tolerance Presets & Alignment RMSE */}
+      <div className="stitch-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="type-section-heading text-[var(--text-main)]">
+              Scan comparison &amp; tolerances
+            </span>
+            <div className="px-3 py-1 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)] type-secondary cad-tabular flex items-center gap-2">
+              <span className="text-[var(--text-muted)]">Alignment RMSE:</span>
+              <span className="font-bold text-[var(--text-main)]">
+                {rmseMm !== null ? `${rmseMm.toFixed(1)} mm` : 'Not aligned'}
+              </span>
+              {rmseQuality && (
+                <span
+                  className={`px-2 py-0.5 rounded-[6px] font-bold border ${
+                    rmseQuality === 'Good'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-700/30 dark:bg-emerald-950/75 dark:text-emerald-200'
+                      : rmseQuality === 'Fair'
+                        ? 'bg-[var(--amber-soft)] text-[var(--amber-accent)] border-[var(--amber-border)]'
+                        : 'bg-rose-50 text-rose-800 border-rose-700/40 dark:bg-rose-950/75 dark:text-rose-200'
+                  }`}
+                >
+                  {rmseQuality}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 type-secondary">
+            <SlidersHorizontal className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+            {(
+              [
+                { label: 'Strict 3mm', match: 3, minor: 15 },
+                { label: 'Standard 5mm', match: 5, minor: 25 },
+                { label: 'Relaxed 10mm', match: 10, minor: 35 },
+              ] as const
+            ).map((preset) => {
+              const isPresetActive =
+                Math.abs(matchThresholdMm - preset.match) < 0.05 &&
+                Math.abs(minorThresholdMm - preset.minor) < 0.05;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => {
+                    setTolDraft(null);
+                    onUpdateTolerances(preset.match, preset.minor);
+                  }}
+                  className={`min-h-[34px] px-2.5 py-1 rounded-[8px] border font-bold cursor-pointer disabled:opacity-50 ${
+                    isPresetActive
+                      ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)]'
+                      : 'bg-[var(--bg-app)] text-[var(--text-main)] border-[var(--border-thin)] hover:bg-[var(--bg-hover)]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
+              <span>Match</span>
+              <input
+                aria-label="Match tolerance mm"
+                type="number"
+                min={0.5}
+                max={50}
+                step={0.5}
+                disabled={!canEdit}
+                value={editMatch}
+                onChange={(e) =>
+                  setTolDraft({ pid: activeProject.id, match: e.target.value, minor: editMinor })
+                }
+                className="w-16 min-h-[34px] px-1.5 rounded-[6px] bg-[var(--bg-app)] border border-[var(--border-thin)] text-[var(--text-main)] cad-tabular"
+              />
+            </label>
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
+              <span>Minor</span>
+              <input
+                aria-label="Minor tolerance mm"
+                type="number"
+                min={1}
+                max={200}
+                step={1}
+                disabled={!canEdit}
+                value={editMinor}
+                onChange={(e) =>
+                  setTolDraft({ pid: activeProject.id, match: editMatch, minor: e.target.value })
+                }
+                className="w-16 min-h-[34px] px-1.5 rounded-[6px] bg-[var(--bg-app)] border border-[var(--border-thin)] text-[var(--text-main)] cad-tabular"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={!canEdit}
+              onClick={() => {
+                const m = Number(editMatch);
+                const mn = Number(editMinor);
+                if (Number.isFinite(m) && Number.isFinite(mn) && mn > m) {
+                  onUpdateTolerances(m, mn);
+                }
+              }}
+              className="min-h-[34px] px-2.5 py-1 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] font-bold text-[var(--text-main)] cursor-pointer disabled:opacity-50"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+
+        {deviations.length === 0 ? (
+          <div className="p-4 rounded-[12px] bg-[var(--bg-app)] border border-[var(--border-thin)] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="type-body font-bold text-[var(--text-main)]">
+                Run scan comparison to see results
+              </div>
+              <div className="type-secondary text-[var(--text-muted)]">
+                Upload or align a site point cloud against this BIM to classify Match, Minor,
+                Critical, Missing, and Uncertain elements.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onRunScanCompare}
+              className="min-h-[40px] px-4 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-secondary flex items-center gap-2 cursor-pointer"
+            >
+              <Play className="w-4 h-4" />
+              Run Scan Comparison
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {/* Stacked Bar */}
+            <div
+              role="img"
+              aria-label="Deviation breakdown stacked bar"
+              className="h-3 w-full rounded-[8px] overflow-hidden flex bg-[var(--bg-app)] border border-[var(--border-thin)]"
+            >
+              {statusBreakdown.map((item) =>
+                item.count > 0 ? (
+                  <div
+                    key={item.key}
+                    style={{
+                      width: `${(item.count / deviations.length) * 100}%`,
+                      backgroundColor: item.badge.color,
+                    }}
+                    title={`${item.badge.label}: ${item.count} (${item.pct}%)`}
+                  />
+                ) : null
+              )}
+            </div>
+
+            {/* 5 Clickable Status Filter Tiles */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {statusBreakdown.map((item) => {
+                const active = statusFilter === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      const next = active ? null : item.key;
+                      setStatusFilter(next);
+                      if (next) {
+                        const firstMatch = deviations.find((d) => d.status === next);
+                        if (firstMatch) onSelectElement(firstMatch.element_id);
+                      }
+                    }}
+                    className={`p-2.5 rounded-[8px] border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]'
+                        : 'border-[var(--border-thin)] bg-[var(--bg-app)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 type-secondary font-bold text-[var(--text-main)]">
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: item.badge.color }}
+                        />
+                        <span className="capitalize">{item.key}</span>
+                      </span>
+                      <span className="cad-tabular">
+                        {item.count} ({item.pct}%)
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
+                      {item.legend}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {statusFilter && (
+              <div className="flex items-center justify-between gap-2 type-secondary">
+                <span className="text-[var(--text-muted)]">
+                  Filtering list to <strong className="capitalize">{statusFilter}</strong> (
+                  {filteredElements.length} parts)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter(null)}
+                  className="underline font-bold text-[var(--accent)] cursor-pointer"
+                >
+                  Clear status filter
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* 3D Viewport(s) + Part Inspection Panel */}
       {splitCompare ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -182,6 +475,18 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  aria-pressed={viewProjectionMode === 'plan'}
+                  onClick={() => setViewProjectionMode((m) => (m === '3d' ? 'plan' : '3d'))}
+                  className={`min-h-[40px] px-3 py-2 rounded-[8px] border type-secondary font-bold flex items-center gap-1.5 cad-transition cursor-pointer ${
+                    viewProjectionMode === 'plan'
+                      ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)]'
+                      : 'bg-[var(--bg-panel)] text-[var(--text-main)] border-[var(--border-thin)] hover:bg-[var(--bg-hover)]'
+                  }`}
+                >
+                  {viewProjectionMode === 'plan' ? '2D Floor Plan' : '2D / 3D Orbit'}
+                </button>
+                <button
+                  type="button"
                   onClick={onToggleDimensions}
                   className={`min-h-[40px] px-3 py-2 rounded-[8px] border type-secondary font-bold flex items-center gap-2 cad-transition cursor-pointer ${
                     showBuildingDimensions || showMeasurementsPanel
@@ -217,7 +522,12 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
               </div>
             </div>
             <div className="h-[460px] rounded-[12px] overflow-hidden border border-[var(--border-thin)] bg-transparent">
-              <ThreeViewportPane paneId="simple-scan-main" mode="3d" levels={levels} />
+              <ThreeViewportPane
+                paneId="simple-scan-main"
+                mode={viewProjectionMode}
+                styleOverride={viewProjectionMode === 'plan' ? 'Hidden Line' : undefined}
+                levels={levels}
+              />
             </div>
             {showMeasurementsPanel && (
               <div className="cad-panel-enter bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px] p-4 space-y-2">
@@ -281,7 +591,7 @@ export const WorkstationScanCompareTab = memo(function WorkstationScanCompareTab
                       onChange={(e) => onSelectElement(e.target.value)}
                       className="w-full min-h-[40px] bg-[var(--bg-app)] border border-[var(--border-strong)] rounded-[8px] px-3 type-secondary font-bold focus:outline-none focus:border-[var(--accent-border)]"
                     >
-                      {elements.map((el) => {
+                      {(filteredElements.length > 0 ? filteredElements : elements).map((el) => {
                         const d = deviations.find((x) => x.element_id === el.id);
                         return (
                           <option key={el.id} value={el.id}>

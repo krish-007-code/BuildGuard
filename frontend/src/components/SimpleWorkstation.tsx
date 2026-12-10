@@ -118,6 +118,7 @@ export function SimpleWorkstation({
     setActivePlanFloor,
     setCreateModalMode,
     setSettingsModalOpen,
+    setScanUploadModalOpen,
     alignmentProgress,
     buildDraft,
     setBuildDraft,
@@ -202,6 +203,12 @@ export function SimpleWorkstation({
   const dashQuery = useQuery({
     queryKey: ['dashboard', activeProject?.id],
     queryFn: () => api.getDashboard(activeProject!.id),
+    enabled: Boolean(activeProject?.id),
+  });
+
+  const projectSettingsQuery = useQuery({
+    queryKey: ['settings', activeProject?.id],
+    queryFn: () => api.getSettings(activeProject?.id),
     enabled: Boolean(activeProject?.id),
   });
 
@@ -1104,10 +1111,13 @@ export function SimpleWorkstation({
                     levels={levels}
                     elements={filteredScanElements}
                     deviations={deviations}
+                    latestRun={latestRun}
                     floorFilter={floorFilter}
                     splitCompare={splitCompare}
                     visualStyle={visualStyle}
                     activePlanFloor={activePlanFloor}
+                    matchThresholdMm={projectSettingsQuery.data?.match_threshold_mm ?? 5}
+                    minorThresholdMm={projectSettingsQuery.data?.minor_threshold_mm ?? 25}
                     buildingMetrics={buildingMetrics}
                     activeCostAnalysis={activeCostAnalysis}
                     showBuildingDimensions={showBuildingDimensions}
@@ -1127,6 +1137,36 @@ export function SimpleWorkstation({
                     onSelectPreset={(style, split) => {
                       setSplitCompare(split);
                       setVisualStyle(style);
+                    }}
+                    onRunScanCompare={() => {
+                      if (activeProject.scan_count > 0) {
+                        void _onRunAutoAlign();
+                      } else {
+                        setScanUploadModalOpen(true);
+                      }
+                    }}
+                    onUpdateTolerances={(matchMm, minorMm) => {
+                      void api
+                        .updateSettings(
+                          { match_threshold_mm: matchMm, minor_threshold_mm: minorMm },
+                          activeProject.id
+                        )
+                        .then(async () => {
+                          qc.invalidateQueries({ queryKey: ['settings'] });
+                          if (latestRun?.id) {
+                            await api.computeDeviations(latestRun.id);
+                            qc.invalidateQueries({ queryKey: ['deviations', activeProject.id] });
+                            qc.invalidateQueries({ queryKey: ['dashboard', activeProject.id] });
+                          }
+                          notify(
+                            `Updated tolerances: Match <= ${matchMm} mm, Minor <= ${minorMm} mm.`
+                          );
+                        })
+                        .catch((err) => {
+                          notify(
+                            err instanceof Error ? err.message : 'Unable to save tolerance preset.'
+                          );
+                        });
                     }}
                     onOpenAiInspector={onOpenAiInspector}
                     onToggleDimensions={() => {

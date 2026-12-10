@@ -102,6 +102,7 @@ interface WorkstationState {
 
   // Plan / Section / Elevation parameters
   activePlanFloor: number;
+  planRotationDeg: number;
   activeElevationDir: ElevationDir;
   sectionBoxEnabled: boolean;
   sectionBox: SectionBoxBounds;
@@ -179,6 +180,7 @@ interface WorkstationState {
   toggleGridAndLevels: () => void;
   toggleBuildingDimensions: () => void;
   setActivePlanFloor: (floor: number) => void;
+  setPlanRotationDeg: (deg: number) => void;
   setActiveElevationDir: (dir: ElevationDir) => void;
   toggleSectionBox: () => void;
   setSectionBox: (box: SectionBoxBounds) => void;
@@ -268,6 +270,7 @@ export const useWorkstationStore = create<WorkstationState>()(
         })),
 
       activePlanFloor: 1,
+      planRotationDeg: 0,
       activeElevationDir: 'North',
       sectionBoxEnabled: false,
       sectionBox: DEFAULT_SECTION_BOX,
@@ -368,6 +371,10 @@ export const useWorkstationStore = create<WorkstationState>()(
       toggleBuildingDimensions: () =>
         set({ showBuildingDimensions: !get().showBuildingDimensions }),
       setActivePlanFloor: (activePlanFloor) => set({ activePlanFloor }),
+      setPlanRotationDeg: (deg) => {
+        const norm = ((deg % 360) + 360) % 360;
+        set({ planRotationDeg: Math.round(norm * 10) / 10 });
+      },
       setActiveElevationDir: (activeElevationDir) => set({ activeElevationDir }),
       toggleSectionBox: () => set({ sectionBoxEnabled: !get().sectionBoxEnabled }),
       setSectionBox: (sectionBox) => set({ sectionBox }),
