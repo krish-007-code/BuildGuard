@@ -36,8 +36,33 @@ const BASE_PROJECT: Project = {
 };
 
 describe('Material quantity & BOQ cost estimation', () => {
-  it('computes positive material quantities and consistent line-item sums in INR and USD', () => {
-    const draft: BuildDraftConfig = { ...DEFAULT_BUILD_DRAFT, width: 16, depth: 12 };
+  it('returns zero quantities and cost for empty DEFAULT_BUILD_DRAFT and positive totals when populated', () => {
+    const emptyEls = generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, BASE_PROJECT.id);
+    expect(emptyEls).toEqual([]);
+    const emptyCost = computeBuildingMaterialCost(emptyEls, BASE_PROJECT, [], { currency: 'INR' });
+    expect(emptyCost.concreteM3).toBe(0);
+    expect(emptyCost.steelTonnes).toBe(0);
+    expect(emptyCost.totalCostNumeric).toBe(0);
+
+    const draft: BuildDraftConfig = {
+      ...DEFAULT_BUILD_DRAFT,
+      width: 16,
+      depth: 12,
+      floors: [
+        {
+          floorNumber: 1,
+          label: 'Floor 1 (Ground)',
+          height: 3.5,
+          pillars: true,
+          rebar: true,
+          slab: true,
+          beams: true,
+          stairs: true,
+          facade: true,
+          furniture: true,
+        },
+      ],
+    };
     const elements = generateBuildPreviewElements(draft, BASE_PROJECT.id);
 
     const inr = computeBuildingMaterialCost(elements, BASE_PROJECT, [], {
@@ -70,7 +95,24 @@ describe('Material quantity & BOQ cost estimation', () => {
   });
 
   it('scales material cost higher for M60 + ISMB + premium finish than M25 + Fe500D + standard', () => {
-    const draft: BuildDraftConfig = { ...DEFAULT_BUILD_DRAFT, shape: 'u-shape' };
+    const draft: BuildDraftConfig = {
+      ...DEFAULT_BUILD_DRAFT,
+      shape: 'u-shape',
+      floors: [
+        {
+          floorNumber: 1,
+          label: 'Floor 1 (Ground)',
+          height: 3.5,
+          pillars: true,
+          rebar: true,
+          slab: true,
+          beams: true,
+          stairs: true,
+          facade: true,
+          furniture: true,
+        },
+      ],
+    };
     const elements = generateBuildPreviewElements(draft, BASE_PROJECT.id);
 
     const standardEst = computeBuildingMaterialCost(elements, BASE_PROJECT, [], {

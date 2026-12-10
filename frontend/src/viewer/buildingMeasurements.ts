@@ -34,15 +34,13 @@ export function computeBuildingMeasurements(
   if (elements.length === 0) {
     const w = project?.plot_width ?? 14;
     const d = project?.plot_depth ?? 12;
-    const fc = Math.max(1, levels.length || 1);
-    const h = fc * 3.5;
     return {
-      widthM: Number(w.toFixed(2)),
-      depthM: Number(d.toFixed(2)),
-      heightM: Number(h.toFixed(2)),
-      floorCount: fc,
-      avgFloorHeightM: 3.5,
-      footprintAreaM2: Number((w * d).toFixed(1)),
+      widthM: 0,
+      depthM: 0,
+      heightM: 0,
+      floorCount: 0,
+      avgFloorHeightM: 0,
+      footprintAreaM2: 0,
       pillarCountFirstFloor: 0,
       totalPillarCount: 0,
       minPillarSpacingM: null,
@@ -50,7 +48,7 @@ export function computeBuildingMeasurements(
       avgPillarSpacingM: null,
       pillarPairs: [],
       boundsMin: [-w * 0.5, 0, -d * 0.5],
-      boundsMax: [w * 0.5, h, d * 0.5],
+      boundsMax: [w * 0.5, 3.5, d * 0.5],
     };
   }
 

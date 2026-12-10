@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelItem } from '../api/types';
 import {
+  DEFAULT_BUILD_DRAFT,
   SLAB_THICKNESS_M,
   buildDraftToFloorsPayload,
   computeRoofSlabElevation,
+  createEmptyBuildFloor,
   ensureCanonicalStructureSlabs,
   generateBuildPreviewElements,
   isRoofSlabElement,
@@ -210,7 +212,7 @@ describe('Parametric BIM, Measurements, Cost Estimator, and Solar Math', () => {
         floorNumber: idx + 1,
         label: `Floor ${idx + 1}`,
         height: floorH,
-        slab: idx < floorCount - 1, // deliberately turn off last floor intermediate slab
+        slab: floorCount === 1 ? true : idx < floorCount - 1, // cutaway intermediate top slab off on 2F/3F
       }));
       const draft: BuildDraftConfig = {
         ...SAMPLE_DRAFT,
@@ -249,6 +251,77 @@ describe('Parametric BIM, Measurements, Cost Estimator, and Solar Math', () => {
       const restoredRoof = normalized.find((el) => isRoofSlabElement(el));
       expect(restoredRoof).toBeDefined();
       expect(restoredRoof?.planned_y).toBeCloseTo(roofCenterY, 3);
+    }
+  });
+
+  it('starts Build AI empty by default and isolates each structural option cleanly', () => {
+    expect(DEFAULT_BUILD_DRAFT.floors).toHaveLength(1);
+    const f1 = DEFAULT_BUILD_DRAFT.floors[0];
+    expect(f1.pillars).toBe(false);
+    expect(f1.rebar).toBe(false);
+    expect(f1.slab).toBe(false);
+    expect(f1.beams).toBe(false);
+    expect(f1.stairs).toBe(false);
+    expect(f1.facade).toBe(false);
+    expect(f1.furniture).toBe(false);
+    expect(generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'proj-empty')).toEqual([]);
+
+    const emptyFloor2 = createEmptyBuildFloor(2, 3.5);
+    expect(Object.values(emptyFloor2).filter((v) => v === true)).toEqual([]);
+
+    const optionExpectedCategory: Array<
+      [
+        keyof Pick<
+          typeof f1,
+          'pillars' | 'rebar' | 'slab' | 'beams' | 'stairs' | 'facade' | 'furniture'
+        >,
+        string,
+      ]
+    > = [
+      ['pillars', 'Columns'],
+      ['rebar', 'Rebar'],
+      ['slab', 'Slabs'],
+      ['beams', 'Beams'],
+      ['stairs', 'Stairs'],
+      ['facade', 'Windows'],
+      ['furniture', 'Furniture'],
+    ];
+
+    for (const [opt, expectedCat] of optionExpectedCategory) {
+      const singleDraft: BuildDraftConfig = {
+        ...DEFAULT_BUILD_DRAFT,
+        floors: [{ ...createEmptyBuildFloor(1, 3.5), [opt]: true }],
+      };
+      const els = generateBuildPreviewElements(singleDraft, `proj-${opt}`);
+      expect(els.length).toBeGreaterThan(0);
+      expect(els.every((e) => e.category === expectedCat)).toBe(true);
+      // No floating slab disconnected from columns when only slab is ticked on 1F
+      if (opt === 'slab') {
+        expect(els).toHaveLength(1);
+        expect(els[0].name).toContain('Base Plinth Slab');
+      }
+      // Shared normalizer must NOT inject a slab when only Pillars are ticked
+      if (opt === 'pillars') {
+        expect(ensureCanonicalStructureSlabs(els, null, [])).toHaveLength(els.length);
+      }
+    }
+  });
+
+  it('renders facade glass on ALL floors including the top floor for 1, 3, 5, 6, and 8 floors', () => {
+    for (const n of [1, 3, 5, 6, 8]) {
+      const floors = Array.from({ length: n }, (_, idx) => ({
+        ...createEmptyBuildFloor(idx + 1, 3.5),
+        pillars: true,
+        slab: true,
+        facade: true,
+      }));
+      const els = generateBuildPreviewElements(
+        { ...DEFAULT_BUILD_DRAFT, floors },
+        `proj-glass-${n}`
+      );
+      const windows = els.filter((e) => e.category === 'Windows');
+      expect(windows).toHaveLength(n);
+      expect(windows.some((w) => w.name.startsWith(`L${n} `))).toBe(true);
     }
   });
 });

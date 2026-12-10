@@ -237,29 +237,59 @@ export function computeBuildingMaterialCost(
     }
   }
 
-  const effectiveFootprintM2 = Math.max(25, metrics.footprintAreaM2 * shapeFill);
+  if (elements.length === 0) {
+    return {
+      currency,
+      finishTier,
+      buildingName: project?.name ?? 'Empty Plot',
+      shape,
+      structuralSystem,
+      foundation,
+      cementGrade,
+      cementLabel: CEMENT_GRADES[cementGrade].label,
+      ironGrade,
+      ironLabel: IRON_GRADES[ironGrade].label,
+      floorCount: 0,
+      gfaM2: 0,
+      footprintAreaM2: 0,
+      concreteM3: 0,
+      cementBags: 0,
+      sandTonnes: 0,
+      aggregateTonnes: 0,
+      steelTonnes: 0,
+      glassAreaM2: 0,
+      paintLitres: 0,
+      stairFlights: 0,
+      furnitureSets: 0,
+      totalCostNumeric: 0,
+      totalCostFormatted: formatCurrencyAmount(0, currency),
+      totalCostCompact: formatCurrencyAmount(0, currency, true),
+      costPerSqmFormatted: formatCurrencyAmount(0, currency),
+      costPerSqftFormatted: formatCurrencyAmount(0, currency),
+      lineItems: [],
+    };
+  }
+
+  const effectiveFootprintM2 = slabVolM3 > 0 ? Math.max(1, metrics.footprintAreaM2 * shapeFill) : 0;
   const floorCount = Math.max(1, metrics.floorCount);
   const gfaM2 = Math.round(effectiveFootprintM2 * floorCount);
 
-  // If no explicit slabs were found (empty model edge case), estimate minimum slab volume
-  if (slabVolM3 <= 0.1 && elements.length > 0) {
-    slabVolM3 = effectiveFootprintM2 * 0.24 * floorCount;
-  }
-
-  // Substructure concrete if explicit Footings elements aren't separate
+  // Substructure concrete only when slabs or footings are present (never inject when only e.g. pillars/glass are ticked)
   const subFoundationVolM3 =
     footingVolM3 > 0.5
       ? footingVolM3
-      : effectiveFootprintM2 *
-        (foundation === 'piles' ? 0.52 : foundation === 'raft' ? 0.42 : 0.28);
+      : slabVolM3 > 0
+        ? effectiveFootprintM2 *
+          (foundation === 'piles' ? 0.52 : foundation === 'raft' ? 0.42 : 0.28)
+        : 0;
 
   const concreteFactor = CEMENT_GRADES[cementGrade].factor;
   const rawConcreteM3 =
     slabVolM3 + columnVolM3 + wallVolM3 * 0.45 + subFoundationVolM3 + stairFlights * 2.4;
-  const concreteM3 = Math.max(
-    12,
-    Number((rawConcreteM3 * (0.94 + (concreteFactor - 1) * 0.35)).toFixed(1))
-  );
+  const concreteM3 =
+    rawConcreteM3 > 0
+      ? Number((rawConcreteM3 * (0.94 + (concreteFactor - 1) * 0.35)).toFixed(1))
+      : 0;
 
   // Dry mix constituents
   const cementBags = Math.round(concreteM3 * CEMENT_BAGS_PER_M3[cementGrade]);
@@ -270,24 +300,21 @@ export function computeBuildingMaterialCost(
   const embeddedSteelKg =
     slabVolM3 * 65 + columnVolM3 * 105 + subFoundationVolM3 * 80 + wallVolM3 * 28;
   const frameSteelTonnes = (beamSteelM3 + rebarSteelM3) * 7.85;
+  const rawSteelTonnes = embeddedSteelKg / 1000 + frameSteelTonnes;
   const systemMultiplier =
     structuralSystem === 'steel' ? 1.32 : structuralSystem === 'composite' ? 1.18 : 1.0;
-  const steelTonnes = Math.max(
-    1.5,
-    Number(
-      (
-        (embeddedSteelKg / 1000 + frameSteelTonnes) *
-        IRON_GRADES[ironGrade].factor *
-        systemMultiplier
-      ).toFixed(1)
-    )
-  );
+  const steelTonnes =
+    rawSteelTonnes > 0
+      ? Number((rawSteelTonnes * IRON_GRADES[ironGrade].factor * systemMultiplier).toFixed(1))
+      : 0;
 
-  // Paint & waterproofing surface area (exposed columns, slab fascia & soffit + core walls)
+  // Paint & waterproofing surface area (only when structural elements exist)
   const coatedSurfaceM2 =
-    effectiveFootprintM2 * floorCount * 0.85 +
-    (metrics.widthM + metrics.depthM) * 2 * metrics.heightM * 0.35;
-  const paintLitres = Math.max(25, Math.round(coatedSurfaceM2 * 0.24));
+    concreteM3 > 0
+      ? effectiveFootprintM2 * floorCount * 0.85 +
+        (metrics.widthM + metrics.depthM) * 2 * metrics.heightM * 0.35
+      : 0;
+  const paintLitres = coatedSurfaceM2 > 0 ? Math.max(1, Math.round(coatedSurfaceM2 * 0.24)) : 0;
 
   // Cost components (allow per-project editable unit rate overrides)
   const ov = options.customRates ?? project?.boq_rates_json ?? {};

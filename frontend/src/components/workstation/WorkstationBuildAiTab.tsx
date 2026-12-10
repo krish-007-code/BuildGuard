@@ -656,7 +656,7 @@ export function WorkstationBuildAiTab({
             <div className="px-2 py-1">
               <div className="type-secondary text-[var(--text-muted)]">Height</div>
               <div className="type-secondary font-bold cad-tabular text-[var(--text-main)]">
-                {buildFloors.length}F · {totalHeightM}m
+                {previewElements.length > 0 ? `${buildFloors.length}F · ${totalHeightM}m` : '—'}
               </div>
             </div>
             <div className="px-2 py-1">
@@ -732,8 +732,9 @@ export function WorkstationBuildAiTab({
               Live 3D preview: {buildName}
             </span>
             <span className="px-3 py-1 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)] cad-tabular type-secondary text-[var(--text-main)]">
-              {buildingMetrics.widthM} m × {buildingMetrics.depthM} m × {buildingMetrics.heightM} m
-              ({gfaM2} m²)
+              {previewElements.length > 0
+                ? `${buildingMetrics.widthM} m × ${buildingMetrics.depthM} m × ${buildingMetrics.heightM} m (${gfaM2} m²)`
+                : 'Empty plot — tick options on left'}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -770,26 +771,32 @@ export function WorkstationBuildAiTab({
                 <Ruler className="w-4 h-4" /> Pillar-to-pillar distances
               </span>
               <span className="type-secondary cad-tabular text-[var(--text-muted)]">
-                Width: {buildingMetrics.widthM}m · Depth: {buildingMetrics.depthM}m · Height:{' '}
-                {buildingMetrics.heightM}m · Bay: {buildingMetrics.minPillarSpacingM ?? '—'}–
-                {buildingMetrics.maxPillarSpacingM ?? '—'} m
+                {buildingMetrics.widthM > 0
+                  ? `Width: ${buildingMetrics.widthM}m · Depth: ${buildingMetrics.depthM}m · Height: ${buildingMetrics.heightM}m · Bay: ${buildingMetrics.minPillarSpacingM ?? '—'}–${buildingMetrics.maxPillarSpacingM ?? '—'} m`
+                  : 'Width: — · Depth: — · Height: — · Bay: —'}
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-              {buildingMetrics.pillarPairs.map((pair, idx) => (
-                <div
-                  key={idx}
-                  className="p-2 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px]"
-                >
-                  <div className="type-secondary text-[var(--text-muted)] truncate">
-                    {pair.fromName} → {pair.toName}
+            {buildingMetrics.pillarPairs.length === 0 ? (
+              <div className="type-secondary text-[var(--text-muted)] py-1">
+                Tick Pillars to compute pillar-to-pillar distances.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                {buildingMetrics.pillarPairs.map((pair, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px]"
+                  >
+                    <div className="type-secondary text-[var(--text-muted)] truncate">
+                      {pair.fromName} → {pair.toName}
+                    </div>
+                    <div className="type-secondary cad-tabular font-bold text-[var(--text-main)]">
+                      {pair.distanceM} m ({pair.distanceMm} mm)
+                    </div>
                   </div>
-                  <div className="type-secondary cad-tabular font-bold text-[var(--text-main)]">
-                    {pair.distanceM} m ({pair.distanceMm} mm)
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {projectId && (

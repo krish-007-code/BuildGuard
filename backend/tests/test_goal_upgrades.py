@@ -251,3 +251,23 @@ async def test_photo_job_assumptions_boq_defects_exports_and_ai_stream(client: h
         assert "BOQ_SUMMARY" in csv_r.text
     finally:
         await client.delete(f"/api/v1/projects/{pid}", headers=eng_hdrs)
+
+
+@pytest.mark.anyio
+async def test_seeded_multifloor_buildings_include_top_floor_glass(client: httpx.AsyncClient) -> None:
+    _, eng_hdrs = await _login(client, "engineer@buildguard.local", "EngineerPass123!")
+    for pid, top_floor_num in [
+        ("demo-kairo-pavilion", 5),
+        ("demo-veyra-atrium", 6),
+        ("demo-solstice-exchange", 8),
+    ]:
+        tree_r = await client.get(f"/api/v1/projects/{pid}/tree", headers=eng_hdrs)
+        assert tree_r.status_code == 200
+        levels = tree_r.json()["levels"]
+        top_lvl = max(levels, key=lambda lvl: lvl["floor_number"])
+        assert top_lvl["floor_number"] == top_floor_num
+
+        els_r = await client.get(f"/api/v1/projects/{pid}/elements", headers=eng_hdrs)
+        assert els_r.status_code == 200
+        top_windows = [el for el in els_r.json() if el["level_id"] == top_lvl["id"] and el["category"] == "Windows"]
+        assert len(top_windows) >= 1, f"Missing top-floor glass on {pid} Level {top_floor_num}"

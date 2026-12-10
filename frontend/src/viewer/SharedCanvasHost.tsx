@@ -956,6 +956,9 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
         if (isRoofSlab) {
           mesh.frustumCulled = false;
           mesh.renderOrder = 2;
+        } else if (el.category === 'Windows') {
+          mesh.frustumCulled = false;
+          mesh.renderOrder = 1;
         }
         mesh.userData = {
           elementId: el.id,
@@ -1087,39 +1090,41 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
       ctx.dimensionsGroup.add(sp);
     };
 
-    const marginZ = bMaxZ + 1.8;
-    const marginX = bMaxX + 1.8;
-    pushDimLine(
-      [bMinX, 0.2, marginZ],
-      [bMaxX, 0.2, marginZ],
-      `W: ${bStats.widthM} m`,
-      dimCyanMat,
-      '#38bdf8'
-    );
-    pushDimLine(
-      [marginX, 0.2, bMinZ],
-      [marginX, 0.2, bMaxZ],
-      `D: ${bStats.depthM} m`,
-      dimCyanMat,
-      '#38bdf8'
-    );
-    pushDimLine(
-      [marginX, bMinY, bMaxZ],
-      [marginX, bMaxY, bMaxZ],
-      `H: ${bStats.heightM} m`,
-      dimCyanMat,
-      '#38bdf8'
-    );
-
-    bStats.pillarPairs.slice(0, 8).forEach((pair) => {
+    if (normalizedElements.length > 0) {
+      const marginZ = bMaxZ + 1.8;
+      const marginX = bMaxX + 1.8;
       pushDimLine(
-        [pair.from[0], 0.35, pair.from[2]],
-        [pair.to[0], 0.35, pair.to[2]],
-        `Span ${pair.distanceM} m`,
-        dimGoldMat,
-        '#facc15'
+        [bMinX, 0.2, marginZ],
+        [bMaxX, 0.2, marginZ],
+        `W: ${bStats.widthM} m`,
+        dimCyanMat,
+        '#38bdf8'
       );
-    });
+      pushDimLine(
+        [marginX, 0.2, bMinZ],
+        [marginX, 0.2, bMaxZ],
+        `D: ${bStats.depthM} m`,
+        dimCyanMat,
+        '#38bdf8'
+      );
+      pushDimLine(
+        [marginX, bMinY, bMaxZ],
+        [marginX, bMaxY, bMaxZ],
+        `H: ${bStats.heightM} m`,
+        dimCyanMat,
+        '#38bdf8'
+      );
+
+      bStats.pillarPairs.slice(0, 8).forEach((pair) => {
+        pushDimLine(
+          [pair.from[0], 0.35, pair.from[2]],
+          [pair.to[0], 0.35, pair.to[2]],
+          `Span ${pair.distanceM} m`,
+          dimGoldMat,
+          '#facc15'
+        );
+      });
+    }
 
     // Structural Grid Axes (A-E, 1-5) + Level Datum Lines
     const plotW = Math.max(12, (project?.plot_width ?? 14) + 6);

@@ -224,7 +224,7 @@ export const DEFAULT_SECTION_BOX: SectionBoxBounds = {
   minX: -14,
   maxX: 14,
   minY: -1,
-  maxY: 42,
+  maxY: 64,
   minZ: -14,
   maxZ: 14,
 };
@@ -358,6 +358,7 @@ export const useWorkstationStore = create<WorkstationState>()(
       setActiveProjectId: (activeProjectId) =>
         set({
           activeProjectId,
+          buildDraft: DEFAULT_BUILD_DRAFT,
           buildDraftDirty: false,
           buildHistoryPast: [],
           buildHistoryFuture: [],

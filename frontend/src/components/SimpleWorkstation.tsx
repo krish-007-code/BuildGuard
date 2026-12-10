@@ -39,6 +39,7 @@ import {
 } from '../utils/downloadFile';
 import {
   buildDraftToFloorsPayload,
+  createEmptyBuildFloor,
   generateBuildPreviewElements,
   type BuildingShapeType,
   type BuildLayerState,
@@ -505,22 +506,7 @@ export function SimpleWorkstation({
 
   function addBuildFloor() {
     const n = buildFloors.length + 1;
-    const prev = buildFloors[buildFloors.length - 1];
-    setBuildFloors([
-      ...buildFloors,
-      {
-        floorNumber: n,
-        label: `Floor ${n}`,
-        height: buildFloorHeight,
-        pillars: true,
-        rebar: true,
-        slab: true,
-        beams: true,
-        stairs: prev?.stairs ?? true,
-        facade: prev?.facade ?? true,
-        furniture: prev?.furniture ?? false,
-      },
-    ]);
+    setBuildFloors([...buildFloors, createEmptyBuildFloor(n, buildFloorHeight)]);
   }
 
   function removeBuildFloor() {
@@ -548,7 +534,9 @@ export function SimpleWorkstation({
     missing: 0,
     uncertain: 0,
   };
-  const totalHeightM = (buildFloors.length * buildFloorHeight).toFixed(1);
+  const activeFloorCount = buildPreviewElements.length > 0 ? buildFloors.length : 0;
+  const totalHeightM =
+    buildPreviewElements.length > 0 ? (activeFloorCount * buildFloorHeight).toFixed(1) : '0.0';
   const gfaM2 = Math.round(buildCostAnalysis.gfaM2);
   const roughConcreteM3 = Math.round(buildCostAnalysis.concreteM3);
   const roughSteelT = Math.round(buildCostAnalysis.steelTonnes);
@@ -1185,22 +1173,7 @@ export function SimpleWorkstation({
                       onSetIronGrade={setIronGrade}
                       onSetPaintWallHex={setPaintWallHex}
                       onSetPaintPillarHex={setPaintPillarHex}
-                      onResetFloors={() =>
-                        setBuildFloors([
-                          {
-                            floorNumber: 1,
-                            label: 'Floor 1 (Ground)',
-                            height: 3.5,
-                            pillars: true,
-                            rebar: true,
-                            slab: true,
-                            beams: false,
-                            stairs: true,
-                            facade: true,
-                            furniture: false,
-                          },
-                        ])
-                      }
+                      onResetFloors={() => setBuildFloors([createEmptyBuildFloor(1, 3.5)])}
                       onAddFloor={addBuildFloor}
                       onRemoveFloor={removeBuildFloor}
                       onToggleFloorLayer={toggleFloorLayer}

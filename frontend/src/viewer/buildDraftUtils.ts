@@ -66,7 +66,8 @@ export function ensureCanonicalStructureSlabs(
     (e) => e.category === 'Columns' || e.category === 'Beams' || e.category === 'Walls'
   );
   const slabs = elements.filter((e) => e.category === 'Slabs');
-  if (structuralMembers.length === 0 && slabs.length === 0) return elements;
+  // Never invent a slab when no slabs exist (e.g. Pillars-only) or a floating roof without columns/beams
+  if (structuralMembers.length === 0 || slabs.length === 0) return elements;
 
   const levelsSum =
     levels.length > 0 ? levels.reduce((acc, l) => acc + Math.max(0.5, l.height_m || 3.5), 0) : 0;
@@ -193,6 +194,21 @@ export const IRON_GRADES: Record<
   ISMB: { label: 'ISMB Structural Steel', colorHex: '#38bdf8', factor: 1.25 },
 };
 
+export function createEmptyBuildFloor(floorNumber: number, height = 3.5): BuildLayerState {
+  return {
+    floorNumber,
+    label: floorNumber === 1 ? 'Floor 1 (Ground)' : `Floor ${floorNumber}`,
+    height,
+    pillars: false,
+    rebar: false,
+    slab: false,
+    beams: false,
+    stairs: false,
+    facade: false,
+    furniture: false,
+  };
+}
+
 export const DEFAULT_BUILD_DRAFT: BuildDraftConfig = {
   name: 'Custom Structural Scheme',
   shape: 'rectangle',
@@ -206,44 +222,7 @@ export const DEFAULT_BUILD_DRAFT: BuildDraftConfig = {
   paintWallHex: '#94a3b8',
   paintPillarHex: '#64748b',
   furnitureStyle: 'office',
-  floors: [
-    {
-      floorNumber: 1,
-      label: 'Floor 1 (Ground)',
-      height: 3.5,
-      pillars: true,
-      rebar: true,
-      slab: true,
-      beams: true,
-      stairs: true,
-      facade: true,
-      furniture: true,
-    },
-    {
-      floorNumber: 2,
-      label: 'Floor 2',
-      height: 3.5,
-      pillars: true,
-      rebar: true,
-      slab: true,
-      beams: true,
-      stairs: true,
-      facade: true,
-      furniture: true,
-    },
-    {
-      floorNumber: 3,
-      label: 'Floor 3',
-      height: 3.5,
-      pillars: true,
-      rebar: true,
-      slab: true,
-      beams: true,
-      stairs: false,
-      facade: true,
-      furniture: false,
-    },
-  ],
+  floors: [createEmptyBuildFloor(1, 3.5)],
 };
 
 export function computeShapeColumnCoords(
@@ -574,40 +553,42 @@ export function generateBuildPreviewElements(
       });
     }
 
-    if (idx === 0) {
-      out.push({
-        id: `preview-plinth-slab-${fl.floorNumber}`,
-        project_id: projId,
-        level_id: `lvl-${fl.floorNumber}`,
-        ifc_global_id: null,
-        ifc_type: 'IfcSlab',
-        category: 'Slabs',
-        name: `L${fl.floorNumber} Base Plinth Slab`,
-        planned_x: 0,
-        planned_y: SLAB_THICKNESS_M * 0.5,
-        planned_z: 0,
-        dim_x: sw,
-        dim_y: SLAB_THICKNESS_M,
-        dim_z: sd,
-        properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
-      });
-    } else if (fl.slab) {
-      out.push({
-        id: `preview-slab-${fl.floorNumber}`,
-        project_id: projId,
-        level_id: `lvl-${fl.floorNumber}`,
-        ifc_global_id: null,
-        ifc_type: 'IfcSlab',
-        category: 'Slabs',
-        name: `L${fl.floorNumber} ${CEMENT_GRADES[draft.cementGrade].label} Slab`,
-        planned_x: 0,
-        planned_y: yCursor + SLAB_THICKNESS_M * 0.5,
-        planned_z: 0,
-        dim_x: sw,
-        dim_y: SLAB_THICKNESS_M,
-        dim_z: sd,
-        properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
-      });
+    if (fl.slab) {
+      if (idx === 0) {
+        out.push({
+          id: `preview-plinth-slab-${fl.floorNumber}`,
+          project_id: projId,
+          level_id: `lvl-${fl.floorNumber}`,
+          ifc_global_id: null,
+          ifc_type: 'IfcSlab',
+          category: 'Slabs',
+          name: `L${fl.floorNumber} Base Plinth Slab`,
+          planned_x: 0,
+          planned_y: SLAB_THICKNESS_M * 0.5,
+          planned_z: 0,
+          dim_x: sw,
+          dim_y: SLAB_THICKNESS_M,
+          dim_z: sd,
+          properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
+        });
+      } else {
+        out.push({
+          id: `preview-slab-${fl.floorNumber}`,
+          project_id: projId,
+          level_id: `lvl-${fl.floorNumber}`,
+          ifc_global_id: null,
+          ifc_type: 'IfcSlab',
+          category: 'Slabs',
+          name: `L${fl.floorNumber} ${CEMENT_GRADES[draft.cementGrade].label} Slab`,
+          planned_x: 0,
+          planned_y: yCursor + SLAB_THICKNESS_M * 0.5,
+          planned_z: 0,
+          dim_x: sw,
+          dim_y: SLAB_THICKNESS_M,
+          dim_z: sd,
+          properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
+        });
+      }
     }
 
     if (fl.beams) {
@@ -697,19 +678,23 @@ export function generateBuildPreviewElements(
   if (draft.floors.length >= 1) {
     const topIdx = draft.floors.length - 1;
     const topFl = draft.floors[topIdx];
-    const topScale = draft.shape === 'y-wing' ? Math.max(0.55, 1.0 - topIdx * 0.055) : 1.0;
-    const { roofBottomY } = computeRoofSlabElevation(floorHeights);
-    out.push(
-      buildCanonicalRoofSlabElement({
-        projId,
-        levelId: `lvl-${topFl.floorNumber}`,
-        roofBottomY,
-        widthM: draft.width * topScale,
-        depthM: draft.depth * topScale,
-        shape: draft.shape,
-        colorHex: draft.paintWallHex,
-      })
-    );
+    const hasAnySlab = draft.floors.some((f) => f.slab);
+    const hasTopSupport = topFl.pillars || topFl.beams;
+    if (hasAnySlab && hasTopSupport) {
+      const topScale = draft.shape === 'y-wing' ? Math.max(0.55, 1.0 - topIdx * 0.055) : 1.0;
+      const { roofBottomY } = computeRoofSlabElevation(floorHeights);
+      out.push(
+        buildCanonicalRoofSlabElement({
+          projId,
+          levelId: `lvl-${topFl.floorNumber}`,
+          roofBottomY,
+          widthM: draft.width * topScale,
+          depthM: draft.depth * topScale,
+          shape: draft.shape,
+          colorHex: draft.paintWallHex,
+        })
+      );
+    }
   }
 
   return out;

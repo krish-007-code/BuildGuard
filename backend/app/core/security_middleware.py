@@ -137,10 +137,17 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     @classmethod
     def clear_local_buckets(cls) -> None:
-        """Reset in-memory sliding-window buckets (used by isolated test fixtures)."""
+        """Reset in-memory and Redis test sliding-window buckets between tests."""
         for inst in list(cls._instances):
             with inst._lock:
                 inst._buckets.clear()
+            if inst._redis is not None:
+                try:
+                    keys = list(inst._redis.scan_iter("bg:rl:*"))
+                    if keys:
+                        inst._redis.delete(*keys)
+                except Exception:
+                    pass
 
     def _classify_route(self, path: str, method: str = "GET") -> tuple[str, int] | None:
         if path.startswith("/api/v1/alignment/"):

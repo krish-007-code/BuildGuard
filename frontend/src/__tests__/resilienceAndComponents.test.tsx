@@ -18,7 +18,11 @@ import { analyzeModelHealth } from '../utils/modelHealthCheck';
 import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { computeBuildingMaterialCost } from '../viewer/materialCostEstimator';
 import { ThreeViewportPane } from '../viewer/ThreeViewportPane';
-import { DEFAULT_BUILD_DRAFT, generateBuildPreviewElements } from '../viewer/buildDraftUtils';
+import {
+  DEFAULT_BUILD_DRAFT,
+  createEmptyBuildFloor,
+  generateBuildPreviewElements,
+} from '../viewer/buildDraftUtils';
 
 describe('Resilience & UI Component Safety', () => {
   beforeEach(() => {
@@ -113,9 +117,17 @@ describe('Resilience & UI Component Safety', () => {
       screen.getByRole('dialog', { name: /Privacy Policy and Engineering Terms/i })
     ).toBeInTheDocument();
 
-    const preview = generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'p-rebar-slab');
+    expect(generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'p-rebar-slab')).toEqual([]);
+    const preview = generateBuildPreviewElements(
+      {
+        ...DEFAULT_BUILD_DRAFT,
+        floors: [{ ...createEmptyBuildFloor(1, 3.5), pillars: true, rebar: true, slab: true }],
+      },
+      'p-rebar-slab'
+    );
     expect(preview.some((el) => el.name.includes('Base Plinth Slab'))).toBe(true);
     expect(preview.some((el) => el.name.includes('Pillar Steel Rods'))).toBe(true);
+    expect(preview.some((el) => el.name === 'Roof Slab')).toBe(true);
   });
 
   it('switches MaterialCostPanel currency/tier and neutralizes CSV formula injection payloads', async () => {

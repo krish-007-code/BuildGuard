@@ -83,23 +83,22 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                         properties_json={"seeded_demo": True, "shape": shape},
                     )
                 )
-            if f_idx < floors - 1:
-                db.add(
-                    Element(
-                        project_id=proj.id,
-                        level_id=lvl.id,
-                        ifc_type="IfcWindow",
-                        category="Windows",
-                        name=f"L{f_idx + 1} 360° Glass Curtain",
-                        planned_x=0.0,
-                        planned_y=lvl.elevation_m + 1.75,
-                        planned_z=0.0,
-                        dim_x=sw * 0.96,
-                        dim_y=3.2,
-                        dim_z=sd * 0.96,
-                        properties_json={"seeded_demo": True, "shape": "cylinder", "curtain_wall": True},
-                    )
+            db.add(
+                Element(
+                    project_id=proj.id,
+                    level_id=lvl.id,
+                    ifc_type="IfcWindow",
+                    category="Windows",
+                    name=f"L{f_idx + 1} 360° Glass Curtain",
+                    planned_x=0.0,
+                    planned_y=lvl.elevation_m + 1.75,
+                    planned_z=0.0,
+                    dim_x=sw * 0.96,
+                    dim_y=3.2,
+                    dim_z=sd * 0.96,
+                    properties_json={"seeded_demo": True, "shape": "cylinder", "curtain_wall": True},
                 )
+            )
         elif shape == "y-wing":
             wing_r = sw * 0.40
             for w_i, base_deg in enumerate([0, 120, 240]):
@@ -120,23 +119,22 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                         properties_json={"seeded_demo": True, "shape": shape},
                     )
                 )
-            if f_idx < floors - 1:
-                db.add(
-                    Element(
-                        project_id=proj.id,
-                        level_id=lvl.id,
-                        ifc_type="IfcWindow",
-                        category="Windows",
-                        name=f"L{f_idx + 1} Y-Wing Glass Shell",
-                        planned_x=0.0,
-                        planned_y=lvl.elevation_m + 1.75,
-                        planned_z=0.0,
-                        dim_x=sw * 0.96,
-                        dim_y=3.2,
-                        dim_z=sd * 0.96,
-                        properties_json={"seeded_demo": True, "shape": "y-wing", "curtain_wall": True},
-                    )
+            db.add(
+                Element(
+                    project_id=proj.id,
+                    level_id=lvl.id,
+                    ifc_type="IfcWindow",
+                    category="Windows",
+                    name=f"L{f_idx + 1} Y-Wing Glass Shell",
+                    planned_x=0.0,
+                    planned_y=lvl.elevation_m + 1.75,
+                    planned_z=0.0,
+                    dim_x=sw * 0.96,
+                    dim_y=3.2,
+                    dim_z=sd * 0.96,
+                    properties_json={"seeded_demo": True, "shape": "y-wing", "curtain_wall": True},
                 )
+            )
         elif shape == "l-shape":
             pts = [
                 ("NW", -sw * 0.42, -sd * 0.42),
@@ -163,23 +161,22 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                         properties_json={"seeded_demo": True, "shape": shape},
                     )
                 )
-            if f_idx < floors - 1:
-                db.add(
-                    Element(
-                        project_id=proj.id,
-                        level_id=lvl.id,
-                        ifc_type="IfcWindow",
-                        category="Windows",
-                        name=f"L{f_idx + 1} L-Wing All-Sides Glass",
-                        planned_x=0.0,
-                        planned_y=lvl.elevation_m + 1.75,
-                        planned_z=0.0,
-                        dim_x=sw * 0.96,
-                        dim_y=3.2,
-                        dim_z=sd * 0.96,
-                        properties_json={"seeded_demo": True, "shape": "l-shape", "curtain_wall": True},
-                    )
+            db.add(
+                Element(
+                    project_id=proj.id,
+                    level_id=lvl.id,
+                    ifc_type="IfcWindow",
+                    category="Windows",
+                    name=f"L{f_idx + 1} L-Wing All-Sides Glass",
+                    planned_x=0.0,
+                    planned_y=lvl.elevation_m + 1.75,
+                    planned_z=0.0,
+                    dim_x=sw * 0.96,
+                    dim_y=3.2,
+                    dim_z=sd * 0.96,
+                    properties_json={"seeded_demo": True, "shape": "l-shape", "curtain_wall": True},
                 )
+            )
         elif shape == "hexagon":
             rad_x = sw * 0.43
             rad_z = sd * 0.43
@@ -201,23 +198,22 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                         properties_json={"seeded_demo": True, "shape": shape},
                     )
                 )
-            if f_idx < floors - 1:
-                db.add(
-                    Element(
-                        project_id=proj.id,
-                        level_id=lvl.id,
-                        ifc_type="IfcWindow",
-                        category="Windows",
-                        name=f"L{f_idx + 1} Hex All-Sides Glass",
-                        planned_x=0.0,
-                        planned_y=lvl.elevation_m + 1.75,
-                        planned_z=0.0,
-                        dim_x=sw * 0.96,
-                        dim_y=3.2,
-                        dim_z=sd * 0.96,
-                        properties_json={"seeded_demo": True, "shape": "hexagon", "curtain_wall": True},
-                    )
+            db.add(
+                Element(
+                    project_id=proj.id,
+                    level_id=lvl.id,
+                    ifc_type="IfcWindow",
+                    category="Windows",
+                    name=f"L{f_idx + 1} Hex All-Sides Glass",
+                    planned_x=0.0,
+                    planned_y=lvl.elevation_m + 1.75,
+                    planned_z=0.0,
+                    dim_x=sw * 0.96,
+                    dim_y=3.2,
+                    dim_z=sd * 0.96,
+                    properties_json={"seeded_demo": True, "shape": "hexagon", "curtain_wall": True},
                 )
+            )
         elif shape == "h-shape":
             for tag, cx, cz in [
                 ("NW", -sw * 0.42, -sd * 0.42),
@@ -243,23 +239,22 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                         properties_json={"seeded_demo": True, "shape": shape},
                     )
                 )
-            if f_idx < floors - 1:
-                db.add(
-                    Element(
-                        project_id=proj.id,
-                        level_id=lvl.id,
-                        ifc_type="IfcWindow",
-                        category="Windows",
-                        name=f"L{f_idx + 1} H-Wing All-Sides Glass",
-                        planned_x=0.0,
-                        planned_y=lvl.elevation_m + 1.75,
-                        planned_z=0.0,
-                        dim_x=sw * 0.96,
-                        dim_y=3.2,
-                        dim_z=sd * 0.96,
-                        properties_json={"seeded_demo": True, "shape": "h-shape", "curtain_wall": True},
-                    )
+            db.add(
+                Element(
+                    project_id=proj.id,
+                    level_id=lvl.id,
+                    ifc_type="IfcWindow",
+                    category="Windows",
+                    name=f"L{f_idx + 1} H-Wing All-Sides Glass",
+                    planned_x=0.0,
+                    planned_y=lvl.elevation_m + 1.75,
+                    planned_z=0.0,
+                    dim_x=sw * 0.96,
+                    dim_y=3.2,
+                    dim_z=sd * 0.96,
+                    properties_json={"seeded_demo": True, "shape": "h-shape", "curtain_wall": True},
                 )
+            )
         elif shape == "u-shape":
             for tag, nx, nz in [
                 ("NW", -0.42, -0.42),
@@ -385,17 +380,41 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
         existing_roof = db.scalar(
             select(Element).where(Element.project_id == pid, Element.name == "Roof Slab").limit(1)
         )
+        top_lvl = db.scalar(select(Level).where(Level.project_id == pid).order_by(Level.floor_number.desc()).limit(1))
+        shape = proj.footprint_shape or "rectangle"
+        top_scale = 1.0 if shape != "y-wing" else round(max(0.45, 1.0 - (fl_cnt - 1) * 0.055), 2)
+        has_any_glass = db.scalar(
+            select(Element.id).where(Element.project_id == pid, Element.category == "Windows").limit(1)
+        )
+        if has_any_glass is not None and top_lvl is not None:
+            top_glass = db.scalar(
+                select(Element.id)
+                .where(Element.project_id == pid, Element.level_id == top_lvl.id, Element.category == "Windows")
+                .limit(1)
+            )
+            if top_glass is None:
+                db.add(
+                    Element(
+                        project_id=proj.id,
+                        level_id=top_lvl.id,
+                        ifc_type="IfcWindow",
+                        category="Windows",
+                        name=f"L{fl_cnt} Top Floor All-Sides Glass",
+                        planned_x=0.0,
+                        planned_y=top_lvl.elevation_m + 1.75,
+                        planned_z=0.0,
+                        dim_x=round(proj.plot_width * top_scale * 0.96, 3),
+                        dim_y=3.2,
+                        dim_z=round(proj.plot_depth * top_scale * 0.96, 3),
+                        properties_json={"seeded_demo": True, "shape": shape, "curtain_wall": True},
+                    )
+                )
         expected_roof_y = round(fl_cnt * 3.5 + 0.15, 2)
         if existing_roof is not None:
             if existing_roof.planned_y < round(fl_cnt * 3.5 + 0.05, 2):
                 existing_roof.planned_y = expected_roof_y
             continue
         if fl_cnt >= 1:
-            top_lvl = db.scalar(
-                select(Level).where(Level.project_id == pid).order_by(Level.floor_number.desc()).limit(1)
-            )
-            shape = proj.footprint_shape or "rectangle"
-            top_scale = 1.0 if shape != "y-wing" else round(max(0.45, 1.0 - (fl_cnt - 1) * 0.055), 2)
             db.add(
                 Element(
                     project_id=proj.id,
