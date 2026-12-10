@@ -1,11 +1,11 @@
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import create_engine, pool
 
+import app.models  # noqa: F401 - register all 15 tables on Base.metadata
+from alembic import context
 from app.core.config import settings
 from app.core.database import Base, normalize_database_url
-import app.models  # noqa: F401 - register all 15 tables on Base.metadata
 
 config = context.config
 DATABASE_URL = normalize_database_url(settings.DATABASE_URL)

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Building2,
   Camera,
+  Download,
   FolderPlus,
   Hammer,
   LogOut,
@@ -30,6 +31,7 @@ import { useWorkstationStore } from '../stores/useWorkstationStore';
 import {
   downloadBlobFile,
   downloadDataUrlAsPng,
+  downloadAuthorizedFile,
   generateAndDownloadProjectPdf,
 } from '../utils/downloadFile';
 import {
@@ -42,6 +44,7 @@ import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { computeBuildingMaterialCost } from '../viewer/materialCostEstimator';
 import { captureSharedViewportSnapshot, SharedCanvasHost } from '../viewer/SharedCanvasHost';
 import { ThreeViewportPane } from '../viewer/ThreeViewportPane';
+import { useDialogAccessibility } from '../utils/dialogAccessibility';
 import { ErrorBoundary } from './ErrorBoundary';
 import { WorkstationBuildAiTab } from './workstation/WorkstationBuildAiTab';
 import { SIMPLE_TABS } from './workstation/WorkstationConstants';
@@ -142,6 +145,8 @@ export function SimpleWorkstation({
   const [showMeasurementsPanel, setShowMeasurementsPanel] = useState(false);
   const [fullscreenViewOpen, setFullscreenViewOpen] = useState(false);
   const [costModalSource, setCostModalSource] = useState<'active' | 'build-ai' | null>(null);
+  const costDialogRef = useRef<HTMLDivElement>(null);
+  useDialogAccessibility(Boolean(costModalSource), () => setCostModalSource(null), costDialogRef);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [surroundingsOpen, setSurroundingsOpen] = useState(false);
@@ -152,6 +157,7 @@ export function SimpleWorkstation({
     'Realistic'
   );
   const [photoAnalysis, setPhotoAnalysis] = useState<PhotoToBimResult | null>(null);
+  const [ifcDownloading, setIfcDownloading] = useState(false);
   const [verifyOtpCode, setVerifyOtpCode] = useState('');
   const [verifyOtpDevHint, setVerifyOtpDevHint] = useState<string | null>(null);
   const [verifyPending, setVerifyPending] = useState(false);
@@ -204,6 +210,29 @@ export function SimpleWorkstation({
   const setPaintWallHex = (hex: string) => setBuildDraft({ paintWallHex: hex });
   const setPaintPillarHex = (hex: string) => setBuildDraft({ paintPillarHex: hex });
   const setBuildFloors = (floors: BuildLayerState[]) => setBuildDraft({ floors });
+
+  async function handleDownloadIfc() {
+    if (!activeProject || ifcDownloading) return;
+    setIfcDownloading(true);
+    try {
+      const models = await api.listProjectModels(activeProject.id);
+      if (models.length === 0) {
+        notify('No IFC model is available for this project yet.');
+        return;
+      }
+      const latest = models[0];
+      await downloadAuthorizedFile(
+        `/api/v1/models/${latest.id}/file`,
+        `${activeProject.name.replace(/[^a-z0-9-_]+/gi, '_')}.ifc`,
+        { expectedMime: 'application/octet-stream' },
+      );
+      notify(`Downloaded IFC model "${latest.name}".`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to download the IFC model.');
+    } finally {
+      setIfcDownloading(false);
+    }
+  }
 
   const dashQuery = useQuery({
     queryKey: ['dashboard', activeProject?.id],
@@ -691,6 +720,17 @@ export function SimpleWorkstation({
                   ))}
                 </select>
               </div>
+
+              <button
+                type="button"
+                disabled={!activeProject || ifcDownloading}
+                onClick={() => void handleDownloadIfc()}
+                className="min-h-[40px] px-3 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-thin)] text-[var(--text-main)] type-body font-bold flex items-center gap-2 cad-transition cursor-pointer disabled:opacity-50"
+                title="Download the latest IFC model"
+              >
+                <Download className="w-4 h-4 text-[var(--accent)]" />
+                <span className="hidden lg:inline">{ifcDownloading ? 'Downloading...' : 'Download .IFC'}</span>
+              </button>
 
               <button
                 type="button"
@@ -1269,15 +1309,18 @@ export function SimpleWorkstation({
 
             {costModalSource && activeProject && (
               <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="Material and Cost Breakdown"
                 className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setCostModalSource(null);
                 }}
               >
-                <div className="w-full max-w-5xl max-h-[90vh] overflow-y-auto cad-panel-enter">
+                <div
+                  ref={costDialogRef}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Material and Cost Breakdown"
+                  className="w-full max-w-5xl max-h-[90vh] overflow-y-auto cad-panel-enter"
+                >
                   <ErrorBoundary
                     viewName="Material Cost Breakdown"
                     compact

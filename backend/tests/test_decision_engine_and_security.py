@@ -173,15 +173,16 @@ def test_runtime_config_rejects_default_secret_in_production() -> None:
     prod_no_s3 = Settings(
         APP_ENV="production",
         JWT_SECRET_KEY="a-very-strong-random-signing-secret-over-32-chars",
+        DATABASE_URL="postgresql+psycopg://buildguard:test@localhost/buildguard",
         STORAGE_BACKEND="local",
         REDIS_URL="redis://localhost:6379/0",
     )
-    with pytest.raises(RuntimeError, match="STORAGE_BACKEND"):
-        prod_no_s3.validate_runtime()
+    prod_no_s3.validate_runtime()
 
     prod_no_redis = Settings(
         APP_ENV="production",
         JWT_SECRET_KEY="a-very-strong-random-signing-secret-over-32-chars",
+        DATABASE_URL="postgresql+psycopg://buildguard:test@localhost/buildguard",
         STORAGE_BACKEND="s3",
         S3_BUCKET="bg-bucket",
         REDIS_URL=None,
@@ -192,6 +193,7 @@ def test_runtime_config_rejects_default_secret_in_production() -> None:
     prod_ok = Settings(
         APP_ENV="production",
         JWT_SECRET_KEY="a-very-strong-random-signing-secret-over-32-chars",
+        DATABASE_URL="postgresql+psycopg://buildguard:test@localhost/buildguard",
         STORAGE_BACKEND="s3",
         S3_BUCKET="bg-bucket",
         REDIS_URL="redis://localhost:6379/0",

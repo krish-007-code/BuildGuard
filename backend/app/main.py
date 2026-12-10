@@ -41,6 +41,9 @@ app = FastAPI(
     version="0.1.0",
     description="BuildGuard AI — BIM x LiDAR Deviation & Structural Inspection API",
     lifespan=lifespan,
+    docs_url=None if settings.APP_ENV.lower() == "production" else "/docs",
+    redoc_url=None if settings.APP_ENV.lower() == "production" else "/redoc",
+    openapi_url=None if settings.APP_ENV.lower() == "production" else "/openapi.json",
 )
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -147,6 +150,8 @@ FRONTEND_DIST_DIR = _resolve_frontend_dist()
 def serve_spa_frontend(full_path: str) -> FileResponse:
     if full_path.startswith("api/") or full_path == "api":
         raise HTTPException(status_code=404, detail="API endpoint not found")
+    if settings.APP_ENV.lower() == "production":
+        raise HTTPException(status_code=404, detail="Frontend not served by the API")
     if FRONTEND_DIST_DIR is None:
         raise HTTPException(status_code=404, detail="Frontend build directory not present")
 

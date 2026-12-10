@@ -32,6 +32,8 @@ backend/storage/
 coverage/
 frontend/coverage/
 test-results/
+audit/
+!audit/README.md
 playwright-report/
 e2e-screenshots/
 .DS_Store

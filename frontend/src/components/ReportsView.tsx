@@ -47,6 +47,30 @@ export function ReportsView({
     deviations.length > 0 ? Math.round((counts.match / deviations.length) * 100) : null;
 
   const [jobProgress, setJobProgress] = useState<string | null>(null);
+  const [ifcDownloading, setIfcDownloading] = useState(false);
+
+  async function handleDownloadIfc() {
+    if (ifcDownloading) return;
+    setIfcDownloading(true);
+    try {
+      const models = await api.listProjectModels(project.id);
+      if (models.length === 0) {
+        notify('No IFC model is available for this project yet.');
+        return;
+      }
+      const latest = models[0];
+      await downloadAuthorizedFile(
+        `/api/v1/models/${latest.id}/file`,
+        `${project.name.replace(/[^a-z0-9-_]+/gi, '_')}.ifc`,
+        { expectedMime: 'application/octet-stream' },
+      );
+      notify(`Downloaded IFC model "${latest.name}".`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to download the IFC model.');
+    } finally {
+      setIfcDownloading(false);
+    }
+  }
 
   const reportsQuery = useQuery({
     queryKey: ['reports', project.id],
@@ -128,6 +152,15 @@ export function ReportsView({
                 <span>AI Inspect</span>
               </button>
             )}
+            <button
+              type="button"
+              disabled={ifcDownloading}
+              onClick={() => void handleDownloadIfc()}
+              className="min-h-[40px] px-4 py-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
+            >
+              <Download className="w-4 h-4 text-[var(--accent)]" />
+              {ifcDownloading ? 'Downloading IFC...' : 'Download .IFC'}
+            </button>
             <button
               type="button"
               disabled={genMut.isPending}

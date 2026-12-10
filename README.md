@@ -148,10 +148,10 @@ All cloud credentials are **optional** for local evaluation and offline demos:
 | :--- | :--- | :--- |
 | `APP_ENV` | `development` | Set to `production` in deployed APIs to enforce strict secret checks and disable dev passwords. |
 | `JWT_SECRET_KEY` | Required (`>=32` chars in prod) | HS256 signing key; startup fails fast in production if left at dev default or `<32` chars. |
-| `DATABASE_URL` | `sqlite:///./storage/buildguard.db` | SQLAlchemy DB URI (`postgresql+psycopg://...` recommended for production). |
-| `STORAGE_BACKEND` | `local` (`s3` required in prod) | Selects `LocalDiskStorage` (dev/test) or S3-compatible storage (AWS S3, Cloudflare R2, Supabase). |
-| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` / `S3_REGION` | Required in `APP_ENV=production` | Object storage configuration for photos, scans, IFC files, and PDF reports. |
-| `REDIS_URL` | Required in `APP_ENV=production` | Enables distributed sliding-window rate limiting across workers (`429` + `Retry-After`). |
+| `DATABASE_URL` | `sqlite:///./storage/buildguard.db` | SQLAlchemy DB URI; production requires a PostgreSQL URI (Render `fromDatabase` supplies this). |
+| `STORAGE_BACKEND` | `local` | Use `local` for Render's `/app/storage` disk fallback (ephemeral across free-tier restarts), or `s3` for durable object storage. |
+| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` / `S3_REGION` | Required only when `STORAGE_BACKEND=s3` | Object storage configuration for photos, scans, IFC files, and PDF reports. |
+| `REDIS_URL` | Recommended in production | Enables distributed sliding-window rate limiting across workers (`429` + `Retry-After`). Render key-value or Redis connection string. |
 | `DAILY_AI_QUOTA` | `50` | Per-user daily quota for Gemini and Photo-to-BIM reconstructions. |
 | `REQUIRE_VERIFIED_EMAIL_FOR_AI` | `true` | Requires email OTP verification before Photo-to-BIM / AI endpoints. |
 | `COST_UNCERTAINTY_PCT` | `30` | Conceptual screening estimate +/- band printed in UI, API, and PDFs. |
@@ -161,6 +161,11 @@ All cloud credentials are **optional** for local evaluation and offline demos:
 | `GEMINI_API_KEY` | Optional (Opt-in consent required) | Enables live Gemini explanations/vision only with explicit user consent; falls back cleanly to deterministic engine. |
 | `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` | Optional | Provisions initial production admin account (`APP_ENV=production`) without public admin self-registration. |
 | `DEMO_SEED_ENABLED` | `true` | Seeds the 6 read-only `is_sample=true` architectural starter templates on startup. |
+
+#### Deployment environment variables
+- **Vercel:** set `VITE_API_URL=https://buildguard-ai-vuub.onrender.com` (no trailing slash).
+- **Render:** set `APP_ENV=production`, `JWT_SECRET_KEY` (>=32 characters), `DATABASE_URL` (PostgreSQL), `REDIS_URL`, `CORS_ORIGINS=https://buildguard7.vercel.app,http://localhost:5173,http://127.0.0.1:5173`, and choose `STORAGE_BACKEND=local` or configure all `S3_*` variables. Optional: `GEMINI_API_KEY`, `SENTRY_DSN`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, SMTP variables.
+- Render local storage is a documented fallback: it is fast for demos but files may be lost on free-tier restart or redeploy. Use S3 for durable uploaded photos, IFC files, and reports.
 
 ### 3. Production Security, Honest Uncertainty & Backups
 - **Zero Privilege Escalation & Sample Isolation:** `POST /api/v1/auth/register` strictly restricts self-registration to `engineer` and `viewer`. Shared starter templates (`is_sample=true`) are read-only (`403`) for non-admins and stamp *"Sample data, not a real measurement"* on PDF/PNG exports; users click **Clone** to customize in their own workspace.

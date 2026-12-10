@@ -5,17 +5,17 @@ Revises:
 Create Date: 2026-12-04 08:11:19.248561
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = '92f13d7f9753'
-down_revision: Union[str, Sequence[str], None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -293,7 +293,11 @@ def upgrade() -> None:
     )
     with op.batch_alter_table('deviations', schema=None) as batch_op:
         batch_op.create_index(batch_op.f('ix_deviations_alignment_run_id'), ['alignment_run_id'], unique=False)
-        batch_op.create_index('ix_deviations_elem_scan_run', ['element_id', 'scan_id', 'alignment_run_id'], unique=False)
+        batch_op.create_index(
+            'ix_deviations_elem_scan_run',
+            ['element_id', 'scan_id', 'alignment_run_id'],
+            unique=False,
+        )
         batch_op.create_index(batch_op.f('ix_deviations_element_id'), ['element_id'], unique=False)
         batch_op.create_index(batch_op.f('ix_deviations_project_id'), ['project_id'], unique=False)
         batch_op.create_index('ix_deviations_run_status', ['alignment_run_id', 'status'], unique=False)

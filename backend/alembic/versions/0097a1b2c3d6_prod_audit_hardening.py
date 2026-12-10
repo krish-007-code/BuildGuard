@@ -9,6 +9,7 @@ Create Date: 2026-12-10 00:10:00.000000
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
@@ -87,13 +88,29 @@ def upgrade() -> None:
         op.create_table(
             "project_members",
             sa.Column("id", sa.String(length=36), primary_key=True, nullable=False),
-            sa.Column("project_id", sa.String(length=64), sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False),
+            sa.Column(
+                "project_id",
+                sa.String(length=64),
+                sa.ForeignKey("projects.id", ondelete="CASCADE"),
+                nullable=False,
+            ),
             sa.Column("user_id", sa.String(length=36), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
             sa.Column("role", sa.String(length=24), nullable=False, server_default="viewer"),
-            sa.Column("invited_by", sa.String(length=36), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+            sa.Column(
+                "invited_by",
+                sa.String(length=36),
+                sa.ForeignKey("users.id", ondelete="SET NULL"),
+                nullable=True,
+            ),
             sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         )
-    op.create_index("ix_project_members_project_id", "project_members", ["project_id"], unique=False, if_not_exists=True)
+    op.create_index(
+        "ix_project_members_project_id",
+        "project_members",
+        ["project_id"],
+        unique=False,
+        if_not_exists=True,
+    )
     op.create_index("ix_project_members_user_id", "project_members", ["user_id"], unique=False, if_not_exists=True)
     op.create_index(
         "ix_project_members_proj_user", "project_members", ["project_id", "user_id"], unique=True, if_not_exists=True
@@ -103,7 +120,12 @@ def upgrade() -> None:
         op.create_table(
             "background_jobs",
             sa.Column("id", sa.String(length=36), primary_key=True, nullable=False),
-            sa.Column("project_id", sa.String(length=64), sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=True),
+            sa.Column(
+                "project_id",
+                sa.String(length=64),
+                sa.ForeignKey("projects.id", ondelete="CASCADE"),
+                nullable=True,
+            ),
             sa.Column("user_id", sa.String(length=36), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
             sa.Column("job_type", sa.String(length=48), nullable=False),
             sa.Column("status", sa.String(length=24), nullable=False, server_default="queued"),
@@ -115,7 +137,13 @@ def upgrade() -> None:
             sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
             sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         )
-    op.create_index("ix_background_jobs_project_id", "background_jobs", ["project_id"], unique=False, if_not_exists=True)
+    op.create_index(
+        "ix_background_jobs_project_id",
+        "background_jobs",
+        ["project_id"],
+        unique=False,
+        if_not_exists=True,
+    )
     op.create_index("ix_background_jobs_user_id", "background_jobs", ["user_id"], unique=False, if_not_exists=True)
     op.create_index("ix_background_jobs_job_type", "background_jobs", ["job_type"], unique=False, if_not_exists=True)
     op.create_index("ix_background_jobs_status", "background_jobs", ["status"], unique=False, if_not_exists=True)

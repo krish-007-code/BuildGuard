@@ -26,6 +26,7 @@ import type {
 const TOKEN_KEY = 'bg_access_token';
 const REFRESH_KEY = 'bg_refresh_token';
 export const API_BASE = (
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_URL ??
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ??
   ''
 ).replace(/\/+$/, '');
@@ -298,6 +299,9 @@ export const api = {
       body: fd,
     });
   },
+
+  listProjectModels: (projectId: string) =>
+    request<BimModelOut[]>(`/models/project/${projectId}`),
 
   listProjectScans: (projectId: string) => request<ScanOut[]>(`/scans/project/${projectId}`),
 

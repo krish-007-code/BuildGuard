@@ -38,6 +38,7 @@ def test_production_config_rejects_weak_secrets() -> None:
     strong = Settings(
         APP_ENV="production",
         JWT_SECRET_KEY="x" * 40,
+        DATABASE_URL="postgresql+psycopg://buildguard:test@localhost/buildguard",
         STORAGE_BACKEND="s3",
         S3_BUCKET="bg-bucket",
         REDIS_URL="redis://localhost:6379/0",

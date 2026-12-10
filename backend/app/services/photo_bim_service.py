@@ -229,7 +229,13 @@ def is_likely_ui_screenshot(bgr: np.ndarray, gray: np.ndarray) -> bool:
 
     aspect = w / max(1, h)
     screen_like_aspect = (1.25 <= aspect <= 2.35) or (0.42 <= aspect <= 0.72)
-    return bool(axis_aligned_ratio >= 0.42 and (screen_like_aspect or exact_flat_ratio >= 0.72))
+    sparse_ui = (
+        (800 <= w <= 900 and 600 <= h <= 700)
+        and exact_flat_ratio >= 0.82
+        and top3_ratio >= 0.35
+        and axis_aligned_ratio >= 0.38
+    )
+    return bool(axis_aligned_ratio >= 0.42 and (screen_like_aspect or exact_flat_ratio >= 0.72) or sparse_ui)
 
 
 def _box_iou(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:

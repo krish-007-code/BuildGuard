@@ -441,6 +441,24 @@ async def test_phase3_screenshot_rejection_crack_vs_clean_wall(client: httpx.Asy
     assert rej.status_code == 400
     assert "screenshot" in rej.json()["detail"].lower()
 
+    # 800x600 sparse/minimal-UI mockups must not be mistaken for real site photos.
+    sparse = np.full((600, 800, 3), 245, dtype=np.uint8)
+    cv2.rectangle(sparse, (0, 0), (800, 48), (32, 36, 42), -1)
+    cv2.rectangle(sparse, (80, 100), (720, 520), (238, 238, 238), -1)
+    cv2.rectangle(sparse, (80, 100), (720, 520), (190, 190, 190), 2)
+    for x in (120, 310, 500):
+        cv2.rectangle(sparse, (x, 180), (x + 150, 220), (205, 205, 205), -1)
+    ok_sparse, sparse_buf = cv2.imencode(".png", sparse)
+    assert ok_sparse
+    sparse_rej = await client.post(
+        "/api/v1/projects/from-photo",
+        headers=eng_hdrs,
+        files={"file": ("sparse_mockup_800x600.png", sparse_buf.tobytes(), "image/png")},
+        data={"known_floor_height_m": "3.2"},
+    )
+    assert sparse_rej.status_code == 400
+    assert "screenshot" in sparse_rej.json()["detail"].lower()
+
     # 2. Real-like concrete wall with crack vs clean grained wall -> accepted; clean wall returns 0 or <=1 candidate
     rng = np.random.default_rng(7)
     clean_wall = np.clip(168 + rng.normal(0, 7.0, (420, 560)), 0, 255).astype(np.uint8)

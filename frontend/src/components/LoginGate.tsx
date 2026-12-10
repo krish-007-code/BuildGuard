@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { api, setStoredToken } from '../api/client';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { useDialogAccessibility } from '../utils/dialogAccessibility';
 
 export function LoginGate() {
   const setUser = useWorkstationStore((s) => s.setUser);
@@ -25,6 +26,8 @@ export function LoginGate() {
   const [error, setError] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const privacyDialogRef = useRef<HTMLDivElement>(null);
+  useDialogAccessibility(privacyOpen, () => setPrivacyOpen(false), privacyDialogRef);
 
   async function handleRequestOtp() {
     if (!email.trim()) {
@@ -397,17 +400,20 @@ export function LoginGate() {
 
       {privacyOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Privacy Policy and Engineering Terms"
           className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPrivacyOpen(false);
           }}
         >
-          <div className="w-full max-w-lg stitch-card p-6 space-y-3 bg-[var(--bg-panel)]">
+          <div
+            ref={privacyDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Privacy Policy and Engineering Terms"
+            className="w-full max-w-lg stitch-card p-6 space-y-3 bg-[var(--bg-panel)]"
+          >
             <div className="flex items-center justify-between border-b border-[var(--border-thin)] pb-2">
-              <h2 className="type-section-heading text-[var(--text-main)]">
+              <h2 id="privacy-terms-title" className="type-section-heading text-[var(--text-main)]">
                 Privacy &amp; Engineering Disclaimer
               </h2>
               <button

@@ -1,8 +1,8 @@
 # Stage 1: Build Frontend SPA (React + Three.js + Vite 8 requires glibc + Node >=20.19/22)
 FROM node:22-slim AS frontend-builder
 WORKDIR /build/frontend
-COPY frontend/package.json ./
-RUN npm install --no-audit --no-fund
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 

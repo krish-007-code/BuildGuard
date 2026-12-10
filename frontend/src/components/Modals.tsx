@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { ProjectCreateInput, ToleranceSettings } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { useDialogAccessibility } from '../utils/dialogAccessibility';
 
 interface ModalsProps {
   onCreateProject: (input: ProjectCreateInput) => Promise<void>;
@@ -58,6 +59,28 @@ export function Modals({
   const [minorMm, setMinorMm] = useState(settings?.minor_threshold_mm ?? 25);
   const [minCov, setMinCov] = useState(settings?.min_coverage_ratio ?? 0.25);
   const [maxNoise, setMaxNoise] = useState(settings?.max_noise_mm ?? 18);
+  const modalDialogRef = useRef<HTMLFormElement>(null);
+  const anyModalOpen = Boolean(
+    createModalMode ||
+      settingsModalOpen ||
+      ifcUploadModalOpen ||
+      scanUploadModalOpen ||
+      manualAlignModalOpen,
+  );
+  const closeAllModals = useCallback(() => {
+    setCreateModalMode(null);
+    setSettingsModalOpen(false);
+    setIfcUploadModalOpen(false);
+    setScanUploadModalOpen(false);
+    setManualAlignModalOpen(false);
+  }, [
+    setCreateModalMode,
+    setSettingsModalOpen,
+    setIfcUploadModalOpen,
+    setScanUploadModalOpen,
+    setManualAlignModalOpen,
+  ]);
+  useDialogAccessibility(anyModalOpen, closeAllModals, modalDialogRef);
 
   useEffect(() => {
     if (settingsModalOpen && settings) {
@@ -257,8 +280,14 @@ export function Modals({
   return (
     <>
       {ifcUploadModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIfcUploadModalOpen(false);
+          }}
+        >
           <form
+            ref={modalDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Import IFC BIM model"
@@ -320,8 +349,14 @@ export function Modals({
       )}
 
       {scanUploadModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setScanUploadModalOpen(false);
+          }}
+        >
           <form
+            ref={modalDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Upload 3D scan"
@@ -382,8 +417,14 @@ export function Modals({
       )}
 
       {manualAlignModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setManualAlignModalOpen(false);
+          }}
+        >
           <form
+            ref={modalDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Manual 3-point alignment"
@@ -465,8 +506,14 @@ export function Modals({
       )}
 
       {createModalMode && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCreateModalMode(null);
+          }}
+        >
           <form
+            ref={modalDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={
@@ -657,8 +704,14 @@ export function Modals({
       )}
 
       {settingsModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSettingsModalOpen(false);
+          }}
+        >
           <form
+            ref={modalDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Deviation threshold settings"

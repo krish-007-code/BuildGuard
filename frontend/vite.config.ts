@@ -10,7 +10,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (id.includes('three-mesh-bvh') || id.includes('node_modules/three') || id.includes('node_modules\\three')) {
+          if (id.includes('three-mesh-bvh')) {
+            return 'bvh-vendor';
+          }
+          if (
+            id.includes('node_modules/three') ||
+            id.includes('node_modules\\three')
+          ) {
             return 'three-vendor';
           }
           if (id.includes('@tanstack/react-query') || id.includes('zustand')) {

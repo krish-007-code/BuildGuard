@@ -13,8 +13,46 @@ services:
       - key: STORAGE_DIR
         value: /app/storage
       - key: DATABASE_URL
-        value: sqlite:////app/storage/buildguard.db
+        fromDatabase:
+          name: buildguard-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: buildguard-redis
+          property: connectionString
       - key: CORS_ORIGINS
-        value: "https://buildguard7.vercel.app,https://buildguard-ai-vuub.onrender.com,http://localhost:5173,http://127.0.0.1:5173"
+        value: "https://buildguard7.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
       - key: JWT_SECRET_KEY
         generateValue: true
+      - key: STORAGE_BACKEND
+        value: local
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+databases:
+  - name: buildguard-db
+    databaseName: buildguard
+    user: buildguard
+    plan: free
+    ipAllowList: []
+services:
+  - type: keyvalue
+    name: buildguard-redis
+    plan: free
+    ipAllowList: []

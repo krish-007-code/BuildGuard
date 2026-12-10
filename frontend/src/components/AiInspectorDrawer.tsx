@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { useDialogAccessibility } from '../utils/dialogAccessibility';
 import type {
   AiDiagnoseOut,
   AiFloorReport,
@@ -256,6 +257,8 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
   const [context, setContext] = useState<InspectionUserContext>(DEFAULT_CONTEXT);
   const abortRef = useRef<AbortController | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const drawerDialogRef = useRef<HTMLDivElement>(null);
+  useDialogAccessibility(open, onClose, drawerDialogRef);
 
   const diagMut = useMutation({
     mutationFn: ({
@@ -399,12 +402,7 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
     if (!open) return;
     const prevFocus = document.activeElement as HTMLElement | null;
     closeBtnRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
       if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) {
         prevFocus.focus();
       }
@@ -456,6 +454,7 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
       }}
     >
       <div
+        ref={drawerDialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ai-inspector-title"
