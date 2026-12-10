@@ -61,6 +61,7 @@ interface WorkstationDashboardTabProps {
   buildingMetrics: BuildingMeasurementsSummary;
   pdfPending: boolean;
   photoBimPending?: boolean;
+  photoBimError?: string | null;
   photoAnalysis?: PhotoToBimResult | null;
   photoScaleFloorHeight?: string;
   photoExternalAiConsent?: boolean;
@@ -103,6 +104,7 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
   buildingMetrics,
   pdfPending,
   photoBimPending = false,
+  photoBimError = null,
   photoAnalysis = null,
   photoScaleFloorHeight = '3.2',
   photoExternalAiConsent = false,
@@ -232,6 +234,26 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
         </div>
       </div>
 
+      {photoBimPending && (
+        <div
+          role="progressbar"
+          aria-label="Analyzing site photo for 3D BIM reconstruction"
+          aria-busy="true"
+          className="stitch-card border border-[var(--accent-border)] bg-[var(--bg-panel)] px-4 py-3 type-secondary font-bold text-[var(--text-main)]"
+        >
+          Reconstructing 3D BIM, conceptual BOQ cost range, and defect candidates...
+        </div>
+      )}
+
+      {photoBimError && !photoBimPending && (
+        <div
+          role="alert"
+          className="stitch-card border border-rose-700/40 bg-rose-50 text-rose-800 dark:bg-rose-950/75 dark:text-rose-200 px-4 py-3 type-secondary font-bold"
+        >
+          {photoBimError}
+        </div>
+      )}
+
       {photoAnalysis && photoAnalysis.project.id === activeProject.id && (
         <div
           role="region"
@@ -280,7 +302,9 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
                 Math.round(photoAnalysis.estimated_cost_usd * 1.3)
               ).toLocaleString()}
               ) · Concrete {photoAnalysis.concrete_m3} m³ · Steel {photoAnalysis.steel_tonnes} t ·{' '}
-              {photoAnalysis.defects.length} candidate area(s) for human review
+              {photoAnalysis.defects.length === 0
+                ? '0 candidate defects detected'
+                : `${photoAnalysis.defects.length} candidate area(s) for human review`}
             </p>
             <p className="type-secondary text-[var(--text-muted)] italic">
               Not a substitute for a licensed structural/civil engineer&apos;s survey.

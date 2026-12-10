@@ -10,6 +10,36 @@ interface DefectVisionViewProps {
   onOpenAiInspector: () => void;
 }
 
+interface CvSuggestionItem {
+  bbox_x_pct: number;
+  bbox_y_pct: number;
+  bbox_w_pct: number;
+  bbox_h_pct: number;
+  defect_type?: string;
+  confidence?: number;
+  severity?: string;
+  metric_label?: string;
+  label: string;
+}
+
+function computeNonOverlappingMarkers(
+  items: CvSuggestionItem[]
+): Array<{ xPct: number; yPct: number }> {
+  const placed: Array<{ xPct: number; yPct: number }> = [];
+  for (const item of items) {
+    let x = Math.max(2, Math.min(92, item.bbox_x_pct));
+    let y = Math.max(2, Math.min(90, item.bbox_y_pct));
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const collides = placed.some((p) => Math.abs(p.xPct - x) < 6 && Math.abs(p.yPct - y) < 8);
+      if (!collides) break;
+      y = y + 8 <= 90 ? y + 8 : Math.max(2, y - 8);
+      x = x + 6 <= 92 ? x + 6 : Math.max(2, x - 6);
+    }
+    placed.push({ xPct: x, yPct: y });
+  }
+  return placed;
+}
+
 export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionViewProps) {
   const qc = useQueryClient();
   const { user, notify } = useWorkstationStore();
@@ -30,17 +60,14 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   const [draftBox, setDraftBox] = useState<{ x: number; y: number; w: number; h: number } | null>(
     null
   );
-  const [cvSuggestions, setCvSuggestions] = useState<
-    Array<{
-      bbox_x_pct: number;
-      bbox_y_pct: number;
-      bbox_w_pct: number;
-      bbox_h_pct: number;
-      label: string;
-    }>
-  >([]);
+  const [cvSuggestions, setCvSuggestions] = useState<CvSuggestionItem[]>([]);
+  const [cvMinConf, setCvMinConf] = useState<number>(0.45);
+  const [cvTopN, setCvTopN] = useState<number>(5);
+  const [cvHasScanned, setCvHasScanned] = useState(false);
+  const [activeCandidateIdx, setActiveCandidateIdx] = useState<number | null>(null);
   const [cvWarning, setCvWarning] = useState<string | null>(null);
   const [cvPending, setCvPending] = useState(false);
+  const [photoActionError, setPhotoActionError] = useState<string | null>(null);
   const [photoBimPending, setPhotoBimPending] = useState(false);
   const [photoBimSummary, setPhotoBimSummary] = useState<PhotoToBimResult | null>(null);
   const [photoBlob, setPhotoBlob] = useState<{ photoId: string; url: string } | null>(null);
@@ -95,11 +122,15 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
       qc.invalidateQueries({ queryKey: ['photos', project.id] });
       setSelectedPhotoId(p.id);
       setPhotoFile(null);
+      setPhotoActionError(null);
       setCvSuggestions([]);
+      setCvHasScanned(false);
       notify(`Uploaded site photo "${p.title}".`);
     },
     onError: (err) => {
-      notify(err instanceof Error ? err.message : 'Unable to upload site inspection photo.');
+      const msg = err instanceof Error ? err.message : 'Unable to upload site inspection photo.';
+      setPhotoActionError(msg);
+      notify(msg);
     },
   });
 
@@ -172,12 +203,20 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   async function runOpenCvSuggest() {
     if (!activePhoto || cvPending) return;
     setCvPending(true);
+    setPhotoActionError(null);
+    setActiveCandidateIdx(null);
     try {
-      const res = await api.suggestCracksOpencv(activePhoto.id);
+      const res = await api.suggestCracksOpencv(activePhoto.id, {
+        minConfidence: cvMinConf,
+        maxCandidates: cvTopN,
+      });
       setCvWarning(res.experimental_warning);
       setCvSuggestions(res.suggestions);
+      setCvHasScanned(true);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to run OpenCV edge detection.');
+      const msg = err instanceof Error ? err.message : 'Unable to run OpenCV edge detection.';
+      setCvWarning(msg);
+      notify(msg);
     } finally {
       setCvPending(false);
     }
@@ -237,29 +276,35 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     if (!photoFile || photoBimPending) return;
     const lower = photoFile.name.toLowerCase();
     if (!['.png', '.jpg', '.jpeg', '.webp'].some((ext) => lower.endsWith(ext))) {
-      notify('Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp');
+      const msg = 'Unsupported image format. Allowed: .png, .jpg, .jpeg, .webp';
+      setPhotoActionError(msg);
+      notify(msg);
       return;
     }
+    setPhotoActionError(null);
     setPhotoBimPending(true);
     try {
       const res = await api.createProjectFromPhoto(photoFile, {
-        projectId: project.id,
-        projectName: project.name,
-        location: project.location,
+        ...(project.is_sample
+          ? {}
+          : { projectId: project.id, projectName: project.name, location: project.location }),
+        knownFloorHeightM: 3.2,
       });
       setPhotoBimSummary(res);
       setPhotoFile(null);
       setSelectedPhotoId(res.photo_id);
       qc.invalidateQueries({ queryKey: ['projects'] });
-      qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
-      qc.invalidateQueries({ queryKey: ['project-elements', project.id] });
-      qc.invalidateQueries({ queryKey: ['photos', project.id] });
+      qc.invalidateQueries({ queryKey: ['project-tree', res.project.id] });
+      qc.invalidateQueries({ queryKey: ['project-elements', res.project.id] });
+      qc.invalidateQueries({ queryKey: ['photos', res.project.id] });
       qc.invalidateQueries({ queryKey: ['photo-defects', res.photo_id] });
       notify(
-        `Built 3D BIM (${res.floors}F ${res.footprint_shape}), est. ₹${(res.estimated_cost_inr / 1e5).toFixed(1)} L, ${res.defects.length} defect(s) flagged.`
+        `Built 3D BIM (${res.floors}F ${res.footprint_shape}), est. ₹${(res.estimated_cost_inr / 1e5).toFixed(1)} L, ${res.defects.length} candidate(s).`
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to analyze construction photo.');
+      const msg = err instanceof Error ? err.message : 'Unable to analyze construction photo.';
+      setPhotoActionError(msg);
+      notify(msg);
     } finally {
       setPhotoBimPending(false);
     }
@@ -347,13 +392,51 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 aria-label="Site inspection photo file"
                 type="file"
                 accept=".png,.jpg,.jpeg,.webp"
-                required
-                onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const chosen = e.target.files?.[0] ?? null;
+                  setPhotoFile(chosen);
+                  setPhotoActionError(null);
+                }}
                 className="w-full min-h-[40px] type-secondary border border-[var(--border-thin)] rounded-[8px] p-2 bg-[var(--bg-app)]"
               />
+              {photoFile ? (
+                <div className="type-secondary text-[var(--text-muted)] truncate">
+                  Selected: <strong className="text-[var(--text-main)]">{photoFile.name}</strong> (
+                  {Math.max(1, Math.round(photoFile.size / 1024))} KB)
+                </div>
+              ) : (
+                <div className="type-secondary text-[var(--text-muted)]">
+                  Choose a site photo (.png, .jpg, .webp) to enable Upload and Photo-to-BIM.
+                </div>
+              )}
+              {(uploadMut.isPending || photoBimPending) && (
+                <div
+                  role="progressbar"
+                  aria-label="Processing site photo"
+                  aria-busy="true"
+                  className="p-2 rounded-[8px] bg-[var(--accent-soft)] border border-[var(--accent-border)] type-secondary font-bold text-[var(--accent)]"
+                >
+                  {photoBimPending
+                    ? 'Generating 3D BIM geometry, BOQ cost range & defect candidates...'
+                    : 'Uploading & sanitizing site photo...'}
+                </div>
+              )}
+              {photoActionError && (
+                <div
+                  role="alert"
+                  className="p-2.5 rounded-[8px] bg-rose-50 dark:bg-rose-950/75 border border-rose-700/40 text-rose-800 dark:text-rose-200 type-secondary font-bold"
+                >
+                  {photoActionError}
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={uploadMut.isPending || !photoFile}
+                title={
+                  !photoFile
+                    ? 'Select a site photo above to enable upload'
+                    : 'Upload photo to DefectVision gallery'
+                }
                 className="w-full min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
                 {uploadMut.isPending ? 'Uploading...' : 'Upload photo'}
@@ -361,19 +444,63 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
               <button
                 type="button"
                 disabled={photoBimPending || !photoFile}
+                title={
+                  !photoFile
+                    ? 'Select a site photo above to generate 3D BIM + Cost + Defects'
+                    : 'Generate 3D BIM geometry, screening cost range, and candidate defect list'
+                }
                 onClick={() => void handleReconstructFromSelectedPhoto()}
                 className="w-full min-h-[40px] px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] font-bold type-secondary rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
               >
                 {photoBimPending ? 'Building 3D BIM & Cost...' : 'Generate 3D BIM + Cost + Defects'}
               </button>
               {photoBimSummary && (
-                <div className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--accent-border)] space-y-1 type-secondary">
+                <div
+                  role="region"
+                  aria-label="DefectVision Photo-to-BIM Result"
+                  className="p-3 rounded-[8px] bg-[var(--bg-app)] border border-[var(--accent-border)] space-y-1.5 type-secondary"
+                >
                   <div className="font-bold text-[var(--text-main)]">
-                    {photoBimSummary.floors}F {photoBimSummary.footprint_shape.toUpperCase()} · Est.
-                    ₹{(photoBimSummary.estimated_cost_inr / 1e5).toFixed(1)} L ($
-                    {photoBimSummary.estimated_cost_usd.toLocaleString()})
+                    3D Preview Ready · {photoBimSummary.floors}F{' '}
+                    {photoBimSummary.footprint_shape.toUpperCase()} (
+                    {photoBimSummary.project.plot_width}m × {photoBimSummary.project.plot_depth}m)
+                  </div>
+                  <div className="text-[var(--text-main)] cad-tabular">
+                    {photoBimSummary.cost_label ??
+                      'Conceptual estimate (screening only), approx +/-30%'}
+                    : ₹
+                    {(
+                      (photoBimSummary.estimated_cost_inr_low ??
+                        photoBimSummary.estimated_cost_inr * 0.7) / 1e5
+                    ).toFixed(1)}
+                    –
+                    {(
+                      (photoBimSummary.estimated_cost_inr_high ??
+                        photoBimSummary.estimated_cost_inr * 1.3) / 1e5
+                    ).toFixed(1)}{' '}
+                    L ($
+                    {(
+                      photoBimSummary.estimated_cost_usd_low ??
+                      Math.round(photoBimSummary.estimated_cost_usd * 0.7)
+                    ).toLocaleString()}
+                    –$
+                    {(
+                      photoBimSummary.estimated_cost_usd_high ??
+                      Math.round(photoBimSummary.estimated_cost_usd * 1.3)
+                    ).toLocaleString()}
+                    )
                   </div>
                   <div className="text-[var(--text-muted)]">{photoBimSummary.summary}</div>
+                  {photoBimSummary.defects.length === 0 ? (
+                    <div className="p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-thin)] text-[var(--text-muted)]">
+                      0 candidate defects detected on this photo surface.
+                    </div>
+                  ) : (
+                    <div className="font-bold text-[var(--text-main)]">
+                      {photoBimSummary.defects.length} candidate area(s) for human review listed on
+                      the right.
+                    </div>
+                  )}
                 </div>
               )}
             </form>
@@ -442,14 +569,39 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     Download Annotated PNG
                   </button>
                   {canEdit && (
-                    <button
-                      type="button"
-                      disabled={cvPending}
-                      onClick={runOpenCvSuggest}
-                      className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--amber-border)] text-[var(--amber-accent)] rounded-[8px] type-secondary font-bold cad-transition cursor-pointer disabled:opacity-50"
-                    >
-                      {cvPending ? 'Scanning edges...' : 'OpenCV Crack Suggest (Experimental)'}
-                    </button>
+                    <>
+                      <label className="flex items-center gap-1.5 type-secondary text-[var(--text-muted)] px-2 py-1 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)]">
+                        <span>Min conf {Math.round(cvMinConf * 100)}%</span>
+                        <input
+                          aria-label="Candidate confidence threshold"
+                          type="range"
+                          min={0.3}
+                          max={0.85}
+                          step={0.05}
+                          value={cvMinConf}
+                          onChange={(e) => setCvMinConf(Number(e.target.value))}
+                          className="w-20"
+                        />
+                      </label>
+                      <select
+                        aria-label="Max OpenCV candidates"
+                        value={cvTopN}
+                        onChange={(e) => setCvTopN(Number(e.target.value))}
+                        className="min-h-[40px] px-2 rounded-[8px] bg-[var(--bg-app)] border border-[var(--border-thin)] type-secondary text-[var(--text-main)]"
+                      >
+                        <option value={3}>Top 3</option>
+                        <option value={5}>Top 5</option>
+                        <option value={8}>Top 8</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={cvPending}
+                        onClick={runOpenCvSuggest}
+                        className="min-h-[40px] px-3 py-2 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--amber-border)] text-[var(--amber-accent)] rounded-[8px] type-secondary font-bold cad-transition cursor-pointer disabled:opacity-50"
+                      >
+                        {cvPending ? 'Scanning edges...' : 'OpenCV Crack Suggest (Experimental)'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -460,87 +612,173 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                 </div>
               )}
 
-              <div
-                ref={imgBoxRef}
-                onMouseDown={(e) => {
-                  if (!canEdit) return;
-                  const pt = toPct(e.clientX, e.clientY);
-                  setDrawStart(pt);
-                  setDraftBox({ x: pt.x, y: pt.y, w: 1, h: 1 });
-                }}
-                onMouseMove={(e) => {
-                  if (!drawStart) return;
-                  const pt = toPct(e.clientX, e.clientY);
-                  setDraftBox({
-                    x: Math.min(drawStart.x, pt.x),
-                    y: Math.min(drawStart.y, pt.y),
-                    w: Math.max(1, Math.abs(pt.x - drawStart.x)),
-                    h: Math.max(1, Math.abs(pt.y - drawStart.y)),
-                  });
-                }}
-                onMouseUp={() => setDrawStart(null)}
-                onMouseLeave={() => setDrawStart(null)}
-                className="relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden select-none cursor-crosshair"
-              >
-                {photoObjectUrl ? (
-                  <img
-                    src={photoObjectUrl}
-                    alt={activePhoto.title}
-                    draggable={false}
-                    className="w-full h-full object-contain pointer-events-none"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center type-secondary text-[var(--text-muted)]">
-                    Loading inspection photo...
-                  </div>
-                )}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+                <div
+                  ref={imgBoxRef}
+                  onMouseDown={(e) => {
+                    if (!canEdit) return;
+                    const pt = toPct(e.clientX, e.clientY);
+                    setDrawStart(pt);
+                    setDraftBox({ x: pt.x, y: pt.y, w: 1, h: 1 });
+                  }}
+                  onMouseMove={(e) => {
+                    if (!drawStart) return;
+                    const pt = toPct(e.clientX, e.clientY);
+                    setDraftBox({
+                      x: Math.min(drawStart.x, pt.x),
+                      y: Math.min(drawStart.y, pt.y),
+                      w: Math.max(1, Math.abs(pt.x - drawStart.x)),
+                      h: Math.max(1, Math.abs(pt.y - drawStart.y)),
+                    });
+                  }}
+                  onMouseUp={() => setDrawStart(null)}
+                  onMouseLeave={() => setDrawStart(null)}
+                  className="xl:col-span-8 relative h-80 bg-[var(--bg-app)] border border-[var(--border-thin)] rounded-[12px] overflow-hidden select-none cursor-crosshair"
+                >
+                  {photoObjectUrl ? (
+                    <img
+                      src={photoObjectUrl}
+                      alt={activePhoto.title}
+                      draggable={false}
+                      className="w-full h-full object-contain pointer-events-none"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center type-secondary text-[var(--text-muted)]">
+                      Loading inspection photo...
+                    </div>
+                  )}
 
-                {defects.map((df) => (
-                  <div
-                    key={df.id}
-                    style={{
-                      left: `${df.bbox_x_pct}%`,
-                      top: `${df.bbox_y_pct}%`,
-                      width: `${df.bbox_w_pct}%`,
-                      height: `${df.bbox_h_pct}%`,
-                      borderColor: sevColors[df.severity] ?? '#eab308',
-                    }}
-                    className="absolute border-2 bg-black/15 pointer-events-none p-1"
-                  >
-                    <span className="px-2 py-0.5 type-secondary bg-black/85 text-white rounded-[8px]">
-                      {df.defect_type} · {df.metric_label || df.severity}
-                    </span>
-                  </div>
-                ))}
+                  {defects.map((df, idx) => (
+                    <div
+                      key={df.id}
+                      style={{
+                        left: `${df.bbox_x_pct}%`,
+                        top: `${df.bbox_y_pct}%`,
+                        width: `${df.bbox_w_pct}%`,
+                        height: `${df.bbox_h_pct}%`,
+                        borderColor: sevColors[df.severity] ?? '#eab308',
+                      }}
+                      className="absolute border-2 bg-black/10 pointer-events-none"
+                    >
+                      <span
+                        className="inline-flex items-center justify-center w-5 h-5 text-[11px] font-bold bg-black/85 text-white rounded-full -translate-x-1 -translate-y-1"
+                        title={`${df.defect_type} · ${df.metric_label || df.severity}`}
+                      >
+                        {idx + 1}
+                      </span>
+                    </div>
+                  ))}
 
-                {cvSuggestions.map((sg, idx) => (
-                  <div
-                    key={`cv-${idx}`}
-                    style={{
-                      left: `${sg.bbox_x_pct}%`,
-                      top: `${sg.bbox_y_pct}%`,
-                      width: `${sg.bbox_w_pct}%`,
-                      height: `${sg.bbox_h_pct}%`,
-                    }}
-                    className="absolute border-2 border-dashed border-amber-600 bg-amber-500/10 pointer-events-none p-1"
-                  >
-                    <span className="px-2 py-0.5 type-secondary bg-amber-950 text-amber-100 rounded-[8px]">
-                      Experimental candidate #{idx + 1}
-                    </span>
-                  </div>
-                ))}
+                  {(() => {
+                    const markerPositions = computeNonOverlappingMarkers(cvSuggestions);
+                    return cvSuggestions.map((sg, idx) => {
+                      const pos = markerPositions[idx] ?? {
+                        xPct: sg.bbox_x_pct,
+                        yPct: sg.bbox_y_pct,
+                      };
+                      const active = activeCandidateIdx === idx;
+                      return (
+                        <div key={`cv-${idx}`}>
+                          <div
+                            style={{
+                              left: `${sg.bbox_x_pct}%`,
+                              top: `${sg.bbox_y_pct}%`,
+                              width: `${sg.bbox_w_pct}%`,
+                              height: `${sg.bbox_h_pct}%`,
+                            }}
+                            className={`absolute border-2 border-dashed pointer-events-none ${
+                              active
+                                ? 'border-amber-400 bg-amber-400/25 ring-2 ring-amber-400'
+                                : 'border-amber-600 bg-amber-500/10'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onMouseEnter={() => setActiveCandidateIdx(idx)}
+                            onMouseLeave={() => setActiveCandidateIdx(null)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveCandidateIdx(idx);
+                            }}
+                            style={{ left: `${pos.xPct}%`, top: `${pos.yPct}%` }}
+                            aria-label={`OpenCV Candidate ${idx + 1}`}
+                            className={`absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 rounded-full text-[11px] font-bold flex items-center justify-center cursor-pointer shadow-sm ${
+                              active
+                                ? 'bg-amber-400 text-black scale-110 ring-2 ring-white'
+                                : 'bg-amber-900 text-amber-100 hover:bg-amber-700'
+                            }`}
+                          >
+                            {idx + 1}
+                          </button>
+                        </div>
+                      );
+                    });
+                  })()}
 
-                {draftBox && (
-                  <div
-                    style={{
-                      left: `${draftBox.x}%`,
-                      top: `${draftBox.y}%`,
-                      width: `${draftBox.w}%`,
-                      height: `${draftBox.h}%`,
-                    }}
-                    className="absolute border-2 border-[var(--accent)] bg-[var(--accent-soft)] pointer-events-none"
-                  />
-                )}
+                  {draftBox && (
+                    <div
+                      style={{
+                        left: `${draftBox.x}%`,
+                        top: `${draftBox.y}%`,
+                        width: `${draftBox.w}%`,
+                        height: `${draftBox.h}%`,
+                      }}
+                      className="absolute border-2 border-[var(--accent)] bg-[var(--accent-soft)] pointer-events-none"
+                    />
+                  )}
+                </div>
+
+                {/* Side Candidate Details List synced with numbered markers */}
+                <div
+                  role="region"
+                  aria-label="OpenCV candidate markers list"
+                  className="xl:col-span-4 rounded-[12px] border border-[var(--border-thin)] bg-[var(--bg-app)] p-3 space-y-2 max-h-80 overflow-y-auto"
+                >
+                  <div className="type-secondary font-bold text-[var(--text-main)] border-b border-[var(--border-thin)] pb-1.5">
+                    Candidate areas for human review ({cvSuggestions.length})
+                  </div>
+                  {!cvHasScanned ? (
+                    <div className="type-secondary text-[var(--text-muted)] py-2">
+                      Click &ldquo;OpenCV Crack Suggest (Experimental)&rdquo; to scan numbered
+                      candidate regions.
+                    </div>
+                  ) : cvSuggestions.length === 0 ? (
+                    <div className="type-secondary text-[var(--text-muted)] py-2">
+                      0 candidate defects detected above {Math.round(cvMinConf * 100)}% confidence.
+                    </div>
+                  ) : (
+                    cvSuggestions.map((sg, idx) => {
+                      const active = activeCandidateIdx === idx;
+                      return (
+                        <div
+                          key={`side-cv-${idx}`}
+                          onMouseEnter={() => setActiveCandidateIdx(idx)}
+                          onMouseLeave={() => setActiveCandidateIdx(null)}
+                          onClick={() => setActiveCandidateIdx(idx)}
+                          className={`p-2 rounded-[8px] border type-secondary space-y-1 cursor-pointer ${
+                            active
+                              ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]'
+                              : 'border-[var(--border-thin)] bg-[var(--bg-panel)]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[var(--text-main)]">
+                              #{idx + 1} · {sg.defect_type ?? 'Surface Candidate'}
+                            </span>
+                            {sg.confidence !== undefined && (
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-thin)] cad-tabular">
+                                {Math.round(sg.confidence * 100)}%
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[var(--text-muted)]">
+                            {sg.metric_label ?? sg.label}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
 
               {draftBox && canEdit && (

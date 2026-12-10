@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
+import type { PhotoOut, PhotoToBimResult, Project } from '../api/types';
 import { AuthorizedImage } from '../components/AuthorizedImage';
+import { DefectVisionView } from '../components/DefectVisionView';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoginGate } from '../components/LoginGate';
 import { MaterialCostPanel } from '../components/MaterialCostPanel';
@@ -287,5 +290,164 @@ describe('Resilience & UI Component Safety', () => {
     const preview = generateBuildPreviewElements(DEFAULT_BUILD_DRAFT, 'p-rebar-slab');
     expect(preview.some((el) => el.name.includes('Base Plinth Slab'))).toBe(true);
     expect(preview.some((el) => el.name.includes('Pillar Steel Rods'))).toBe(true);
+  });
+
+  it('enables Photo-to-BIM & Upload buttons on file selection, renders error/result states, and draws non-overlapping numbered OpenCV markers', async () => {
+    useWorkstationStore.setState({
+      user: {
+        id: 'u-eng-3',
+        email: 'eng3@buildguard.test',
+        full_name: 'Eng Three',
+        role: 'engineer',
+        is_active: true,
+        email_verified: true,
+        external_ai_consent: false,
+        created_at: '2026-01-01T00:00:00Z',
+      },
+    });
+    const proj: Project = {
+      id: 'proj-dv-1',
+      name: 'Wall Block A',
+      category: 'Commercial',
+      type_tag: 'RCC',
+      location: 'Site A',
+      client: 'Client',
+      footprint_shape: 'rectangle',
+      foundation_type: 'raft',
+      structural_system: 'rcc',
+      plot_width: 14,
+      plot_depth: 12,
+      show_crane: false,
+      is_demo: false,
+      is_sample: false,
+      photo_path: null,
+      health_score: 90,
+      progress_4d: 50,
+      rms_error_mm: 2.0,
+      telemetry_json: {},
+      trend_4d_json: [],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      level_count: 2,
+      element_count: 10,
+      bim_model_count: 1,
+      scan_count: 0,
+    };
+    const mockPhoto: PhotoOut = {
+      id: 'ph-1',
+      project_id: proj.id,
+      element_id: null,
+      title: 'Shear Wall',
+      location_label: 'L1',
+      image_url: '/api/v1/photos/ph-1/image',
+      width_px: 800,
+      height_px: 600,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    vi.spyOn(api, 'listPhotos').mockResolvedValue([mockPhoto]);
+    vi.spyOn(api, 'fetchAuthorizedBlobUrl').mockResolvedValue('blob:http://localhost/ph-1');
+    vi.spyOn(api, 'listPhotoDefects').mockResolvedValue([]);
+    vi.spyOn(api, 'createProjectFromPhoto')
+      .mockRejectedValueOnce(new Error('This looks like a screenshot, upload a real site photo'))
+      .mockResolvedValueOnce({
+        project: proj,
+        bim_model_id: 'bim-1',
+        photo_id: 'ph-1',
+        analysis_mode: 'opencv_photogrammetry',
+        summary: '2F RCC rectangle.',
+        floors: 2,
+        footprint_shape: 'rectangle',
+        structural_system: 'rcc',
+        concrete_m3: 52,
+        steel_tonnes: 6.1,
+        glazing_m2: 18,
+        gross_floor_area_m2: 336,
+        estimated_cost_inr: 4500000,
+        estimated_cost_inr_low: 3150000,
+        estimated_cost_inr_high: 5850000,
+        estimated_cost_usd: 53571,
+        estimated_cost_usd_low: 37500,
+        estimated_cost_usd_high: 69642,
+        scaled: true,
+        scale_status: 'calibrated',
+        confidence: 0.72,
+        defects: [],
+        disclaimer: 'Not a substitute for a licensed structural/civil engineer survey.',
+      } satisfies PhotoToBimResult);
+    vi.spyOn(api, 'suggestCracksOpencv').mockResolvedValue({
+      photo_id: 'ph-1',
+      experimental_warning: 'Candidate areas for human review.',
+      suggestions: [
+        {
+          bbox_x_pct: 20,
+          bbox_y_pct: 25,
+          bbox_w_pct: 15,
+          bbox_h_pct: 10,
+          defect_type: 'Surface Crack / Linear Seam',
+          confidence: 0.74,
+          metric_label: 'Contrast 31.2% · Conf 74%',
+          label: 'Candidate area for human review · Contrast 31.2%',
+        },
+        {
+          bbox_x_pct: 21,
+          bbox_y_pct: 26,
+          bbox_w_pct: 12,
+          bbox_h_pct: 9,
+          defect_type: 'Void / Dark Zone',
+          confidence: 0.62,
+          metric_label: 'Contrast 26.0% · Conf 62%',
+          label: 'Candidate area for human review · Contrast 26.0%',
+        },
+      ],
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <DefectVisionView project={proj} onOpenAiInspector={() => {}} />
+      </QueryClientProvider>
+    );
+
+    const uploadBtn = screen.getByRole('button', { name: 'Upload photo' });
+    const genBtn = screen.getByRole('button', { name: 'Generate 3D BIM + Cost + Defects' });
+    expect(uploadBtn).toBeDisabled();
+    expect(genBtn).toBeDisabled();
+
+    const fileInput = screen.getByLabelText('Site inspection photo file');
+    const file = new File([new Uint8Array([1, 2, 3])], 'wall_site.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    expect(uploadBtn).toBeEnabled();
+    expect(genBtn).toBeEnabled();
+
+    // First click fails with screenshot error -> renders explicit alert banner
+    fireEvent.click(genBtn);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This looks like a screenshot, upload a real site photo'
+    );
+
+    // Re-pick valid photo & click Generate -> renders Result Panel with 0-defect empty state
+    fireEvent.change(fileInput, { target: { files: [file] } });
+    fireEvent.click(genBtn);
+    const region = await screen.findByRole('region', {
+      name: 'DefectVision Photo-to-BIM Result',
+    });
+    expect(region).toHaveTextContent('0 candidate defects detected on this photo surface');
+
+    // Run OpenCV Crack Suggest -> draws compact numbered markers & side list
+    const cvBtn = await screen.findByRole('button', {
+      name: 'OpenCV Crack Suggest (Experimental)',
+    });
+    fireEvent.click(cvBtn);
+    const m1 = await screen.findByRole('button', { name: 'OpenCV Candidate 1' });
+    const m2 = await screen.findByRole('button', { name: 'OpenCV Candidate 2' });
+    expect(m1).toHaveTextContent('1');
+    expect(m2).toHaveTextContent('2');
+    // Collision avoidance shifts overlapping marker #2 away from marker #1
+    expect(m2.style.top).not.toBe(m1.style.top);
+
+    const sideList = screen.getByRole('region', { name: 'OpenCV candidate markers list' });
+    expect(sideList).toHaveTextContent('Candidate areas for human review (2)');
+    expect(sideList).toHaveTextContent('Contrast 31.2%');
   });
 });

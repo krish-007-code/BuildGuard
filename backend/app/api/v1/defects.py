@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
@@ -22,7 +22,7 @@ from app.core.storage import load_artifact_bytes, store_artifact_bytes
 from app.core.upload_utils import read_upload_bounded
 from app.models.entities import Defect, Element, Photo, User
 from app.services.audit import record_audit
-from app.services.photo_bim_service import extract_surface_defect_candidates
+from app.services.photo_bim_service import extract_surface_defect_candidates, is_likely_ui_screenshot
 
 router = APIRouter(tags=["DefectVision Photos & Defects"])
 
@@ -316,6 +316,9 @@ def delete_defect_box(
 @router.post("/defects/suggest-cracks/{photo_id}", response_model=dict[str, Any])
 async def suggest_cracks_opencv(
     photo_id: str,
+    min_confidence: float = Query(default=0.40, ge=0.1, le=0.95),
+    max_candidates: int = Query(default=5, ge=1, le=12),
+    min_area_ratio: float | None = Query(default=None, ge=0.0005, le=0.2),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "engineer")),
 ) -> dict[str, Any]:
@@ -331,19 +334,29 @@ async def suggest_cracks_opencv(
 
     def _detect_edges(payload_bytes: bytes) -> list[dict[str, Any]]:
         arr = np.frombuffer(payload_bytes, dtype=np.uint8)
-        img = cv2.imdecode(arr, cv2.IMREAD_GRAYSCALE)
-        if img is None:
+        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if bgr is None:
             raise ValueError("Unable to decode image")
-        candidates = extract_surface_defect_candidates(img, max_candidates=5)
+        img = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+        if is_likely_ui_screenshot(bgr, img):
+            raise ValueError("This looks like a screenshot, upload a real site photo")
+        candidates = extract_surface_defect_candidates(
+            img,
+            max_candidates=max_candidates,
+            confidence_threshold=min_confidence,
+            min_area_ratio=min_area_ratio,
+        )
         return [
             {
                 "bbox_x_pct": c.bbox_x_pct,
                 "bbox_y_pct": c.bbox_y_pct,
                 "bbox_w_pct": c.bbox_w_pct,
                 "bbox_h_pct": c.bbox_h_pct,
+                "defect_type": c.defect_type,
                 "confidence": c.confidence,
                 "review_status": c.review_status,
                 "severity": c.severity,
+                "metric_label": c.metric_label,
                 "label": f"Candidate area for human review · {c.metric_label}",
             }
             for c in candidates

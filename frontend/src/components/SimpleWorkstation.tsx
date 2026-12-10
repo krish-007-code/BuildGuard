@@ -877,6 +877,13 @@ export function SimpleWorkstation({
                     buildingMetrics={buildingMetrics}
                     pdfPending={pdfDownloadMut.isPending}
                     photoBimPending={photoToBimMut.isPending}
+                    photoBimError={
+                      photoToBimMut.isError
+                        ? photoToBimMut.error instanceof Error
+                          ? photoToBimMut.error.message
+                          : 'Unable to analyze construction photo.'
+                        : null
+                    }
                     photoAnalysis={photoAnalysis}
                     photoScaleFloorHeight={photoScaleFloorHeight}
                     photoExternalAiConsent={photoExternalAiConsent}

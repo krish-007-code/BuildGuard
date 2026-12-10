@@ -189,13 +189,72 @@ def build_photo_floors_payload(
     return floor_list
 
 
+def is_likely_ui_screenshot(bgr: np.ndarray, gray: np.ndarray) -> bool:
+    """
+    Detect UI/desktop/mobile screenshots: screen-sized captures dominated by exact-flat digital fills
+    combined with sharp crisp UI borders or dense horizontal text bands.
+    Keeps clean wall photos and small synthetic test crops (<600px major side) valid.
+    """
+    h, w = gray.shape[:2]
+    if max(w, h) < 600 or min(w, h) < 360:
+        return False
+
+    g_i16 = gray.astype(np.int16)
+    flat_x = float(np.mean(np.abs(np.diff(g_i16, axis=1)) <= 1))
+    flat_y = float(np.mean(np.abs(np.diff(g_i16, axis=0)) <= 1))
+    exact_flat_ratio = 0.5 * (flat_x + flat_y)
+    if exact_flat_ratio < 0.58:
+        return False
+
+    # Quantize BGR into 12-bit color bins to detect flat UI panels/backgrounds
+    q = (bgr >> 4).astype(np.uint32)
+    packed = (q[:, :, 0] << 8) | (q[:, :, 1] << 4) | q[:, :, 2]
+    counts = np.bincount(packed.ravel(), minlength=4096)
+    top3_ratio = float(np.sort(counts)[-3:].sum()) / float(h * w)
+    if top3_ratio < 0.48:
+        return False
+
+    # Distinguish blank/smooth clean walls from UI screenshots containing text/cards/icons
+    edges = cv2.Canny(gray, 60, 180)
+    edge_ratio = float(np.mean(edges > 0))
+    if edge_ratio < 0.012:
+        return False
+
+    sx = np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3))
+    sy = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
+    strong = (sx + sy) > 40.0
+    if not np.any(strong):
+        return False
+    axis_aligned_ratio = float(np.mean((sx[strong] <= 8.0) | (sy[strong] <= 8.0)))
+
+    aspect = w / max(1, h)
+    screen_like_aspect = (1.25 <= aspect <= 2.35) or (0.42 <= aspect <= 0.72)
+    return bool(axis_aligned_ratio >= 0.42 and (screen_like_aspect or exact_flat_ratio >= 0.72))
+
+
+def _box_iou(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    x1 = max(ax, bx)
+    y1 = max(ay, by)
+    x2 = min(ax + aw, bx + bw)
+    y2 = min(ay + ah, by + bh)
+    if x2 <= x1 or y2 <= y1:
+        return 0.0
+    inter = float((x2 - x1) * (y2 - y1))
+    union = float(aw * ah + bw * bh - inter)
+    return inter / max(1.0, union)
+
+
 def extract_surface_defect_candidates(
     gray: np.ndarray,
     *,
     max_candidates: int = 4,
+    confidence_threshold: float = 0.35,
+    min_area_ratio: float | None = None,
 ) -> list[PhotoDetectedDefect]:
     """
-    Detect filtered surface crack/void candidate areas for human review.
+    Detect filtered surface crack/void candidate areas for human review using IoU NMS.
     Suppresses blank images, soft shadow gradients, and uniform high-frequency texture noise.
     """
     h, w = gray.shape[:2]
@@ -217,20 +276,19 @@ def extract_surface_defect_candidates(
     contours, _ = cv2.findContours(dilated, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
 
     img_area = float(w * h)
-    min_area = img_area * settings.DEFECT_MIN_AREA_RATIO
+    eff_min_area = img_area * (min_area_ratio if min_area_ratio is not None else settings.DEFECT_MIN_AREA_RATIO)
     max_area = img_area * settings.DEFECT_MAX_AREA_RATIO
     min_len_px = max(settings.DEFECT_MIN_LENGTH_PX, int(min(w, h) * 0.05))
     min_edge_density = settings.DEFECT_MIN_EDGE_DENSITY
 
-    defects: list[PhotoDetectedDefect] = []
-    seen_boxes: list[tuple[int, int, int, int]] = []
+    raw_candidates: list[tuple[tuple[int, int, int, int], PhotoDetectedDefect]] = []
     gray_mean = float(np.mean(gray))
 
     for cnt in sorted(contours, key=cv2.contourArea, reverse=True):
         x, y, cw, ch = cv2.boundingRect(cnt)
         bbox_area = float(cw * ch)
         cnt_area = float(cv2.contourArea(cnt))
-        if bbox_area < min_area or cnt_area > max_area:
+        if bbox_area < eff_min_area or cnt_area > max_area:
             continue
         if max(cw, ch) < min_len_px:
             continue
@@ -254,12 +312,6 @@ def extract_surface_defect_candidates(
         if edge_density > max(0.38, global_edge_density * 2.5) and elongation < 2.2:
             continue
 
-        if any(
-            abs(x - sx) < w * 0.04 and abs(y - sy) < h * 0.04 and abs(cw - sw) < w * 0.06
-            for sx, sy, sw, _ in seen_boxes
-        ):
-            continue
-
         contrast_pct = round(roi_std / max(1.0, roi_mean) * 100.0, 1)
         is_dark_void = roi_mean < gray_mean * 0.72 and contrast_pct >= 24.0
         is_crack = elongation >= 2.2
@@ -267,40 +319,53 @@ def extract_surface_defect_candidates(
         if not is_crack and not is_dark_void and contrast_pct < 26.0:
             continue
 
-        seen_boxes.append((x, y, cw, ch))
         if is_crack:
             d_type = "Surface Crack / Linear Seam"
-            title = f"Linear Candidate #{len(defects) + 1}"
             sev = "critical" if contrast_pct > 36.0 else "minor"
             conf = round(
                 float(np.clip(0.45 + min(0.35, elongation * 0.05) + min(0.12, contrast_pct / 400.0), 0.35, 0.90)), 2
             )
         elif is_dark_void:
             d_type = "Honeycomb / Moisture Void"
-            title = f"Void / Dark Zone Candidate #{len(defects) + 1}"
             sev = "minor" if contrast_pct > 25.0 else "uncertain"
             conf = round(float(np.clip(0.40 + min(0.25, contrast_pct / 200.0), 0.35, 0.80)), 2)
         else:
             d_type = "Facade / Formwork Irregularity"
-            title = f"Surface Candidate #{len(defects) + 1}"
             sev = "uncertain"
             conf = round(float(np.clip(0.35 + min(0.20, edge_density), 0.30, 0.70)), 2)
 
-        defects.append(
-            PhotoDetectedDefect(
-                title=title,
-                defect_type=d_type,
-                severity=sev,
-                bbox_x_pct=round((x / w) * 100.0, 2),
-                bbox_y_pct=round((y / h) * 100.0, 2),
-                bbox_w_pct=round((cw / w) * 100.0, 2),
-                bbox_h_pct=round((ch / h) * 100.0, 2),
-                metric_label=f"Contrast {contrast_pct}% · Conf {int(conf * 100)}%",
-                notes="Candidate area for human review (automated OpenCV filter); confirm on site.",
-                confidence=conf,
-                review_status="unreviewed",
+        if conf < confidence_threshold:
+            continue
+
+        raw_candidates.append(
+            (
+                (x, y, cw, ch),
+                PhotoDetectedDefect(
+                    title=d_type,
+                    defect_type=d_type,
+                    severity=sev,
+                    bbox_x_pct=round((x / w) * 100.0, 2),
+                    bbox_y_pct=round((y / h) * 100.0, 2),
+                    bbox_w_pct=round((cw / w) * 100.0, 2),
+                    bbox_h_pct=round((ch / h) * 100.0, 2),
+                    metric_label=f"Contrast {contrast_pct}% · Conf {int(conf * 100)}%",
+                    notes="Candidate area for human review (automated OpenCV filter); confirm on site.",
+                    confidence=conf,
+                    review_status="unreviewed",
+                ),
             )
         )
+
+    # Sort descending by confidence and apply IoU Non-Max Suppression
+    raw_candidates.sort(key=lambda pair: (pair[1].confidence, pair[0][2] * pair[0][3]), reverse=True)
+    selected_boxes: list[tuple[int, int, int, int]] = []
+    defects: list[PhotoDetectedDefect] = []
+    for box, cand in raw_candidates:
+        if any(_box_iou(box, kept) >= 0.30 for kept in selected_boxes):
+            continue
+        selected_boxes.append(box)
+        cand.title = f"Candidate #{len(defects) + 1} · {cand.defect_type}"
+        defects.append(cand)
         if len(defects) >= max_candidates:
             break
     return defects
@@ -324,6 +389,8 @@ def _analyze_with_opencv(
 
     h, w = bgr.shape[:2]
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    if is_likely_ui_screenshot(bgr, gray):
+        raise ValueError("This looks like a screenshot, upload a real site photo")
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
 
     sobel_y = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))

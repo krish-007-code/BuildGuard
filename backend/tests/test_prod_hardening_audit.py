@@ -414,3 +414,65 @@ async def test_p1_auth_hardening_jobs_privacy_and_health_ready(client: httpx.Asy
     del_me = await client.request("DELETE", "/api/v1/auth/me", headers=h_new, json={"password": "RotatedPassword456!"})
     assert del_me.status_code == 204
     assert (await client.get("/api/v1/auth/me", headers=h_new)).status_code == 401
+
+
+@pytest.mark.anyio
+async def test_phase3_screenshot_rejection_crack_vs_clean_wall(client: httpx.AsyncClient) -> None:
+    """Reject desktop UI screenshots while permitting crack & clean wall photos with NMS candidate filtering."""
+    _, eng_hdrs = await _login(client, "engineer@buildguard.local", "EngineerPass123!")
+
+    # 1. Realistic UI screenshot (900x600 flat panels + sharp toolbar + horizontal text stripes) -> MUST reject 400
+    ss = np.full((600, 900, 3), 248, dtype=np.uint8)
+    cv2.rectangle(ss, (0, 0), (900, 56), (25, 28, 36), -1)
+    cv2.rectangle(ss, (24, 80), (280, 560), (255, 255, 255), -1)
+    cv2.rectangle(ss, (24, 80), (280, 560), (210, 210, 210), 2)
+    for row_y in range(110, 500, 28):
+        cv2.line(ss, (44, row_y), (240, row_y), (40, 44, 52), 2)
+        cv2.line(ss, (44, row_y + 8), (190, row_y + 8), (90, 95, 105), 1)
+    ok_ss, ss_buf = cv2.imencode(".png", ss)
+    assert ok_ss
+
+    rej = await client.post(
+        "/api/v1/projects/from-photo",
+        headers=eng_hdrs,
+        files={"file": ("app_screenshot.png", ss_buf.tobytes(), "image/png")},
+        data={"known_floor_height_m": "3.2"},
+    )
+    assert rej.status_code == 400
+    assert "screenshot" in rej.json()["detail"].lower()
+
+    # 2. Real-like concrete wall with crack vs clean grained wall -> accepted; clean wall returns 0 or <=1 candidate
+    rng = np.random.default_rng(7)
+    clean_wall = np.clip(168 + rng.normal(0, 7.0, (420, 560)), 0, 255).astype(np.uint8)
+    clean_cands = extract_surface_defect_candidates(clean_wall, max_candidates=6)
+    assert len(clean_cands) <= 1
+
+    crack_wall = clean_wall.copy()
+    cv2.line(crack_wall, (110, 80), (410, 310), 22, 4)
+    cv2.line(crack_wall, (240, 180), (310, 270), 30, 3)
+    crack_cands = extract_surface_defect_candidates(crack_wall, max_candidates=6, confidence_threshold=0.4)
+    assert len(crack_cands) >= 1
+    assert all("Candidate area for human review" in c.notes for c in crack_cands)
+
+    crack_bgr = cv2.cvtColor(crack_wall, cv2.COLOR_GRAY2BGR)
+    ok_ck, ck_buf = cv2.imencode(".jpg", crack_bgr)
+    assert ok_ck
+    photo_r = await client.post(
+        "/api/v1/projects/from-photo",
+        headers=eng_hdrs,
+        files={"file": ("site_crack_wall.jpg", ck_buf.tobytes(), "image/jpeg")},
+        data={"known_floor_height_m": "3.2"},
+    )
+    assert photo_r.status_code == 201, photo_r.text
+    photo_id = photo_r.json()["photo_id"]
+    proj_id = photo_r.json()["project"]["id"]
+
+    cv_r = await client.post(
+        f"/api/v1/defects/suggest-cracks/{photo_id}?min_confidence=0.4&max_candidates=5",
+        headers=eng_hdrs,
+    )
+    assert cv_r.status_code == 200, cv_r.text
+    assert len(cv_r.json()["suggestions"]) >= 1
+    assert "Candidate area for human review" in cv_r.json()["suggestions"][0]["label"]
+
+    await client.delete(f"/api/v1/projects/{proj_id}", headers=eng_hdrs)

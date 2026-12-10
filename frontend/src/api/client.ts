@@ -480,8 +480,15 @@ export const api = {
 
   deleteDefect: (defectId: string) => request<void>(`/defects/${defectId}`, { method: 'DELETE' }),
 
-  suggestCracksOpencv: (photoId: string) =>
-    request<{
+  suggestCracksOpencv: (
+    photoId: string,
+    opts?: { minConfidence?: number; maxCandidates?: number }
+  ) => {
+    const q = new URLSearchParams();
+    if (opts?.minConfidence !== undefined) q.set('min_confidence', String(opts.minConfidence));
+    if (opts?.maxCandidates !== undefined) q.set('max_candidates', String(opts.maxCandidates));
+    const qs = q.toString();
+    return request<{
       photo_id: string;
       experimental_warning: string;
       suggestions: Array<{
@@ -489,9 +496,15 @@ export const api = {
         bbox_y_pct: number;
         bbox_w_pct: number;
         bbox_h_pct: number;
+        defect_type?: string;
+        confidence?: number;
+        severity?: string;
+        metric_label?: string;
+        review_status?: string;
         label: string;
       }>;
-    }>(`/defects/suggest-cracks/${photoId}`, { method: 'POST' }),
+    }>(`/defects/suggest-cracks/${photoId}${qs ? `?${qs}` : ''}`, { method: 'POST' });
+  },
 
   diagnoseAi: (
     project_id: string,
