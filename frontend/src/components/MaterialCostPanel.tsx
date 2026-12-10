@@ -1,6 +1,9 @@
 import { memo, useMemo, useState } from 'react';
-import { Calculator, Download, IndianRupee, DollarSign, Layers, X } from 'lucide-react';
+import { Calculator, Download, FileText, IndianRupee, DollarSign, Layers, X } from 'lucide-react';
 import type { ElementItem, LevelItem, Project } from '../api/types';
+import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { downloadBlobFile, generateAndDownloadProjectPdf } from '../utils/downloadFile';
+import { captureSharedViewportSnapshot } from '../viewer/SharedCanvasHost';
 import {
   computeBuildingMaterialCost,
   type CostCurrency,
@@ -32,8 +35,10 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
   compact = false,
   onClose,
 }: MaterialCostPanelProps) {
+  const notify = useWorkstationStore((s) => s.notify);
   const [currency, setCurrency] = useState<CostCurrency>('INR');
   const [finishTier, setFinishTier] = useState<FinishTier>('commercial');
+  const [costPdfPending, setCostPdfPending] = useState(false);
 
   const analysis = useMemo(
     () =>
@@ -74,12 +79,29 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
     ]);
     const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_material_cost_boq.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlobFile(
+      blob,
+      `${displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_material_cost_boq.csv`
+    );
+  }
+
+  async function handleExportCostPdf() {
+    if (!project?.id || costPdfPending) return;
+    setCostPdfPending(true);
+    try {
+      const snap = captureSharedViewportSnapshot();
+      await generateAndDownloadProjectPdf({
+        projectId: project.id,
+        title: `${displayName} — Conceptual Cost BOQ (${currency})`,
+        elementCount: elements.length || project.element_count,
+        snapshotsB64: snap ? [snap] : [],
+      });
+      notify(`Downloaded Cost BOQ PDF for ${displayName}.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to export Cost PDF.');
+    } finally {
+      setCostPdfPending(false);
+    }
   }
 
   return (
@@ -156,6 +178,18 @@ export const MaterialCostPanel = memo(function MaterialCostPanel({
             <Download className="w-4 h-4 text-[var(--accent)]" />
             Export BOQ CSV
           </button>
+
+          {project?.id && (
+            <button
+              type="button"
+              disabled={costPdfPending}
+              onClick={() => void handleExportCostPdf()}
+              className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] type-secondary font-bold flex items-center gap-2 cad-transition cursor-pointer disabled:opacity-50"
+            >
+              <FileText className="w-4 h-4" />
+              {costPdfPending ? 'Generating Cost PDF...' : 'Export Cost PDF'}
+            </button>
+          )}
 
           {onClose && (
             <button

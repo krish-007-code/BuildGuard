@@ -4,6 +4,7 @@ import { Cpu, Download, FileText } from 'lucide-react';
 import { api } from '../api/client';
 import type { DeviationOut, ElementItem, LevelItem, Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { downloadAuthorizedFile, generateAndDownloadProjectPdf } from '../utils/downloadFile';
 import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
 import { captureSharedViewportSnapshot } from '../viewer/SharedCanvasHost';
 import { MaterialCostPanel } from './MaterialCostPanel';
@@ -44,6 +45,8 @@ export function ReportsView({
   const healthPct =
     deviations.length > 0 ? Math.round((counts.match / deviations.length) * 100) : null;
 
+  const [jobProgress, setJobProgress] = useState<string | null>(null);
+
   const reportsQuery = useQuery({
     queryKey: ['reports', project.id],
     queryFn: () => api.listReports(project.id),
@@ -52,27 +55,33 @@ export function ReportsView({
   const genMut = useMutation({
     mutationFn: async () => {
       const snap = captureSharedViewportSnapshot();
-      return api.generateReport(project.id, title, snap ? [snap] : []);
+      setJobProgress('Generating multi-page PDF...');
+      return generateAndDownloadProjectPdf({
+        projectId: project.id,
+        title,
+        elementCount: elements.length,
+        snapshotsB64: snap ? [snap] : [],
+        onProgress: (pct, msg) => setJobProgress(`${msg} (${pct}%)`),
+      });
     },
     onSuccess: (rep) => {
+      setJobProgress(null);
       qc.invalidateQueries({ queryKey: ['reports', project.id] });
       qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
-      notify(`Generated PDF report "${rep.title}".`);
+      notify(`Generated & downloaded PDF report "${rep.title}".`);
     },
     onError: (err) => {
+      setJobProgress(null);
       notify(err instanceof Error ? err.message : 'Unable to generate PDF audit report.');
     },
   });
 
   async function handleDownload(reportId: string, reportTitle: string) {
     try {
-      const blob = await api.downloadReportBlob(reportId);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${reportTitle}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadAuthorizedFile(`/api/v1/reports/${reportId}/download`, `${reportTitle}.pdf`, {
+        expectedMime: 'application/pdf',
+      });
+      notify(`Downloaded PDF "${reportTitle}".`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to download PDF report.');
     }
@@ -124,7 +133,7 @@ export function ReportsView({
               onClick={() => genMut.mutate()}
               className="min-h-[40px] px-4 py-2 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] cad-transition cursor-pointer disabled:opacity-50"
             >
-              {genMut.isPending ? 'Generating PDF...' : 'Generate Multi-Page PDF'}
+              {genMut.isPending ? jobProgress || 'Generating PDF...' : 'Generate Multi-Page PDF'}
             </button>
           </div>
         )}

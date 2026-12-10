@@ -4,6 +4,7 @@ import { Camera, Cpu, Download, Trash2, Upload } from 'lucide-react';
 import { api } from '../api/client';
 import type { PhotoToBimResult, Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { downloadBlobFile, downloadDataUrlAsPng } from '../utils/downloadFile';
 
 interface DefectVisionViewProps {
   project: Project;
@@ -258,12 +259,16 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
         ctx.font = 'bold 13px sans-serif';
         ctx.fillText(`${df.defect_type} (${df.severity})`, bx + 5, Math.max(15, by - 6));
       });
-      const a = document.createElement('a');
-      a.href = c.toDataURL('image/png');
-      a.download = `${activePhoto.title.replace(/\s+/g, '_')}_annotated.png`;
-      a.click();
-      notify('Downloaded annotated inspection image.');
-      if (tempCreated && srcUrl) URL.revokeObjectURL(srcUrl);
+      const filename = `${activePhoto.title.replace(/\s+/g, '_')}_annotated.png`;
+      c.toBlob((blob) => {
+        if (blob) {
+          downloadBlobFile(blob, filename);
+        } else {
+          downloadDataUrlAsPng(c.toDataURL('image/png'), filename);
+        }
+        notify('Downloaded annotated inspection image.');
+        if (tempCreated && srcUrl) URL.revokeObjectURL(srcUrl);
+      }, 'image/png');
     };
     img.onerror = () => {
       notify('Unable to decode inspection image for annotated export.');

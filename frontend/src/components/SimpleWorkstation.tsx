@@ -28,6 +28,11 @@ import type {
 } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import {
+  downloadBlobFile,
+  downloadDataUrlAsPng,
+  generateAndDownloadProjectPdf,
+} from '../utils/downloadFile';
+import {
   buildDraftToFloorsPayload,
   generateBuildPreviewElements,
   type BuildingShapeType,
@@ -362,18 +367,12 @@ export function SimpleWorkstation({
     mutationFn: async () => {
       if (!activeProject) throw new Error('No active project');
       const snap = captureSharedViewportSnapshot();
-      const rep = await api.generateReport(
-        activeProject.id,
-        `${activeProject.name} — Inspection Audit`,
-        snap ? [snap] : []
-      );
-      const blob = await api.downloadReportBlob(rep.id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${rep.title}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1200);
+      const rep = await generateAndDownloadProjectPdf({
+        projectId: activeProject.id,
+        title: `${activeProject.name} — Inspection Audit`,
+        elementCount: elements.length || activeProject.element_count,
+        snapshotsB64: snap ? [snap] : [],
+      });
       qc.invalidateQueries({ queryKey: ['reports', activeProject.id] });
       return rep;
     },
@@ -396,11 +395,12 @@ export function SimpleWorkstation({
     const isSample = Boolean(activeProject?.is_sample || activeProject?.is_demo);
     const filename = `${(activeProject?.name ?? 'buildguard').replace(/\s+/g, '_')}_3d.png`;
     if (!isSample) {
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = filename;
-      a.click();
-      notify('Saved 3D viewport PNG snapshot.');
+      try {
+        downloadDataUrlAsPng(dataUrl, filename);
+        notify('Saved 3D viewport PNG snapshot.');
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Unable to save PNG snapshot.');
+      }
       return;
     }
     const img = new Image();
@@ -417,11 +417,15 @@ export function SimpleWorkstation({
         ctx.font = 'bold 14px sans-serif';
         ctx.fillText('Sample data, not a real measurement', 22, img.height - 22);
       }
-      const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
-      a.download = filename;
-      a.click();
-      notify('Saved 3D viewport PNG snapshot.');
+      canvas.toBlob((blob) => {
+        if (blob) {
+          downloadBlobFile(blob, filename);
+          notify('Saved 3D viewport PNG snapshot.');
+        } else {
+          downloadDataUrlAsPng(canvas.toDataURL('image/png'), filename);
+          notify('Saved 3D viewport PNG snapshot.');
+        }
+      }, 'image/png');
     };
     img.src = dataUrl;
   }

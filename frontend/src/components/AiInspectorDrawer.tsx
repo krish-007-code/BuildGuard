@@ -25,6 +25,7 @@ import type {
   StrictnessMode,
 } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
+import { generateAndDownloadProjectPdf } from '../utils/downloadFile';
 import { captureSharedViewportSnapshot } from '../viewer/SharedCanvasHost';
 
 interface AiInspectorDrawerProps {
@@ -340,14 +341,12 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
       const verdict = liveDiagnosis?.decision ?? diagMut.data?.decision ?? 'Inspection';
       const snap = captureSharedViewportSnapshot();
       const repTitle = `${project.name} — AI Inspector (${verdict})`;
-      const rep = await api.generateReport(project.id, repTitle, snap ? [snap] : []);
-      const blob = await api.downloadReportBlob(rep.id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${rep.title}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1200);
+      const rep = await generateAndDownloadProjectPdf({
+        projectId: project.id,
+        title: repTitle,
+        elementCount: bDetails?.total_elements ?? project.element_count,
+        snapshotsB64: snap ? [snap] : [],
+      });
       qc.invalidateQueries({ queryKey: ['reports', project.id] });
       qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
       return rep;
@@ -355,6 +354,9 @@ export const AiInspectorDrawer = memo(function AiInspectorDrawer({
     onSuccess: (rep) => {
       setDownloadedTitle(rep.title);
       notify(`Generated & downloaded PDF report: ${rep.title}`);
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to download AI Inspector PDF.');
     },
   });
 

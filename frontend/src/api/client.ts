@@ -25,7 +25,7 @@ import type {
 
 const TOKEN_KEY = 'bg_access_token';
 const REFRESH_KEY = 'bg_refresh_token';
-const API_BASE = (
+export const API_BASE = (
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ??
   ''
 ).replace(/\/+$/, '');
@@ -425,10 +425,44 @@ export const api = {
     const token = getStoredToken();
     const headers = new Headers();
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    const resp = await fetch(`${API_BASE}/api/v1/reports/${reportId}/download`, { headers });
-    if (!resp.ok) throw new ApiError(resp.status, 'Failed to download PDF');
+    const resp = await fetch(`${API_BASE}/api/v1/reports/${reportId}/download`, {
+      headers,
+      credentials: 'include',
+    });
+    if (!resp.ok) throw new ApiError(resp.status, `Failed to download PDF (HTTP ${resp.status})`);
+    const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('application/pdf')) {
+      throw new Error(`Invalid PDF content type: ${contentType || 'unknown'}`);
+    }
     return resp.blob();
   },
+
+  enqueueReportJob: (projectId: string, title: string, snapshots_b64: string[]) =>
+    request<{
+      id: string;
+      project_id: string | null;
+      job_type: string;
+      status: string;
+      progress_pct: number;
+      message: string;
+      result_json: Record<string, unknown>;
+      error_message?: string | null;
+    }>(`/jobs/reports/generate/${projectId}`, {
+      method: 'POST',
+      body: JSON.stringify({ title, snapshots_b64 }),
+    }),
+
+  getJobStatus: (jobId: string) =>
+    request<{
+      id: string;
+      project_id: string | null;
+      job_type: string;
+      status: string;
+      progress_pct: number;
+      message: string;
+      result_json: Record<string, unknown>;
+      error_message?: string | null;
+    }>(`/jobs/${jobId}`),
 
   listPhotos: (projectId: string) => request<PhotoOut[]>(`/photos/project/${projectId}`),
 

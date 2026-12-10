@@ -44,7 +44,7 @@ def sanitize_and_validate_image_bytes(raw: bytes, ext: str) -> tuple[bytes, int,
             ) from exc
         except HTTPException:
             raise
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
+        except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is not a valid PNG/JPG/WEBP image",
