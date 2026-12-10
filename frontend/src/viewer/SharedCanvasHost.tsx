@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { ElementItem, LevelItem, Project } from '../api/types';
 import {
@@ -9,6 +9,7 @@ import {
   type VisualStyle,
 } from '../stores/useWorkstationStore';
 import { ensureBvhPatched } from './bvhSetup';
+import { ensureCanonicalStructureSlabs, isRoofSlabElement } from './buildDraftUtils';
 import { computeBuildingMeasurements } from './buildingMeasurements';
 import {
   CATEGORY_COLORS,
@@ -228,6 +229,10 @@ interface SharedCanvasHostProps {
 }
 
 export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedCanvasHostProps) {
+  const normalizedElements = useMemo(
+    () => ensureCanonicalStructureSlabs(elements, project, levels),
+    [elements, project, levels]
+  );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef(useWorkstationStore.getState());
   const sceneObjectsRef = useRef<{
@@ -618,57 +623,60 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
             const mat = mesh.material as THREE.MeshStandardMaterial;
             const isSel = selectedSet.has(elId);
             const isHover = st.hoveredElementId === elId;
+            const isRoof = Boolean(mesh.userData.isRoofSlab);
             const catAlpha = st.categoryOpacity[cat] ?? 1.0;
 
-            mat.clippingPlanes = activeClips;
-            mat.clipShadows = true;
+            mat.clippingPlanes = isRoof ? [] : activeClips;
+            mat.clipShadows = !isRoof;
             mat.wireframe = effStyle === 'Wireframe';
             mat.depthWrite = true;
-            mat.side = THREE.FrontSide;
+            mat.side = isRoof ? THREE.DoubleSide : THREE.FrontSide;
 
             if (effStyle === 'Hidden Line') {
               mat.color.setHex(0xf8fafc);
               mat.roughness = 0.95;
               mat.metalness = 0.0;
-              mat.opacity = catAlpha;
-              mat.transparent = catAlpha < 1;
+              mat.opacity = isRoof ? 1.0 : catAlpha;
+              mat.transparent = !isRoof && catAlpha < 1;
             } else if (effStyle === 'Deviation Heatmap') {
               const dev = st.deviationMap[elId];
               const hex = dev ? (STATUS_COLORS[dev.status] ?? 0x475569) : 0x475569;
               mat.color.setHex(hex);
               mat.roughness = 0.45;
               mat.metalness = 0.15;
-              mat.opacity = cat === 'Windows' ? Math.min(catAlpha, 0.25) : catAlpha;
-              mat.transparent = mat.opacity < 0.99;
-              mat.depthWrite = !(cat === 'Windows' && mat.transparent);
+              mat.opacity = isRoof ? 1.0 : cat === 'Windows' ? Math.min(catAlpha, 0.25) : catAlpha;
+              mat.transparent = !isRoof && mat.opacity < 0.99;
+              mat.depthWrite = isRoof || !(cat === 'Windows' && mat.transparent);
             } else if (effStyle === 'Point Cloud') {
               mat.color.setHex(CATEGORY_COLORS[cat] ?? 0x64748b);
-              mat.transparent = true;
-              mat.opacity = Math.min(catAlpha, 0.16);
-              mat.depthWrite = false;
+              mat.transparent = !isRoof;
+              mat.opacity = isRoof ? Math.max(catAlpha, 0.88) : Math.min(catAlpha, 0.16);
+              mat.depthWrite = isRoof;
             } else if (effStyle === 'Overlay') {
               const customColor = mesh.userData.customColorHex as number | undefined;
               mat.color.setHex(customColor ?? CATEGORY_COLORS[cat] ?? 0x64748b);
               mat.roughness = 0.55;
               mat.metalness = 0.1;
-              mat.transparent = true;
-              mat.opacity = Math.min(catAlpha, cat === 'Windows' ? 0.18 : 0.42);
-              mat.depthWrite = false;
-              mat.side = cat === 'Windows' ? THREE.DoubleSide : THREE.FrontSide;
+              mat.transparent = !isRoof;
+              mat.opacity = isRoof
+                ? Math.max(catAlpha, 0.9)
+                : Math.min(catAlpha, cat === 'Windows' ? 0.18 : 0.42);
+              mat.depthWrite = isRoof;
+              mat.side = isRoof || cat === 'Windows' ? THREE.DoubleSide : THREE.FrontSide;
             } else if (effStyle === 'Wireframe') {
               const customColor = mesh.userData.customColorHex as number | undefined;
               mat.color.setHex(customColor ?? CATEGORY_COLORS[cat] ?? 0x94a3b8);
               mat.roughness = 0.6;
               mat.metalness = 0.1;
-              mat.opacity = Math.min(catAlpha, cat === 'Windows' ? 0.5 : 0.92);
-              mat.transparent = mat.opacity < 0.99;
+              mat.opacity = isRoof ? 1.0 : Math.min(catAlpha, cat === 'Windows' ? 0.5 : 0.92);
+              mat.transparent = !isRoof && mat.opacity < 0.99;
             } else if (effStyle === 'Consistent Colours') {
               const customColor = mesh.userData.customColorHex as number | undefined;
               mat.color.setHex(customColor ?? CATEGORY_COLORS[cat] ?? 0x64748b);
               mat.roughness = 0.9;
               mat.metalness = 0.0;
-              mat.opacity = catAlpha;
-              mat.transparent = catAlpha < 1;
+              mat.opacity = isRoof ? 1.0 : catAlpha;
+              mat.transparent = !isRoof && catAlpha < 1;
             } else {
               // Realistic / Shaded
               const customColor = mesh.userData.customColorHex as number | undefined;
@@ -678,10 +686,10 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
               mat.metalness =
                 cat === 'Beams' || cat === 'Rebar' || cat === 'MEP Sleeves' ? 0.68 : 0.15;
               const winOpacity = cat === 'Windows' ? 0.34 : 1.0;
-              mat.opacity = Math.min(catAlpha, winOpacity);
-              mat.transparent = mat.opacity < 0.99;
-              mat.depthWrite = !(cat === 'Windows' && mat.transparent);
-              mat.side = cat === 'Windows' ? THREE.DoubleSide : THREE.FrontSide;
+              mat.opacity = isRoof ? 1.0 : Math.min(catAlpha, winOpacity);
+              mat.transparent = !isRoof && mat.opacity < 0.99;
+              mat.depthWrite = isRoof || !(cat === 'Windows' && mat.transparent);
+              mat.side = isRoof || cat === 'Windows' ? THREE.DoubleSide : THREE.FrontSide;
             }
 
             if (isSel) {
@@ -837,13 +845,13 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
     const dl: DetailLevel = detailLevel;
 
     const shapedCategories = new Set(['Slabs', 'Windows', 'Furniture', 'Stairs']);
-    const useInstancing = elements.length >= 150;
+    const useInstancing = normalizedElements.length >= 150;
     const batchableEls = useInstancing
-      ? elements.filter((el) => !shapedCategories.has(el.category))
+      ? normalizedElements.filter((el) => !shapedCategories.has(el.category))
       : [];
     const individualEls = useInstancing
-      ? elements.filter((el) => shapedCategories.has(el.category))
-      : elements;
+      ? normalizedElements.filter((el) => shapedCategories.has(el.category))
+      : normalizedElements;
 
     if (batchableEls.length > 0) {
       // Batch uniform rectangular structural members -> few draw calls even at 5,000+ elements
@@ -908,12 +916,12 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
         color: 0x0f172a,
         transparent: true,
         opacity: 0.45,
-        clippingPlanes: ctx.clipPlanes,
       });
       individualEls.forEach((el) => {
         const props = (el.properties_json ?? {}) as Record<string, unknown>;
         const shapeHint = String(props.shape || project?.footprint_shape || 'rectangle');
         const isCurtainWall = Boolean(props.curtain_wall);
+        const isRoofSlab = isRoofSlabElement(el);
         const rawColor = props.color_hex;
         const customColorHex =
           typeof rawColor === 'number'
@@ -935,18 +943,23 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
           color: customColorHex ?? CATEGORY_COLORS[el.category] ?? 0x64748b,
           roughness: 0.65,
           metalness: 0.2,
-          side: el.category === 'Windows' ? THREE.DoubleSide : THREE.FrontSide,
+          side: isRoofSlab || el.category === 'Windows' ? THREE.DoubleSide : THREE.FrontSide,
         });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(el.planned_x, el.planned_y, el.planned_z);
         mesh.castShadow = el.category !== 'Windows';
         mesh.receiveShadow = true;
+        if (isRoofSlab) {
+          mesh.frustumCulled = false;
+          mesh.renderOrder = 2;
+        }
         mesh.userData = {
           elementId: el.id,
           name: el.name,
           category: el.category,
           customColorHex,
           isCurtainWall,
+          isRoofSlab,
         };
         ctx.modelGroup.add(mesh);
         ctx.elementMeshes.set(el.id, mesh);
@@ -1013,12 +1026,11 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
         color: 0x0f172a,
         transparent: true,
         opacity: 0.42,
-        clippingPlanes: ctx.clipPlanes,
       });
       ctx.edgesGroup.add(new THREE.LineSegments(edgeGeo, edgeMat));
     }
 
-    const bStats = computeBuildingMeasurements(elements, project, levels);
+    const bStats = computeBuildingMeasurements(normalizedElements, project, levels);
     const [bMinX, bMinY, bMinZ] = bStats.boundsMin;
     const [bMaxX, bMaxY, bMaxZ] = bStats.boundsMax;
     const centerY = (bMinY + bMaxY) * 0.5;
@@ -1268,7 +1280,7 @@ export function SharedCanvasHost({ project, levels, elements, hostRef }: SharedC
         ctx.treesGroup.add(crown);
       }
     });
-  }, [project, levels, elements, detailLevel]);
+  }, [project, levels, normalizedElements, detailLevel]);
 
   // Stream octree point cloud chunks incrementally (up to 2M+ points without tearing down prior chunks)
   useEffect(() => {

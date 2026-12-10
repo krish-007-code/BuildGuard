@@ -610,7 +610,7 @@ export const WorkstationDashboardTab = memo(function WorkstationDashboardTab({
                 aria-label="Building components list"
                 className="lg:absolute lg:inset-0 max-h-72 lg:max-h-none space-y-2 overflow-y-auto pr-1"
               >
-                {elements.slice(0, 60).map((el) => {
+                {elements.slice(0, 150).map((el) => {
                   const dev = deviations.find((d) => d.element_id === el.id);
                   const st = dev?.status ?? 'match';
                   const badge = STATUS_BADGES[st] ?? STATUS_BADGES.uncertain;

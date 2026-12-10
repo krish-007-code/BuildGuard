@@ -393,7 +393,7 @@ def materialize_design_bim(
             gz = float(el.get("z", 0.0)) * (bd * 0.42)
             cls_map = {
                 "Columns": ("IfcColumn", 0.45, f_h - 0.25, 0.45),
-                "Beams": ("IfcBeam", bw * 0.8, 0.42, 0.35),
+                "Beams": ("IfcBeam", bw * 0.8, 0.36, 0.35),
                 "Shear Walls": ("IfcWall", 2.4, f_h - 0.25, 0.35),
                 "Walls": ("IfcWall", 2.4, f_h - 0.25, 0.35),
                 "Doors": ("IfcDoor", 1.1, 2.1, 0.15),
@@ -412,7 +412,7 @@ def materialize_design_bim(
             dx = float(el.get("dx", def_dx))
             dy_w = float(el.get("dy", def_dy))
             dz = float(el.get("dz", def_dz))
-            cy_w = cursor_y + f_h - 0.25 if cat == "Beams" else cursor_y + dy_w * 0.5 + 0.25
+            cy_w = cursor_y + f_h - 0.18 if cat == "Beams" else cursor_y + dy_w * 0.5 + 0.25
             el_name = str(el.get("name", cat))
             el_meta: dict[str, Any] = {"shape": design.footprint_shape}
             if el.get("curtain_wall"):
@@ -520,7 +520,8 @@ def materialize_design_bim(
         for el in new_elements:
             if el.category == "Windows":
                 continue
-            pts_per_el = 220 if el.category in {"Columns", "Beams", "Slabs"} else 110
+            is_roof = el.category == "Slabs" and "roof" in el.name.lower()
+            pts_per_el = 360 if is_roof else (240 if el.category in {"Columns", "Beams", "Slabs"} else 110)
             shift_x = 0.0
             shift_y = 0.0
             col_rgb = (0.38, 0.80, 0.62)

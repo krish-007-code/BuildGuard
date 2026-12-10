@@ -328,6 +328,21 @@ def generate_benchmark_building(output_dir: Path, seed: int = 42) -> DemoBenchma
             pts_count=500,
         )
 
+    # Canonical top Roof Slab enclosing the 5th floor in both BIM and LiDAR scan
+    add_element_and_scan(
+        storey,
+        "IfcSlab",
+        "Roof Slab",
+        0.0,
+        5 * floor_h + 0.125,
+        0.0,
+        12.0,
+        0.25,
+        10.0,
+        rgb=(0.55, 0.62, 0.70),
+        pts_count=2600,
+    )
+
     ifc.write(str(ifc_path))
 
     pts_world = np.vstack(all_scan_pts)

@@ -1,4 +1,138 @@
-import type { BuildFloorSpec, ElementItem } from '../api/types';
+import type { BuildFloorSpec, ElementItem, LevelItem, Project } from '../api/types';
+
+export const SLAB_THICKNESS_M = 0.25;
+
+export function isRoofSlabElement(
+  el: Pick<ElementItem, 'category' | 'name' | 'properties_json'>
+): boolean {
+  if (el.category !== 'Slabs') return false;
+  const props = (el.properties_json ?? {}) as Record<string, unknown>;
+  return el.name.toLowerCase().includes('roof slab') || Boolean(props.roof_slab);
+}
+
+export function computeRoofSlabElevation(
+  floorHeights: number[],
+  slabThickness = SLAB_THICKNESS_M
+): { roofBottomY: number; roofCenterY: number; thicknessM: number } {
+  const roofBottomY = Number(floorHeights.reduce((sum, h) => sum + Math.max(0.5, h), 0).toFixed(4));
+  const roofCenterY = Number((roofBottomY + slabThickness * 0.5).toFixed(4));
+  return { roofBottomY, roofCenterY, thicknessM: slabThickness };
+}
+
+export function buildCanonicalRoofSlabElement(opts: {
+  projId: string;
+  levelId: string | null;
+  roofBottomY: number;
+  widthM: number;
+  depthM: number;
+  shape: string;
+  colorHex?: string;
+}): ElementItem {
+  const halfT = SLAB_THICKNESS_M * 0.5;
+  return {
+    id: `roof-slab-${opts.projId}`,
+    project_id: opts.projId,
+    level_id: opts.levelId,
+    ifc_global_id: null,
+    ifc_type: 'IfcSlab',
+    category: 'Slabs',
+    name: 'Roof Slab',
+    planned_x: 0,
+    planned_y: Number((opts.roofBottomY + halfT).toFixed(4)),
+    planned_z: 0,
+    dim_x: Number(Math.max(1, opts.widthM).toFixed(3)),
+    dim_y: SLAB_THICKNESS_M,
+    dim_z: Number(Math.max(1, opts.depthM).toFixed(3)),
+    properties_json: {
+      shape: opts.shape || 'rectangle',
+      ...(opts.colorHex ? { color_hex: opts.colorHex } : {}),
+      roof_slab: true,
+    },
+  };
+}
+
+/**
+ * Shared slab/roof normalizer across Build AI, Dashboard 3D Twin, Scan & Compare, and CAD Pro.
+ * Guarantees that every full structural model has an unculled Roof Slab sitting at the sum of floor heights.
+ */
+export function ensureCanonicalStructureSlabs(
+  elements: ElementItem[],
+  project: Project | null,
+  levels: LevelItem[]
+): ElementItem[] {
+  if (elements.length === 0) return elements;
+
+  const structuralMembers = elements.filter(
+    (e) => e.category === 'Columns' || e.category === 'Beams' || e.category === 'Walls'
+  );
+  const slabs = elements.filter((e) => e.category === 'Slabs');
+  if (structuralMembers.length === 0 && slabs.length === 0) return elements;
+
+  const levelsSum =
+    levels.length > 0 ? levels.reduce((acc, l) => acc + Math.max(0.5, l.height_m || 3.5), 0) : 0;
+  const maxMemberTop = structuralMembers.reduce(
+    (mx, e) => Math.max(mx, e.planned_y + e.dim_y * 0.5),
+    0
+  );
+  const maxSlabBottom = slabs.reduce((mx, s) => Math.max(mx, s.planned_y - s.dim_y * 0.5), 0);
+
+  // If caller explicitly filtered elements to a lower floor of a taller building, do not fabricate a roof over it
+  if (
+    levels.length > 1 &&
+    maxMemberTop > 0 &&
+    maxMemberTop < levelsSum - (levels[levels.length - 1]?.height_m ?? 3.5) * 0.65
+  ) {
+    return elements;
+  }
+
+  const roofBottomY = Number(Math.max(levelsSum, maxMemberTop, maxSlabBottom).toFixed(4));
+  if (roofBottomY <= 0.5) return elements;
+
+  const existingRoof = elements.find((e) => isRoofSlabElement(e));
+  if (existingRoof) {
+    const minCenterY = roofBottomY + Math.max(0.2, existingRoof.dim_y) * 0.5;
+    if (existingRoof.planned_y >= minCenterY - 0.02) {
+      return elements;
+    }
+    return elements.map((el) =>
+      el.id === existingRoof.id
+        ? {
+            ...el,
+            planned_y: Number(minCenterY.toFixed(4)),
+            properties_json: { ...(el.properties_json ?? {}), roof_slab: true },
+          }
+        : el
+    );
+  }
+
+  const topSlabRef = slabs.reduce<ElementItem | null>(
+    (best, cur) => (!best || cur.planned_y > best.planned_y ? cur : best),
+    null
+  );
+  const shape = String(
+    (topSlabRef?.properties_json as Record<string, unknown> | undefined)?.shape ||
+      project?.footprint_shape ||
+      'rectangle'
+  );
+  const colorHex = (topSlabRef?.properties_json as Record<string, unknown> | undefined)
+    ?.color_hex as string | undefined;
+  const widthM = topSlabRef?.dim_x ?? project?.plot_width ?? 14;
+  const depthM = topSlabRef?.dim_z ?? project?.plot_depth ?? 12;
+  const topLevelId = levels.length > 0 ? levels[levels.length - 1].id : elements[0].level_id;
+
+  return [
+    ...elements,
+    buildCanonicalRoofSlabElement({
+      projId: project?.id ?? elements[0].project_id,
+      levelId: topLevelId,
+      roofBottomY,
+      widthM,
+      depthM,
+      shape,
+      colorHex,
+    }),
+  ];
+}
 
 export interface BuildLayerState {
   floorNumber: number;
@@ -364,14 +498,18 @@ export function generateBuildPreviewElements(
   const out: ElementItem[] = [];
   const ironColor = IRON_GRADES[draft.ironGrade].colorHex;
   let yCursor = 0;
+  const floorHeights: number[] = [];
 
   draft.floors.forEach((fl, idx) => {
-    const h = draft.floorHeight;
+    const h = draft.floorHeight > 0 ? draft.floorHeight : fl.height > 0 ? fl.height : 3.5;
+    floorHeights.push(h);
     const scale = draft.shape === 'y-wing' ? Math.max(0.55, 1.0 - idx * 0.055) : 1.0;
     const sw = draft.width * scale;
     const sd = draft.depth * scale;
     const hw = sw * 0.44;
     const hd = sd * 0.44;
+    const colH = Math.max(0.8, h - SLAB_THICKNESS_M);
+    const colCenterY = yCursor + SLAB_THICKNESS_M + colH * 0.5;
 
     if (fl.pillars) {
       const colSpots = computeShapeColumnCoords(draft.shape, sw, sd, draft.pillarsPerFloor);
@@ -385,10 +523,10 @@ export function generateBuildPreviewElements(
           category: 'Columns',
           name: `L${fl.floorNumber} Pillar ${i + 1}`,
           planned_x: nx * hw,
-          planned_y: yCursor + h * 0.5,
+          planned_y: colCenterY,
           planned_z: nz * hd,
           dim_x: 0.48,
-          dim_y: h,
+          dim_y: colH,
           dim_z: 0.48,
           properties_json: { shape: draft.shape, color_hex: draft.paintPillarHex },
         });
@@ -410,10 +548,10 @@ export function generateBuildPreviewElements(
           category: 'Rebar',
           name: `L${fl.floorNumber} Pillar Steel Rods ${i + 1}`,
           planned_x: nx * hw,
-          planned_y: yCursor + h * 0.5,
+          planned_y: colCenterY,
           planned_z: nz * hd,
           dim_x: 0.64,
-          dim_y: h,
+          dim_y: colH,
           dim_z: 0.64,
           properties_json: { shape: draft.shape, color_hex: ironColor },
         });
@@ -427,34 +565,33 @@ export function generateBuildPreviewElements(
         category: 'Rebar',
         name: `L${fl.floorNumber} ${IRON_GRADES[draft.ironGrade].label}`,
         planned_x: anchor.px,
-        planned_y: yCursor + h * 0.5,
+        planned_y: colCenterY,
         planned_z: anchor.pz,
         dim_x: Math.min(2.6, sw * 0.16),
-        dim_y: h * 0.94,
+        dim_y: colH * 0.94,
         dim_z: Math.min(2.6, sd * 0.16),
         properties_json: { shape: draft.shape, color_hex: ironColor },
       });
     }
 
-    if (fl.slab) {
-      if (fl.floorNumber === 1) {
-        out.push({
-          id: `preview-plinth-slab-${fl.floorNumber}`,
-          project_id: projId,
-          level_id: `lvl-${fl.floorNumber}`,
-          ifc_global_id: null,
-          ifc_type: 'IfcSlab',
-          category: 'Slabs',
-          name: `L${fl.floorNumber} Base Plinth Slab`,
-          planned_x: 0,
-          planned_y: 0.14,
-          planned_z: 0,
-          dim_x: sw,
-          dim_y: 0.28,
-          dim_z: sd,
-          properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
-        });
-      }
+    if (idx === 0) {
+      out.push({
+        id: `preview-plinth-slab-${fl.floorNumber}`,
+        project_id: projId,
+        level_id: `lvl-${fl.floorNumber}`,
+        ifc_global_id: null,
+        ifc_type: 'IfcSlab',
+        category: 'Slabs',
+        name: `L${fl.floorNumber} Base Plinth Slab`,
+        planned_x: 0,
+        planned_y: SLAB_THICKNESS_M * 0.5,
+        planned_z: 0,
+        dim_x: sw,
+        dim_y: SLAB_THICKNESS_M,
+        dim_z: sd,
+        properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
+      });
+    } else if (fl.slab) {
       out.push({
         id: `preview-slab-${fl.floorNumber}`,
         project_id: projId,
@@ -464,10 +601,10 @@ export function generateBuildPreviewElements(
         category: 'Slabs',
         name: `L${fl.floorNumber} ${CEMENT_GRADES[draft.cementGrade].label} Slab`,
         planned_x: 0,
-        planned_y: yCursor + h + 0.14,
+        planned_y: yCursor + SLAB_THICKNESS_M * 0.5,
         planned_z: 0,
         dim_x: sw,
-        dim_y: 0.28,
+        dim_y: SLAB_THICKNESS_M,
         dim_z: sd,
         properties_json: { shape: draft.shape, color_hex: draft.paintWallHex },
       });
@@ -556,6 +693,24 @@ export function generateBuildPreviewElements(
 
     yCursor += h;
   });
+
+  if (draft.floors.length >= 1) {
+    const topIdx = draft.floors.length - 1;
+    const topFl = draft.floors[topIdx];
+    const topScale = draft.shape === 'y-wing' ? Math.max(0.55, 1.0 - topIdx * 0.055) : 1.0;
+    const { roofBottomY } = computeRoofSlabElevation(floorHeights);
+    out.push(
+      buildCanonicalRoofSlabElement({
+        projId,
+        levelId: `lvl-${topFl.floorNumber}`,
+        roofBottomY,
+        widthM: draft.width * topScale,
+        depthM: draft.depth * topScale,
+        shape: draft.shape,
+        colorHex: draft.paintWallHex,
+      })
+    );
+  }
 
   return out;
 }

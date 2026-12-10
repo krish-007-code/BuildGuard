@@ -292,18 +292,26 @@ export function SimpleWorkstation({
       await api.promoteBuildDesign(saved.id);
       return saved;
     },
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
+      await Promise.all([
+        qc.refetchQueries({ queryKey: ['project-tree', saved.project_id] }),
+        qc.refetchQueries({ queryKey: ['project-elements', saved.project_id] }),
+        qc.invalidateQueries({ queryKey: ['projects'] }),
+        qc.invalidateQueries({ queryKey: ['project-scans', saved.project_id] }),
+        qc.invalidateQueries({ queryKey: ['alignment-runs', saved.project_id] }),
+        qc.invalidateQueries({ queryKey: ['deviations', saved.project_id] }),
+        qc.invalidateQueries({ queryKey: ['dashboard', saved.project_id] }),
+        qc.invalidateQueries({ queryKey: ['build-designs', saved.project_id] }),
+      ]);
+      useWorkstationStore.setState({
+        sectionBoxEnabled: false,
+        hiddenCategories: [],
+        hiddenElementIds: [],
+        isolatedElementIds: [],
+      });
       setBuildDraftDirty(false);
       setFloorFilter('all');
       setSplitCompare(false);
-      qc.invalidateQueries({ queryKey: ['projects'] });
-      qc.invalidateQueries({ queryKey: ['project-tree', activeProject?.id] });
-      qc.invalidateQueries({ queryKey: ['project-elements', activeProject?.id] });
-      qc.invalidateQueries({ queryKey: ['project-scans', activeProject?.id] });
-      qc.invalidateQueries({ queryKey: ['alignment-runs', activeProject?.id] });
-      qc.invalidateQueries({ queryKey: ['deviations', activeProject?.id] });
-      qc.invalidateQueries({ queryKey: ['dashboard', activeProject?.id] });
-      qc.invalidateQueries({ queryKey: ['build-designs', activeProject?.id] });
       setVisualStyle('Realistic');
       setSimpleTab('scan-compare');
       notify(`Saved & exported "${saved.name}" as real IFC BIM with matched LiDAR scan!`);

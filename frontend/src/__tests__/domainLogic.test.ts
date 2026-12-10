@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelItem } from '../api/types';
 import {
+  SLAB_THICKNESS_M,
   buildDraftToFloorsPayload,
+  computeRoofSlabElevation,
+  ensureCanonicalStructureSlabs,
   generateBuildPreviewElements,
+  isRoofSlabElement,
   type BuildDraftConfig,
 } from '../viewer/buildDraftUtils';
 import { computeBuildingMeasurements } from '../viewer/buildingMeasurements';
@@ -196,5 +200,55 @@ describe('Parametric BIM, Measurements, Cost Estimator, and Solar Math', () => {
       expect(geo.boundingBox).not.toBeNull();
     }
     disposeElementGeometryCache();
+  });
+
+  it('always emits a canonical Roof Slab at sum(floor heights) for 1, 2, and 3 floors even with cutaway floor slab off', () => {
+    for (const floorCount of [1, 2, 3]) {
+      const floorH = 3.6;
+      const floors = Array.from({ length: floorCount }, (_, idx) => ({
+        ...SAMPLE_DRAFT.floors[0],
+        floorNumber: idx + 1,
+        label: `Floor ${idx + 1}`,
+        height: floorH,
+        slab: idx < floorCount - 1, // deliberately turn off last floor intermediate slab
+      }));
+      const draft: BuildDraftConfig = {
+        ...SAMPLE_DRAFT,
+        floorHeight: floorH,
+        floors,
+      };
+      const elements = generateBuildPreviewElements(draft, `proj-${floorCount}`);
+      const { roofBottomY, roofCenterY } = computeRoofSlabElevation(Array(floorCount).fill(floorH));
+      expect(roofBottomY).toBeCloseTo(floorCount * floorH, 3);
+
+      const plinth = elements.find((el) => el.name.includes('Base Plinth Slab'));
+      expect(plinth).toBeDefined();
+      expect(plinth?.planned_y).toBeCloseTo(SLAB_THICKNESS_M * 0.5, 3);
+
+      const roof = elements.find((el) => isRoofSlabElement(el));
+      expect(roof).toBeDefined();
+      expect(roof?.name).toBe('Roof Slab');
+      expect(roof?.planned_y).toBeCloseTo(roofCenterY, 3);
+      expect((roof?.planned_y ?? 0) - (roof?.dim_y ?? 0) * 0.5).toBeCloseTo(floorCount * floorH, 3);
+
+      // Shared normalizer across twin/scan viewers guarantees identical Roof Slab if missing
+      const withoutRoof = elements.filter((el) => !isRoofSlabElement(el));
+      const levels: LevelItem[] = floors.map((f, idx) => ({
+        id: `lvl-${f.floorNumber}`,
+        project_id: `proj-${floorCount}`,
+        bim_model_id: null,
+        ifc_global_id: null,
+        floor_number: f.floorNumber,
+        name: f.label,
+        elevation_m: Number((idx * floorH).toFixed(3)),
+        height_m: floorH,
+        scale: 1,
+        stage: 'planned',
+      }));
+      const normalized = ensureCanonicalStructureSlabs(withoutRoof, null, levels);
+      const restoredRoof = normalized.find((el) => isRoofSlabElement(el));
+      expect(restoredRoof).toBeDefined();
+      expect(restoredRoof?.planned_y).toBeCloseTo(roofCenterY, 3);
+    }
   });
 });

@@ -337,7 +337,7 @@ def _populate_demo_building_elements(db: Session, proj: Project, floors: int) ->
                 )
     if floors >= 1:
         top_scale = 1.0 if shape != "y-wing" else round(max(0.45, 1.0 - (floors - 1) * 0.055), 2)
-        roof_y = round(floors * 3.5, 2)
+        roof_y = round(floors * 3.5 + 0.15, 2)
         db.add(
             Element(
                 project_id=proj.id,
@@ -382,8 +382,15 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
             db.flush()
             _populate_demo_building_elements(db, proj, fl_cnt)
             continue
-        has_roof = db.scalar(select(Element.id).where(Element.project_id == pid, Element.name == "Roof Slab").limit(1))
-        if has_roof is None and fl_cnt >= 1:
+        existing_roof = db.scalar(
+            select(Element).where(Element.project_id == pid, Element.name == "Roof Slab").limit(1)
+        )
+        expected_roof_y = round(fl_cnt * 3.5 + 0.15, 2)
+        if existing_roof is not None:
+            if existing_roof.planned_y < round(fl_cnt * 3.5 + 0.05, 2):
+                existing_roof.planned_y = expected_roof_y
+            continue
+        if fl_cnt >= 1:
             top_lvl = db.scalar(
                 select(Level).where(Level.project_id == pid).order_by(Level.floor_number.desc()).limit(1)
             )
@@ -397,7 +404,7 @@ def _upgrade_untouched_demo_shapes(db: Session) -> None:
                     category="Slabs",
                     name="Roof Slab",
                     planned_x=0.0,
-                    planned_y=round(fl_cnt * 3.5, 2),
+                    planned_y=expected_roof_y,
                     planned_z=0.0,
                     dim_x=round(proj.plot_width * top_scale, 2),
                     dim_y=0.3,
