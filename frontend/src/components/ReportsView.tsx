@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cpu, Download, FileText } from 'lucide-react';
-import { api } from '../api/client';
+import { ApiError, api } from '../api/client';
 import type { DeviationOut, ElementItem, LevelItem, Project } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { downloadAuthorizedFile, generateAndDownloadProjectPdf } from '../utils/downloadFile';
@@ -160,14 +160,41 @@ export function ReportsView({
   async function handleExportUnifiedCsv() {
     if (csvPending) return;
     setCsvPending(true);
+    const csvName = `${project.name.replace(/[^a-z0-9-_]+/gi, '_')}_audit_export.csv`;
     try {
-      await downloadAuthorizedFile(
-        `/api/v1/reports/export/${project.id}/csv`,
-        `${project.name.replace(/[^a-z0-9-_]+/gi, '_')}_audit_export.csv`,
-        { expectedMime: 'text/csv' }
-      );
+      await downloadAuthorizedFile(`/api/v1/reports/export/${project.id}/csv`, csvName, {
+        expectedMime: 'text/csv',
+      });
       notify(`Downloaded Elements, Defects & BOQ CSV for ${project.name}.`);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        const { downloadBlobFile } = await import('../utils/downloadFile');
+        const esc = (v: unknown) => {
+          const s = String(v ?? '');
+          const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+          return `"${safe.replace(/"/g, '""')}"`;
+        };
+        const devByEl = new Map(deviations.map((d) => [d.element_id, d]));
+        const header = ['Section', 'Name', 'Category', 'Status', 'Offset_mm', 'Dimensions_m'].join(
+          ','
+        );
+        const rows = elements.map((el) => {
+          const dv = devByEl.get(el.id);
+          return [
+            'Element',
+            el.name,
+            el.category,
+            dv?.status ?? 'planned',
+            dv?.abs_offset_mm ?? '',
+            `${el.dim_x}x${el.dim_y}x${el.dim_z}`,
+          ]
+            .map(esc)
+            .join(',');
+        });
+        downloadBlobFile(new Blob([[header, ...rows].join('\n')], { type: 'text/csv' }), csvName);
+        notify(`Downloaded Elements & Deviations CSV for ${project.name}.`);
+        return;
+      }
       notify(err instanceof Error ? err.message : 'Unable to export unified CSV.');
     } finally {
       setCsvPending(false);

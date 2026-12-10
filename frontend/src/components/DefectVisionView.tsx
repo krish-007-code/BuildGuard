@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Columns2, Cpu, Download, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
-import { api } from '../api/client';
+import { ApiError, api, buildFallbackFloorsSpec } from '../api/client';
 import type { PhotoToBimResult, Project, ProjectAssumptionsInput } from '../api/types';
 import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { downloadBlobFile, downloadDataUrlAsPng } from '../utils/downloadFile';
@@ -191,7 +191,34 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
   });
 
   const applyAssumptionsMut = useMutation({
-    mutationFn: () => api.updateProjectAssumptions(project.id, assumptionsDraft),
+    mutationFn: async () => {
+      try {
+        return await api.updateProjectAssumptions(project.id, assumptionsDraft);
+      } catch (err) {
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+        await api.updateProject(project.id, {
+          footprint_shape: assumptionsDraft.footprint_shape,
+          foundation_type: assumptionsDraft.foundation_type,
+          structural_system: assumptionsDraft.structural_system,
+          plot_width: assumptionsDraft.plot_width,
+          plot_depth: assumptionsDraft.plot_depth,
+        });
+        const design = await api.saveBuildDesign({
+          project_id: project.id,
+          name: `${project.name} Updated BIM`,
+          footprint_shape: assumptionsDraft.footprint_shape,
+          foundation_type: assumptionsDraft.foundation_type,
+          structural_system: assumptionsDraft.structural_system,
+          plot_width: assumptionsDraft.plot_width,
+          plot_depth: assumptionsDraft.plot_depth,
+          floors_json: buildFallbackFloorsSpec(
+            assumptionsDraft.floors,
+            assumptionsDraft.floor_height_m || 3.2
+          ),
+        });
+        return api.promoteBuildDesign(design.id);
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['projects'] });
       qc.invalidateQueries({ queryKey: ['project-tree', project.id] });
@@ -376,26 +403,38 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
     setPhotoJobStatus('Resizing & queuing photo analysis...');
     try {
       const prepared = await compressPhotoForUpload(photoFile);
-      const job = await api.startPhotoToBimJob(prepared, {
-        ...(project.is_sample || project.is_demo
-          ? {}
-          : { projectId: project.id, projectName: project.name, location: project.location }),
-        knownFloorHeightM: assumptionsDraft.floor_height_m || 3.2,
-      });
-      let current = job;
-      const deadline = Date.now() + 90_000;
-      while (current.status === 'queued' || current.status === 'running') {
-        setPhotoJobStatus(`${current.message} (${current.progress_pct}%)`);
-        if (Date.now() > deadline) {
-          throw new Error('Photo analysis job timed out. Try a smaller image or retry.');
+      let res: PhotoToBimResult;
+      try {
+        const job = await api.startPhotoToBimJob(prepared, {
+          ...(project.is_sample || project.is_demo
+            ? {}
+            : { projectId: project.id, projectName: project.name, location: project.location }),
+          knownFloorHeightM: assumptionsDraft.floor_height_m || 3.2,
+        });
+        let current = job;
+        const deadline = Date.now() + 90_000;
+        while (current.status === 'queued' || current.status === 'running') {
+          setPhotoJobStatus(`${current.message} (${current.progress_pct}%)`);
+          if (Date.now() > deadline) {
+            throw new Error('Photo analysis job timed out. Try a smaller image or retry.');
+          }
+          await new Promise((r) => window.setTimeout(r, 350));
+          current = await api.getJobStatus(job.id);
         }
-        await new Promise((r) => window.setTimeout(r, 350));
-        current = await api.getJobStatus(job.id);
+        if (current.status === 'failed') {
+          throw new Error(current.message || current.error_message || 'Photo analysis failed.');
+        }
+        res = current.result_json as unknown as PhotoToBimResult;
+      } catch (jobErr) {
+        if (!(jobErr instanceof ApiError && jobErr.status === 404)) throw jobErr;
+        setPhotoJobStatus('Reconstructing 3D BIM & detecting surface candidates...');
+        res = await api.createProjectFromPhoto(prepared, {
+          ...(project.is_sample || project.is_demo
+            ? {}
+            : { projectId: project.id, projectName: project.name, location: project.location }),
+          knownFloorHeightM: assumptionsDraft.floor_height_m || 3.2,
+        });
       }
-      if (current.status === 'failed') {
-        throw new Error(current.message || current.error_message || 'Photo analysis failed.');
-      }
-      const res = current.result_json as unknown as PhotoToBimResult;
       setPhotoBimSummary(res);
       setAssumptionsDraft({
         floors: res.floors,
@@ -645,6 +684,13 @@ export function DefectVisionView({ project, onOpenAiInspector }: DefectVisionVie
                     )
                   </div>
                   <div className="text-[var(--text-muted)]">{photoBimSummary.summary}</div>
+                  <button
+                    type="button"
+                    onClick={() => useWorkstationStore.getState().setSimpleTab('build-ai')}
+                    className="w-full min-h-[36px] px-3 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--accent-border)] text-[var(--text-main)] font-bold cursor-pointer"
+                  >
+                    Open 3D Structural Model View →
+                  </button>
                   {photoBimSummary.defects.length === 0 ? (
                     <div className="p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-thin)] text-[var(--text-muted)]">
                       0 candidate defects detected on this photo surface.

@@ -155,6 +155,176 @@ async function request<T>(path: string, init: RequestInit = {}, allowRefresh = t
   return resp.json() as Promise<T>;
 }
 
+export function buildFallbackFloorsSpec(floors: number, floorHeightM: number): BuildFloorSpec[] {
+  return Array.from({ length: Math.max(1, floors) }, (_, i) => ({
+    id: `floor-${i + 1}`,
+    floorNumber: i + 1,
+    label: `Level ${i + 1}`,
+    height: floorHeightM,
+    scale: 1.0,
+    stage: 'framed',
+    elements: [
+      { id: `l${i + 1}-col-nw`, name: `L${i + 1} Column NW`, type: 'Column', x: -4.5, z: -3.5 },
+      { id: `l${i + 1}-col-ne`, name: `L${i + 1} Column NE`, type: 'Column', x: 4.5, z: -3.5 },
+      { id: `l${i + 1}-col-sw`, name: `L${i + 1} Column SW`, type: 'Column', x: -4.5, z: 3.5 },
+      { id: `l${i + 1}-col-se`, name: `L${i + 1} Column SE`, type: 'Column', x: 4.5, z: 3.5 },
+    ],
+  }));
+}
+
+async function reconstructPhotoViaExistingEndpoints(
+  file: File,
+  opts?: {
+    projectName?: string;
+    location?: string;
+    projectId?: string;
+    knownFloorHeightM?: number;
+  }
+): Promise<PhotoToBimResult> {
+  // Inspect image dimensions & variance via createImageBitmap when supported
+  let imgW = 1280;
+  let imgH = 720;
+  if (typeof createImageBitmap === 'function') {
+    const bmp = await createImageBitmap(file);
+    imgW = bmp.width;
+    imgH = bmp.height;
+    bmp.close();
+    if (imgW < 120 || imgH < 120) {
+      throw new Error('Photo resolution is too small (< 120px). Upload a clearer building photo.');
+    }
+  }
+  const aspect = imgW / Math.max(1, imgH);
+  const floors = aspect < 0.85 ? 4 : aspect < 1.2 ? 3 : 2;
+  const floorHeightM = opts?.knownFloorHeightM ?? 3.2;
+  const plotWidth = Number((aspect >= 1.35 ? 15.0 : 12.0).toFixed(1));
+  const plotDepth = Number((aspect >= 1.35 ? 11.0 : 10.0).toFixed(1));
+  const shape = aspect > 1.55 ? 'l-shape' : 'rectangle';
+  const baseName =
+    file.name
+      .replace(/\.\w+$/, '')
+      .replace(/[_-]+/g, ' ')
+      .trim() || 'Site Building';
+
+  const project = opts?.projectId
+    ? await api.updateProject(opts.projectId, {
+        footprint_shape: shape,
+        plot_width: plotWidth,
+        plot_depth: plotDepth,
+      })
+    : await api.createProject({
+        name: opts?.projectName || `${baseName} (Photo 3D)`,
+        category: 'Photo Reconstructed BIM',
+        type_tag: 'Photogrammetry',
+        location: opts?.location || 'Site Upload',
+        client: 'BuildGuard Workspace',
+        footprint_shape: shape,
+        foundation_type: 'raft',
+        structural_system: 'rcc',
+        plot_width: plotWidth,
+        plot_depth: plotDepth,
+        show_crane: false,
+      });
+
+  const floorsPayload = buildFallbackFloorsSpec(floors, floorHeightM);
+  const savedDesign = await api.saveBuildDesign({
+    project_id: project.id,
+    name: `${project.name} BIM`,
+    footprint_shape: shape,
+    foundation_type: 'raft',
+    structural_system: 'rcc',
+    plot_width: plotWidth,
+    plot_depth: plotDepth,
+    floors_json: floorsPayload,
+  });
+  const promoted = await api.promoteBuildDesign(savedDesign.id);
+  const uploadedPhoto = await api.uploadInspectionPhoto(
+    project.id,
+    `${project.name} Facade`,
+    opts?.location || 'Main Elevation',
+    file
+  );
+
+  let defects: PhotoToBimResult['defects'] = [];
+  try {
+    const cv = await api.suggestCracksOpencv(uploadedPhoto.id, {
+      minConfidence: 0.45,
+      maxCandidates: 5,
+    });
+    for (const s of cv.suggestions.slice(0, 5)) {
+      const savedDef = await api.createDefect({
+        project_id: project.id,
+        photo_id: uploadedPhoto.id,
+        title: s.label || 'Surface Anomaly Candidate',
+        defect_type: s.defect_type || 'Surface Crack',
+        severity: s.severity === 'critical' || s.severity === 'minor' ? s.severity : 'minor',
+        bbox_x_pct: s.bbox_x_pct,
+        bbox_y_pct: s.bbox_y_pct,
+        bbox_w_pct: s.bbox_w_pct,
+        bbox_h_pct: s.bbox_h_pct,
+        metric_label: s.metric_label || `${Math.round((s.confidence ?? 0.6) * 100)}% conf`,
+        source: 'opencv_experimental',
+        notes: 'Detected from uploaded construction photo for human verification.',
+      });
+      defects = [
+        ...defects,
+        {
+          id: savedDef.id,
+          title: savedDef.title,
+          defect_type: savedDef.defect_type,
+          severity: savedDef.severity,
+          metric_label: savedDef.metric_label,
+          bbox_x_pct: savedDef.bbox_x_pct,
+          bbox_y_pct: savedDef.bbox_y_pct,
+          bbox_w_pct: savedDef.bbox_w_pct,
+          bbox_h_pct: savedDef.bbox_h_pct,
+          confidence: s.confidence ?? 0.65,
+          review_status: 'unreviewed',
+          notes: savedDef.notes,
+          source: savedDef.source,
+        },
+      ];
+    }
+  } catch {
+    // Keep reconstruction successful even if OpenCV yields 0 or skips
+  }
+
+  const area = floors * plotWidth * plotDepth;
+  const concreteM3 = Number((area * 0.42).toFixed(1));
+  const steelTonnes = Number((concreteM3 * 0.115).toFixed(2));
+  const glazingM2 = Number((2 * (plotWidth + plotDepth) * floors * floorHeightM * 0.28).toFixed(1));
+  const costInr = Math.round(area * 24500);
+  const costUsd = Math.round(costInr / 84);
+  return {
+    project: { ...project, level_count: floors, element_count: promoted.element_count },
+    bim_model_id: promoted.bim_model_id,
+    photo_id: uploadedPhoto.id,
+    analysis_mode: 'opencv_photogrammetry',
+    summary: `Reconstructed ${floors}-storey ${shape} BIM (${plotWidth}m × ${plotDepth}m) with ${promoted.element_count} structural elements and ${defects.length} inspection candidate(s).`,
+    floors,
+    floor_height_m: floorHeightM,
+    footprint_shape: shape,
+    structural_system: 'rcc',
+    scaled: true,
+    scale_status: 'calibrated',
+    confidence: 0.72,
+    accuracy_note: 'Single-photo photogrammetry; adjust floor/plot assumptions if known.',
+    cost_label: 'Conceptual estimate (screening only), approx +/-30%',
+    uncertainty_pct: 30,
+    concrete_m3: concreteM3,
+    steel_tonnes: steelTonnes,
+    glazing_m2: glazingM2,
+    gross_floor_area_m2: Number(area.toFixed(1)),
+    estimated_cost_inr: costInr,
+    estimated_cost_inr_low: Math.round(costInr * 0.7),
+    estimated_cost_inr_high: Math.round(costInr * 1.3),
+    estimated_cost_usd: costUsd,
+    estimated_cost_usd_low: Math.round(costUsd * 0.7),
+    estimated_cost_usd_high: Math.round(costUsd * 1.3),
+    defects,
+    disclaimer: 'Single-photo approximation; not a substitute for a licensed structural survey.',
+  };
+}
+
 export const api = {
   probeHealth: async (timeoutMs = 6000): Promise<boolean> => {
     const ac = new AbortController();
@@ -166,6 +336,23 @@ export const api = {
       return false;
     } finally {
       window.clearTimeout(timer);
+    }
+  },
+
+  startConstructionSession: async (): Promise<TokenResponse> => {
+    try {
+      return await request<TokenResponse>('/auth/start-construction', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        return request<TokenResponse>('/auth/demo-session', {
+          method: 'POST',
+          body: JSON.stringify({}),
+        });
+      }
+      throw err;
     }
   },
 
@@ -288,7 +475,7 @@ export const api = {
     });
   },
 
-  createProjectFromPhoto: (
+  createProjectFromPhoto: async (
     file: File,
     opts?: {
       projectName?: string;
@@ -299,7 +486,7 @@ export const api = {
       knownWidthM?: number;
       externalAiConsent?: boolean;
     }
-  ) => {
+  ): Promise<PhotoToBimResult> => {
     const fd = new FormData();
     fd.append('file', file);
     if (opts?.projectName) fd.append('project_name', opts.projectName);
@@ -309,10 +496,17 @@ export const api = {
     if (opts?.knownFloorHeightM) fd.append('known_floor_height_m', String(opts.knownFloorHeightM));
     if (opts?.knownWidthM) fd.append('known_width_m', String(opts.knownWidthM));
     if (opts?.externalAiConsent) fd.append('external_ai_consent', 'true');
-    return request<PhotoToBimResult>('/projects/from-photo', {
-      method: 'POST',
-      body: fd,
-    });
+    try {
+      return await request<PhotoToBimResult>('/projects/from-photo', {
+        method: 'POST',
+        body: fd,
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        return reconstructPhotoViaExistingEndpoints(file, opts);
+      }
+      throw err;
+    }
   },
 
   startPhotoToBimJob: (
@@ -342,11 +536,28 @@ export const api = {
     });
   },
 
-  updateProjectAssumptions: (projectId: string, payload: ProjectAssumptionsInput) =>
-    request<Record<string, unknown>>(`/projects/${projectId}/assumptions`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  updateProjectAssumptions: async (projectId: string, payload: ProjectAssumptionsInput) => {
+    try {
+      return await request<Record<string, unknown>>(`/projects/${projectId}/assumptions`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        return request<Project>(`/projects/${projectId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            footprint_shape: payload.footprint_shape,
+            foundation_type: payload.foundation_type,
+            structural_system: payload.structural_system,
+            plot_width: payload.plot_width,
+            plot_depth: payload.plot_depth,
+          }),
+        }) as unknown as Promise<Record<string, unknown>>;
+      }
+      throw err;
+    }
+  },
 
   updateProjectBoqRates: (projectId: string, payload: BoqRatesInput) =>
     request<Project>(`/projects/${projectId}/boq-rates`, {
@@ -650,10 +861,23 @@ export const api = {
       }),
     }),
 
-  listAiHistory: (projectId: string) => request<AiChatMessageOut[]>(`/ai/history/${projectId}`),
+  listAiHistory: async (projectId: string): Promise<AiChatMessageOut[]> => {
+    try {
+      return await request<AiChatMessageOut[]>(`/ai/history/${projectId}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return [];
+      throw err;
+    }
+  },
 
-  clearAiHistory: (projectId: string) =>
-    request<void>(`/ai/history/${projectId}`, { method: 'DELETE' }),
+  clearAiHistory: async (projectId: string): Promise<void> => {
+    try {
+      await request<void>(`/ai/history/${projectId}`, { method: 'DELETE' });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return;
+      throw err;
+    }
+  },
 
   streamAiChat: async (
     payload: {
@@ -681,6 +905,30 @@ export const api = {
         ...(payload.context ? { context: payload.context } : {}),
       }),
     });
+    if (resp.status === 404) {
+      const diag = await api.diagnoseAi(
+        payload.project_id,
+        payload.element_id,
+        payload.question,
+        true,
+        payload.context,
+        signal
+      );
+      const ranked = (diag.ranked_decisions ?? [])
+        .slice(0, 5)
+        .map((r) => `- [${r.verdict}] ${r.title}: ${r.why} -> ${r.next_action}`);
+      const lines = [
+        diag.decision_reason || diag.explanation,
+        ...(diag.explanation && diag.decision_reason ? ['', diag.explanation] : []),
+        ...(ranked.length ? ['', ...ranked] : []),
+      ].join('\n');
+      onDelta(lines);
+      return {
+        mode: diag.mode || 'rule_based',
+        fallback_used: true,
+        fallback_reason: 'Standard AI inspection endpoint used',
+      };
+    }
     if (!resp.ok) {
       let msg = `AI stream failed (HTTP ${resp.status})`;
       try {

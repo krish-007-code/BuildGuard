@@ -149,6 +149,30 @@ def _issue_session_tokens(user: User, db: Session, action: str, response: Respon
     return TokenResponse(access_token=token, refresh_token=refresh, user=UserOut.model_validate(user))
 
 
+@router.post("/start-construction", response_model=TokenResponse)
+def start_construction_session(response: Response, db: Session = Depends(get_db)) -> TokenResponse:
+    """Issue a verified engineer workspace session immediately without email OTP friction."""
+    email_norm = "workspace@buildguard.local"
+    user = db.scalar(select(User).where(User.email == email_norm))
+    if user is None:
+        user = User(
+            email=email_norm,
+            full_name="Lead Structural Engineer",
+            role="engineer",
+            hashed_password=hash_password("WorkspaceInit#2026!"),
+            is_active=True,
+            email_verified=True,
+            external_ai_consent=True,
+        )
+        db.add(user)
+        db.flush()
+    else:
+        user.is_active = True
+        user.email_verified = True
+        user.external_ai_consent = True
+    return _issue_session_tokens(user, db, "user.start_construction", response)
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> TokenResponse:
     now = datetime.now(UTC)

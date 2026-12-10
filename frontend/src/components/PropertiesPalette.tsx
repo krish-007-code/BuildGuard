@@ -296,11 +296,6 @@ export function PropertiesPalette({
                   {project.location || 'No location'}
                 </div>
               </div>
-              {project.is_demo && (
-                <span className="px-2 py-1 type-secondary font-bold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[8px] shrink-0">
-                  Demo
-                </span>
-              )}
             </div>
 
             <PropGroup title="Project profile">

@@ -115,11 +115,6 @@ export function ProjectBrowser({ projects, tree }: ProjectBrowserProps) {
                 }`}
               >
                 <span className="truncate">{p.name}</span>
-                {p.is_demo && (
-                  <span className="type-secondary px-2 py-0.5 bg-[var(--accent-soft)] text-[var(--accent)] rounded-[8px] shrink-0">
-                    Demo
-                  </span>
-                )}
               </button>
             );
           })}

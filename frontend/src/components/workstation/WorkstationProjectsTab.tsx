@@ -124,11 +124,6 @@ export function WorkstationProjectsTab({
                     <span className="absolute top-2 left-2 px-3 py-1 rounded-[8px] type-secondary font-bold bg-[var(--bg-panel)] text-[var(--text-main)] border border-[var(--border-thin)]">
                       {p.category}
                     </span>
-                    {isSample && (
-                      <span className="absolute top-2 right-2 px-2.5 py-1 rounded-[8px] type-secondary font-bold bg-[var(--amber-soft)] text-[var(--amber-accent)] border border-[var(--amber-border)]">
-                        Demo
-                      </span>
-                    )}
                   </div>
                   <div className="p-4 space-y-1">
                     <h2 className="type-section-heading text-[var(--text-main)]">{p.name}</h2>

@@ -131,6 +131,36 @@ export function LoginGate() {
     }
   }
 
+  async function handleStartConstruction() {
+    if (submitting) return;
+    setError(null);
+    setStatusNote(null);
+    setSubmitting(true);
+    const wakeTimer = window.setTimeout(() => {
+      setStatusNote('Starting BuildGuard workstation… cold startup may take a few seconds.');
+    }, 1500);
+    try {
+      let res;
+      try {
+        res = await api.startConstructionSession();
+      } catch (firstErr) {
+        const msg = firstErr instanceof Error ? firstErr.message : '';
+        if (!/502|503|504|Failed to fetch|NetworkError/i.test(msg)) throw firstErr;
+        setStatusNote('Waking backend service… retrying automatically.');
+        await api.probeHealth(20000);
+        res = await api.startConstructionSession();
+      }
+      setStoredToken(res.access_token, res.refresh_token);
+      setUser(res.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to start construction workspace.');
+    } finally {
+      window.clearTimeout(wakeTimer);
+      setStatusNote(null);
+      setSubmitting(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (mode === 'reset') {
@@ -240,6 +270,21 @@ export function LoginGate() {
         </div>
 
         <div className="md:col-span-6 stitch-card p-6 space-y-4">
+          <div className="p-3 rounded-[10px] bg-[var(--bg-app)] border border-[var(--accent-border)] space-y-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleStartConstruction()}
+              className="w-full min-h-[46px] px-5 py-2.5 bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-[var(--accent-fg)] font-bold type-body rounded-[8px] flex items-center justify-center gap-2 cad-transition cursor-pointer disabled:opacity-60"
+            >
+              <span>{submitting ? 'Opening Workspace...' : 'Start Construction'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <p className="type-secondary text-center text-[var(--text-muted)]">
+              One-click entry to 3D BIM, Photo-to-3D &amp; Defect Inspection (no OTP required)
+            </p>
+          </div>
+
           <div
             role="tablist"
             aria-label="Authentication mode"
