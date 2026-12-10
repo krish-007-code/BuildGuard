@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import type {
+  AiDiagnoseOut,
+  AiFloorReport,
   ElementItem,
   InspectionUserContext,
   PersonaRole,
@@ -32,7 +34,9 @@ interface AiInspectorDrawerProps {
   selectedElement: ElementItem | null;
 }
 
-const VERDICT_BADGE: Record<'Verified' | 'Flagged' | 'Pending', string> = {
+type SignOffStatus = 'Verified' | 'Flagged' | 'Pending';
+
+const VERDICT_BADGE: Record<SignOffStatus, string> = {
   Verified:
     'bg-emerald-50 text-emerald-800 border-emerald-700/30 dark:bg-emerald-950/75 dark:text-emerald-200 dark:border-emerald-700/50',
   Flagged: 'bg-[var(--amber-soft)] text-[var(--amber-accent)] border-[var(--amber-border)]',
@@ -46,18 +50,208 @@ const DEFAULT_CONTEXT: InspectionUserContext = {
   strictness: 'standard',
 };
 
-export function AiInspectorDrawer({
+function recomputeDiagnosisOptimistic(
+  prev: AiDiagnoseOut,
+  elementId: string,
+  status: SignOffStatus,
+  note: string,
+  reviewerName: string
+): AiDiagnoseOut {
+  const stampedAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  let totalVerified = 0;
+  let totalFlagged = 0;
+  let totalPending = 0;
+  const nextFloors = (prev.floor_reports ?? []).map((fl) => {
+    let changed = false;
+    const nextItems = fl.items.map((it) => {
+      if (it.element_id !== elementId) return it;
+      changed = true;
+      return {
+        ...it,
+        status,
+        source: 'Engineer',
+        note: note || `Engineer sign-off: ${status}`,
+        signed_off_by: reviewerName,
+        signed_off_at: stampedAt,
+      };
+    });
+    const fVer = nextItems.filter((i) => i.status === 'Verified').length;
+    const fFlg = nextItems.filter((i) => i.status === 'Flagged').length;
+    const fPnd = nextItems.filter((i) => i.status === 'Pending').length;
+    totalVerified += fVer;
+    totalFlagged += fFlg;
+    totalPending += fPnd;
+    if (!changed) return fl;
+    return {
+      ...fl,
+      verified_count: fVer,
+      flagged_count: fFlg,
+      pending_count: fPnd,
+      status: (fFlg > 0 ? 'Flagged' : fPnd > 0 ? 'Pending' : 'Verified') as SignOffStatus,
+      items: nextItems,
+    };
+  });
+  // If project had floor items, sum from updated floors; else adjust top counts safely
+  const hasFloors = nextFloors.length > 0;
+  const nextCounts = hasFloors
+    ? { Verified: totalVerified, Flagged: totalFlagged, Pending: totalPending }
+    : prev.verdict_counts;
+  const nextDecision: SignOffStatus =
+    (nextCounts?.Flagged ?? 0) > 0
+      ? 'Flagged'
+      : (nextCounts?.Pending ?? 0) > 0
+        ? 'Pending'
+        : 'Verified';
+  return {
+    ...prev,
+    decision: nextDecision,
+    verdict_counts: nextCounts,
+    floor_reports: nextFloors,
+  };
+}
+
+interface FloorSectionCardProps {
+  floor: AiFloorReport;
+  isOpen: boolean;
+  canEdit: boolean;
+  pendingElementId: string | null;
+  signOffNotes: Record<string, string>;
+  onToggleFloor: (floorCode: string) => void;
+  onChangeNote: (elementId: string, note: string) => void;
+  onSignOffItem: (elementId: string, status: SignOffStatus) => void;
+}
+
+const FloorSectionCard = memo(function FloorSectionCard({
+  floor,
+  isOpen,
+  canEdit,
+  pendingElementId,
+  signOffNotes,
+  onToggleFloor,
+  onChangeNote,
+  onSignOffItem,
+}: FloorSectionCardProps) {
+  return (
+    <div className="rounded-[12px] border border-[var(--border-thin)] bg-[var(--bg-surface)] overflow-hidden">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => onToggleFloor(floor.floor_code)}
+        className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-hover)] cursor-pointer"
+      >
+        <div className="min-w-0">
+          <div className="type-secondary font-bold text-[var(--text-main)] truncate">
+            {floor.floor_label}
+          </div>
+          <div className="type-secondary text-[var(--text-muted)]">
+            {floor.total_items} items ({floor.furniture_count} furniture) · {floor.verified_count}V
+            / {floor.flagged_count}F / {floor.pending_count}P
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={`px-2 py-1 rounded-[8px] border type-secondary font-bold ${VERDICT_BADGE[floor.status]}`}
+          >
+            {floor.status}
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </div>
+      </button>
+      {isOpen && (
+        <div
+          role="region"
+          aria-label={`${floor.floor_label} items`}
+          className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)]"
+        >
+          {floor.items.map((it) => {
+            const noteVal = signOffNotes[it.element_id] ?? '';
+            const busy = pendingElementId === it.element_id;
+            return (
+              <div key={it.element_id} className="px-3 py-2.5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="type-secondary font-bold text-[var(--text-main)] truncate">
+                      {it.name}
+                      {it.category === 'Furniture' ? ' · Furniture' : ` · ${it.category}`}
+                    </div>
+                    <div className="type-secondary text-[var(--text-muted)]">{it.note}</div>
+                    {it.signed_off_by && (
+                      <div className="type-secondary text-[var(--text-muted)] mt-0.5">
+                        Signed off by {it.signed_off_by}
+                        {it.signed_off_at ? ` (${it.signed_off_at})` : ''}
+                      </div>
+                    )}
+                  </div>
+                  <span
+                    className={`px-2 py-1 rounded-[8px] border type-secondary font-bold shrink-0 ${VERDICT_BADGE[it.status]}`}
+                  >
+                    {it.status}
+                  </span>
+                </div>
+                {canEdit && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <input
+                      type="text"
+                      value={noteVal}
+                      onChange={(e) => onChangeNote(it.element_id, e.target.value)}
+                      placeholder="Optional sign-off note..."
+                      aria-label={`Sign-off note for ${it.name}`}
+                      maxLength={300}
+                      className="flex-1 min-w-[130px] min-h-[32px] px-2 py-1 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[8px] type-secondary text-[var(--text-main)]"
+                    />
+                    {(['Verify', 'Flag', 'Pending'] as const).map((label) => {
+                      const targetStatus: SignOffStatus =
+                        label === 'Verify' ? 'Verified' : label === 'Flag' ? 'Flagged' : 'Pending';
+                      const active = it.status === targetStatus && it.source === 'Engineer';
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          disabled={busy}
+                          aria-label={`${label} ${it.name}`}
+                          onClick={() => onSignOffItem(it.element_id, targetStatus)}
+                          className={`min-h-[32px] px-2.5 py-1 rounded-[8px] border type-secondary font-bold cursor-pointer disabled:opacity-50 ${
+                            active
+                              ? 'bg-[var(--accent-bg)] text-[var(--accent-fg)] border-[var(--accent-border)]'
+                              : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] border-[var(--border-thin)]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export const AiInspectorDrawer = memo(function AiInspectorDrawer({
   open,
   onClose,
   project,
   selectedElement,
 }: AiInspectorDrawerProps) {
   const qc = useQueryClient();
-  const { user, notify } = useWorkstationStore();
+  const user = useWorkstationStore((s) => s.user);
+  const notify = useWorkstationStore((s) => s.notify);
   const canEdit = user?.role === 'admin' || user?.role === 'engineer';
   const [question, setQuestion] = useState('');
   const [downloadedTitle, setDownloadedTitle] = useState<string | null>(null);
   const [expandedFloors, setExpandedFloors] = useState<Record<string, boolean>>({});
+  const [signOffNotes, setSignOffNotes] = useState<Record<string, string>>({});
+  const [pendingElementId, setPendingElementId] = useState<string | null>(null);
+  const [liveDiagnosis, setLiveDiagnosis] = useState<AiDiagnoseOut | null>(null);
   const [context, setContext] = useState<InspectionUserContext>(DEFAULT_CONTEXT);
   const abortRef = useRef<AbortController | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -85,6 +279,7 @@ export function AiInspectorDrawer({
       );
     },
     onSuccess: (res) => {
+      setLiveDiagnosis(res);
       qc.invalidateQueries({ queryKey: ['reviews', project.id] });
       qc.invalidateQueries({ queryKey: ['element-reviews', project.id, selectedElement?.id] });
       qc.invalidateQueries({ queryKey: ['dashboard', project.id] });
@@ -98,25 +293,51 @@ export function AiInspectorDrawer({
     },
   });
 
-  const applyVerdictMut = useMutation({
-    mutationFn: (status: 'Verified' | 'Flagged' | 'Pending') =>
-      api.submitReview({
+  const signOffMut = useMutation({
+    mutationFn: async (vars: { elementId: string; status: SignOffStatus; comment: string }) => {
+      setPendingElementId(vars.elementId);
+      return api.submitReview({
         project_id: project.id,
-        element_id: selectedElement!.id,
-        status,
-        comment: diagMut.data?.decision_reason ?? `AI Inspector verdict: ${status}`,
-      }),
-    onSuccess: (rv) => {
-      qc.invalidateQueries({ queryKey: ['element-reviews', project.id, selectedElement?.id] });
+        element_id: vars.elementId,
+        status: vars.status,
+        comment: vars.comment,
+      });
+    },
+    onMutate: async (vars) => {
+      const snapshot = liveDiagnosis;
+      if (liveDiagnosis) {
+        setLiveDiagnosis(
+          recomputeDiagnosisOptimistic(
+            liveDiagnosis,
+            vars.elementId,
+            vars.status,
+            vars.comment,
+            user?.full_name || 'Engineer'
+          )
+        );
+      }
+      return { snapshot };
+    },
+    onSuccess: (rv, vars) => {
+      setPendingElementId(null);
+      setSignOffNotes((prev) => ({ ...prev, [vars.elementId]: '' }));
+      qc.invalidateQueries({ queryKey: ['element-reviews', project.id, vars.elementId] });
       qc.invalidateQueries({ queryKey: ['reviews', project.id] });
       qc.invalidateQueries({ queryKey: ['dashboard', project.id] });
-      notify(`Saved AI Inspector decision: ${rv.status}`);
+      notify(`Saved Engineer sign-off (${rv.status}) for ${rv.element_name || 'element'}`);
+    },
+    onError: (err, _vars, ctx) => {
+      setPendingElementId(null);
+      if (ctx?.snapshot) {
+        setLiveDiagnosis(ctx.snapshot);
+      }
+      notify(err instanceof Error ? err.message : 'Unable to save engineer sign-off.');
     },
   });
 
   const pdfMut = useMutation({
     mutationFn: async () => {
-      const verdict = diagMut.data?.decision ?? 'Inspection';
+      const verdict = liveDiagnosis?.decision ?? diagMut.data?.decision ?? 'Inspection';
       const snap = captureSharedViewportSnapshot();
       const repTitle = `${project.name} — AI Inspector (${verdict})`;
       const rep = await api.generateReport(project.id, repTitle, snap ? [snap] : []);
@@ -137,9 +358,33 @@ export function AiInspectorDrawer({
     },
   });
 
+  const handleToggleFloor = useCallback((floorCode: string) => {
+    setExpandedFloors((prev) => ({
+      ...prev,
+      [floorCode]: !prev[floorCode],
+    }));
+  }, []);
+
+  const handleChangeSignOffNote = useCallback((elementId: string, note: string) => {
+    setSignOffNotes((prev) => ({ ...prev, [elementId]: note }));
+  }, []);
+
+  const handleSignOffItem = useCallback(
+    (elementId: string, status: SignOffStatus) => {
+      const customNote = (signOffNotes[elementId] ?? '').trim();
+      signOffMut.mutate({
+        elementId,
+        status,
+        comment: customNote || `Engineer sign-off: ${status}`,
+      });
+    },
+    [signOffMut, signOffNotes]
+  );
+
   useEffect(() => {
     if (!open) return;
     setDownloadedTitle(null);
+    setLiveDiagnosis(null);
     setExpandedFloors({});
     diagMut.mutate({ qOverride: '', runAudit: true });
     return () => {
@@ -164,6 +409,13 @@ export function AiInspectorDrawer({
     };
   }, [open, onClose]);
 
+  const diagnosis = liveDiagnosis ?? diagMut.data ?? null;
+  const verdictCounts = diagnosis?.verdict_counts;
+  const floors = useMemo(() => diagnosis?.floor_reports ?? [], [diagnosis?.floor_reports]);
+  const bDetails = diagnosis?.building_details;
+  const ranked = useMemo(() => diagnosis?.ranked_decisions ?? [], [diagnosis?.ranked_decisions]);
+  const guardrails = useMemo(() => diagnosis?.guardrail_notes ?? [], [diagnosis?.guardrail_notes]);
+
   if (!open) return null;
 
   const updateContext = (patch: Partial<InspectionUserContext>) => {
@@ -172,7 +424,7 @@ export function AiInspectorDrawer({
     diagMut.mutate({ ctxOverride: next, runAudit: false });
   };
 
-  const decision = diagMut.data?.decision ?? 'Pending';
+  const decision = diagnosis?.decision ?? 'Pending';
   const verdictStyles =
     decision === 'Verified'
       ? {
@@ -192,11 +444,7 @@ export function AiInspectorDrawer({
             label: 'Pending',
           };
 
-  const verdictCounts = diagMut.data?.verdict_counts;
-  const floors = diagMut.data?.floor_reports ?? [];
-  const bDetails = diagMut.data?.building_details;
-  const ranked = diagMut.data?.ranked_decisions ?? [];
-  const guardrails = diagMut.data?.guardrail_notes ?? [];
+  const primarySignOffTargetId = selectedElement?.id ?? floors[0]?.items[0]?.element_id ?? null;
 
   return (
     <div
@@ -210,12 +458,13 @@ export function AiInspectorDrawer({
         aria-modal="true"
         aria-labelledby="ai-inspector-title"
         aria-busy={diagMut.isPending}
-        className="w-full max-w-lg bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col gap-4 overflow-hidden cad-panel-enter"
+        className="w-full max-w-lg bg-[var(--bg-panel)] border-l border-[var(--border-thin)] h-full p-6 flex flex-col gap-4 overflow-hidden will-change-transform"
       >
         <div
           tabIndex={0}
           role="region"
           aria-label="AI Inspector inspection content"
+          style={{ overscrollBehavior: 'contain' }}
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2 space-y-4"
         >
           {/* Header */}
@@ -355,12 +604,12 @@ export function AiInspectorDrawer({
               </div>
             )}
 
-            {diagMut.isPending ? (
+            {diagMut.isPending && !diagnosis ? (
               <div className="p-4 rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-thin)] type-secondary text-[var(--text-muted)] flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />
                 <span>Inspecting each floor (L1, L2, L3...), furniture, and context rules...</span>
               </div>
-            ) : diagMut.data ? (
+            ) : diagnosis ? (
               <div className="space-y-3">
                 <div className={`p-4 rounded-[12px] border space-y-3 ${verdictStyles.wrap}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -368,11 +617,11 @@ export function AiInspectorDrawer({
                       {verdictStyles.icon}
                       <span>Decision: {verdictStyles.label}</span>
                     </div>
-                    <span className="type-secondary font-bold">{diagMut.data.badge}</span>
+                    <span className="type-secondary font-bold">{diagnosis.badge}</span>
                   </div>
-                  {diagMut.data.decision_reason && (
+                  {diagnosis.decision_reason && (
                     <p className="type-secondary text-[var(--text-main)]">
-                      {diagMut.data.decision_reason}
+                      {diagnosis.decision_reason}
                     </p>
                   )}
                   {guardrails.length > 0 && (
@@ -385,36 +634,71 @@ export function AiInspectorDrawer({
                     <div className="grid grid-cols-3 gap-2 text-center type-secondary">
                       <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
                         <div className="text-[var(--text-muted)]">Verified</div>
-                        <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                        <div
+                          data-testid="ai-verdict-verified-count"
+                          className="font-bold text-emerald-800 dark:text-emerald-300"
+                        >
                           {verdictCounts.Verified}
                         </div>
                       </div>
                       <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
                         <div className="text-[var(--text-muted)]">Flagged</div>
-                        <div className="font-bold text-rose-800 dark:text-rose-300">
+                        <div
+                          data-testid="ai-verdict-flagged-count"
+                          className="font-bold text-rose-800 dark:text-rose-300"
+                        >
                           {verdictCounts.Flagged}
                         </div>
                       </div>
                       <div className="p-2 rounded-[8px] bg-[var(--bg-panel)] border border-[var(--border-thin)]">
                         <div className="text-[var(--text-muted)]">Pending</div>
-                        <div className="font-bold text-[var(--amber-accent)]">
+                        <div
+                          data-testid="ai-verdict-pending-count"
+                          className="font-bold text-[var(--amber-accent)]"
+                        >
                           {verdictCounts.Pending}
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {canEdit && selectedElement && (
-                    <button
-                      type="button"
-                      disabled={applyVerdictMut.isPending}
-                      onClick={() => applyVerdictMut.mutate(decision)}
-                      className="w-full mt-1 min-h-[40px] px-4 py-2 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] type-body font-bold cad-transition cursor-pointer disabled:opacity-50"
-                    >
-                      {applyVerdictMut.isPending
-                        ? 'Saving decision...'
-                        : `Save "${decision}" decision to log`}
-                    </button>
+                  {canEdit && primarySignOffTargetId && (
+                    <div className="pt-1 space-y-2">
+                      <div className="type-secondary font-bold text-[var(--text-main)]">
+                        Engineer sign-off (
+                        {selectedElement?.name ?? floors[0]?.items[0]?.name ?? 'Primary element'})
+                      </div>
+                      <input
+                        type="text"
+                        value={signOffNotes[primarySignOffTargetId] ?? ''}
+                        onChange={(e) =>
+                          handleChangeSignOffNote(primarySignOffTargetId, e.target.value)
+                        }
+                        placeholder="Optional engineer sign-off note..."
+                        aria-label="Primary engineer sign-off note"
+                        maxLength={300}
+                        className="w-full min-h-[36px] px-3 py-1.5 bg-[var(--bg-panel)] border border-[var(--border-thin)] rounded-[8px] type-secondary text-[var(--text-main)]"
+                      />
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            { label: 'Verify', status: 'Verified' },
+                            { label: 'Flag', status: 'Flagged' },
+                            { label: 'Pending', status: 'Pending' },
+                          ] as const
+                        ).map((btn) => (
+                          <button
+                            key={btn.label}
+                            type="button"
+                            disabled={signOffMut.isPending}
+                            onClick={() => handleSignOffItem(primarySignOffTargetId, btn.status)}
+                            className="min-h-[40px] px-3 py-2 rounded-[8px] bg-[var(--bg-panel)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] type-secondary font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            {btn.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -484,88 +768,26 @@ export function AiInspectorDrawer({
                       aria-label="Floor-by-floor verification list"
                       className="space-y-2 pr-1"
                     >
-                      {floors.map((fl) => {
-                        const isOpen = Boolean(expandedFloors[fl.floor_code]);
-                        return (
-                          <div
-                            key={fl.floor_code}
-                            className="rounded-[12px] border border-[var(--border-thin)] bg-[var(--bg-surface)] overflow-hidden"
-                          >
-                            <button
-                              type="button"
-                              aria-expanded={isOpen}
-                              onClick={() =>
-                                setExpandedFloors((prev) => ({
-                                  ...prev,
-                                  [fl.floor_code]: !prev[fl.floor_code],
-                                }))
-                              }
-                              className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-hover)] cad-transition cursor-pointer"
-                            >
-                              <div className="min-w-0">
-                                <div className="type-secondary font-bold text-[var(--text-main)] truncate">
-                                  {fl.floor_label}
-                                </div>
-                                <div className="type-secondary text-[var(--text-muted)]">
-                                  {fl.total_items} items ({fl.furniture_count} furniture) ·{' '}
-                                  {fl.verified_count}V / {fl.flagged_count}F / {fl.pending_count}P
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span
-                                  className={`px-2 py-1 rounded-[8px] border type-secondary font-bold ${VERDICT_BADGE[fl.status]}`}
-                                >
-                                  {fl.status}
-                                </span>
-                                <ChevronDown
-                                  className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${
-                                    isOpen ? 'rotate-180' : ''
-                                  }`}
-                                  aria-hidden="true"
-                                />
-                              </div>
-                            </button>
-                            {isOpen && (
-                              <div
-                                role="region"
-                                aria-label={`${fl.floor_label} items`}
-                                className="border-t border-[var(--border-thin)] bg-[var(--bg-panel)] divide-y divide-[var(--border-thin)]"
-                              >
-                                {fl.items.map((it) => (
-                                  <div
-                                    key={it.element_id}
-                                    className="px-3 py-2 flex items-start justify-between gap-2"
-                                  >
-                                    <div className="min-w-0">
-                                      <div className="type-secondary font-bold text-[var(--text-main)] truncate">
-                                        {it.name}
-                                        {it.category === 'Furniture'
-                                          ? ' · Furniture'
-                                          : ` · ${it.category}`}
-                                      </div>
-                                      <div className="type-secondary text-[var(--text-muted)]">
-                                        {it.note}
-                                      </div>
-                                    </div>
-                                    <span
-                                      className={`px-2 py-1 rounded-[8px] border type-secondary font-bold shrink-0 ${VERDICT_BADGE[it.status]}`}
-                                    >
-                                      {it.status}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                      {floors.map((fl) => (
+                        <FloorSectionCard
+                          key={fl.floor_code}
+                          floor={fl}
+                          isOpen={Boolean(expandedFloors[fl.floor_code])}
+                          canEdit={canEdit}
+                          pendingElementId={pendingElementId}
+                          signOffNotes={signOffNotes}
+                          onToggleFloor={handleToggleFloor}
+                          onChangeNote={handleChangeSignOffNote}
+                          onSignOffItem={handleSignOffItem}
+                        />
+                      ))}
                     </div>
                   </div>
                 )}
 
                 {/* Grounded Explanation */}
                 <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-thin)] rounded-[12px] type-secondary text-[var(--text-main)]">
-                  {diagMut.data.explanation}
+                  {diagnosis.explanation}
                 </div>
               </div>
             ) : null}
@@ -637,4 +859,4 @@ export function AiInspectorDrawer({
       </div>
     </div>
   );
-}
+});

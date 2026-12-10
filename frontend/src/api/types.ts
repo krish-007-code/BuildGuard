@@ -339,6 +339,8 @@ export interface AiFloorItemReport {
   status: 'Verified' | 'Flagged' | 'Pending';
   source: string;
   note: string;
+  signed_off_by?: string | null;
+  signed_off_at?: string | null;
 }
 
 export interface AiFloorReport {

@@ -4,8 +4,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
-import type { AiDiagnoseOut, Project } from '../api/types';
+import type { AiDiagnoseOut, Project, ReviewOut } from '../api/types';
 import { AiInspectorDrawer } from '../components/AiInspectorDrawer';
+import { useWorkstationStore } from '../stores/useWorkstationStore';
 import { App } from '../App';
 
 const SAMPLE_PROJECT: Project = {
@@ -220,5 +221,71 @@ describe('BuildGuard AI Inspector & Accessibility', () => {
     expect(video).not.toBeNull();
     expect(video?.className).toContain('object-cover');
     expect(video?.getAttribute('src')).toBe('/splash-construction.mp4');
+  });
+
+  it('optimistically updates Verify counters on Engineer sign-off and rolls back with toast on error', async () => {
+    useWorkstationStore.setState({
+      user: {
+        id: 'u-eng',
+        email: 'eng@buildguard.test',
+        full_name: 'Priya Nair',
+        role: 'engineer',
+        is_active: true,
+        email_verified: true,
+        external_ai_consent: false,
+        created_at: '2026-01-01T00:00:00Z',
+      },
+      toastMessage: null,
+    });
+    vi.spyOn(api, 'diagnoseAi').mockResolvedValue(
+      makeDiagnoseResponse('structural_engineer', 'standard')
+    );
+    const submitSpy = vi
+      .spyOn(api, 'submitReview')
+      .mockResolvedValueOnce({
+        id: 'rv-1',
+        project_id: SAMPLE_PROJECT.id,
+        element_id: 'el-1',
+        deviation_id: null,
+        reviewer_id: 'u-eng',
+        reviewer_name: 'Priya Nair',
+        element_name: 'C1 Column',
+        status: 'Verified',
+        comment: 'Field bolt check OK',
+        created_at: '2026-01-02T00:00:00Z',
+        updated_at: '2026-01-02T00:00:00Z',
+      } as ReviewOut)
+      .mockRejectedValueOnce(new Error('403 Read-only starter project'));
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AiInspectorDrawer
+          open={true}
+          onClose={() => {}}
+          project={SAMPLE_PROJECT}
+          selectedElement={null}
+        />
+      </QueryClientProvider>
+    );
+
+    // Wait for L1 item button "Verify C1 Column" (makeDiagnoseResponse has 1 item: Flagged)
+    const verifyBtn = await screen.findByRole('button', { name: 'Verify C1 Column' });
+    fireEvent.change(screen.getByLabelText('Sign-off note for C1 Column'), {
+      target: { value: 'Field bolt check OK' },
+    });
+    fireEvent.click(verifyBtn);
+
+    await waitFor(() => expect(submitSpy).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('ai-verdict-verified-count')).toHaveTextContent('1');
+    expect(screen.getByTestId('ai-verdict-flagged-count')).toHaveTextContent('0');
+
+    // Second sign-off fails -> rolls back counters & shows error toast
+    fireEvent.click(screen.getByRole('button', { name: 'Flag C1 Column' }));
+    await waitFor(() =>
+      expect(useWorkstationStore.getState().toastMessage).toContain('Read-only starter project')
+    );
+    expect(screen.getByTestId('ai-verdict-verified-count')).toHaveTextContent('1');
+    expect(screen.getByTestId('ai-verdict-flagged-count')).toHaveTextContent('0');
   });
 });

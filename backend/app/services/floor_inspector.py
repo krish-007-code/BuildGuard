@@ -170,8 +170,15 @@ def inspect_project_floors(
         if d.element_id not in dev_by_el:
             dev_by_el[d.element_id] = d
 
+    user_map: dict[str, str] = {}
+    if db is not None:
+        user_map = {u.id: u.full_name for u in db.scalars(select(User))}
+
     rev_by_el: dict[str, Review] = {}
-    for r in sorted(reviews, key=lambda x: x.updated_at):
+    for r in sorted(
+        reviews,
+        key=lambda x: (0 if x.comment.startswith(AI_REVIEW_PREFIX) else 1, x.updated_at),
+    ):
         rev_by_el[r.element_id] = r
 
     # Group elements by level_id (preserving ordered floors L1, L2, L3, ...)
@@ -207,6 +214,11 @@ def inspect_project_floors(
         verdict_counts[verdict] = verdict_counts.get(verdict, 0) + 1
         if el.category == "Furniture":
             furniture_total += 1
+        has_manual = (
+            rv is not None
+            and rv.status in ("Verified", "Flagged", "Pending")
+            and not rv.comment.startswith(AI_REVIEW_PREFIX)
+        )
         return {
             "element_id": el.id,
             "name": el.name,
@@ -224,6 +236,14 @@ def inspect_project_floors(
             "status": verdict,
             "source": source,
             "note": reason,
+            "signed_off_by": (
+                user_map.get(rv.reviewer_id or "", "Engineer") if (has_manual and rv is not None) else None
+            ),
+            "signed_off_at": (
+                rv.updated_at.strftime("%Y-%m-%d %H:%M UTC")
+                if (has_manual and rv is not None and rv.updated_at is not None)
+                else None
+            ),
         }
 
     floor_reports: list[dict[str, Any]] = []

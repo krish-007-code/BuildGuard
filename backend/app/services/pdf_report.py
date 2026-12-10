@@ -371,6 +371,10 @@ def build_audit_pdf(
             off_txt = f"{item['offset_mm']:.1f} mm" if item["offset_mm"] is not None else "-"
             cov_txt = f"{item['coverage_pct']}%" if item["coverage_pct"] is not None else "-"
             cat_txt = "Furniture (Interior)" if item["category"] == "Furniture" else item["category"]
+            note_txt = str(item["note"] or "")
+            if item.get("signed_off_by"):
+                stamp = item.get("signed_off_at") or ""
+                note_txt = f"{note_txt} [Sign-off: {verdict} by {item['signed_off_by']} {stamp}]".strip()
             item_rows.append(
                 [
                     Paragraph(escape(item["name"]), cell_bold if item["category"] == "Furniture" else cell_style),
@@ -379,7 +383,7 @@ def build_audit_pdf(
                     off_txt,
                     cov_txt,
                     verdict,
-                    Paragraph(escape(item["note"]), cell_style),
+                    Paragraph(escape(note_txt), cell_style),
                 ]
             )
             item_styles.append(("TEXTCOLOR", (5, row_idx), (5, row_idx), _status_color(verdict)))
