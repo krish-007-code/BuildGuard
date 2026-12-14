@@ -8,7 +8,7 @@ python-multipart==0.0.34
 # Database & Migrations (pinned)
 sqlalchemy==2.1.9
 alembic==1.20.1
-psycopg[binary]==3.2.6
+psycopg[binary]==3.3.10
 
 # Storage & Cache Backends (pinned)
 boto3==1.44.21
